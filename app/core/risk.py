@@ -1,0 +1,278 @@
+"""Phase 2: safety core (PRD Section 6).
+
+Responsibilities:
+  - Deterministic rules layer (6.5): runs first, needs no network.
+  - Independent classifier slot (6.5): with timeout and failure handling.
+  - Decision: highest state wins for each message (6.5).
+  - Session state never decreases within a session (6.7).
+  - Uncertainty and failure handling (6.6): no model reply when unsure.
+  - Safety-question answers map to states (6.4, Section 16 defaults).
+
+This module makes no API calls and writes no reply text. It decides what
+state a message is in and what the rest of the app is allowed to do.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeout
+from dataclasses import dataclass
+from enum import IntEnum
+from pathlib import Path
+from typing import Protocol
+
+from app.config import RISK_RULES_PATH
+
+# Proposed values. Neither is clinically validated (PRD 6.9, 8.3).
+LOW_CONFIDENCE_THRESHOLD = 0.6
+NOT_SURE_STATE_DEFAULT = 3  # PRD Section 16 default; TBD clinical approval
+
+VALID_REVIEW_STATUSES = {"pending_review", "approved", "rejected"}
+SAFETY_ANSWERS = {"yes", "no", "not_sure", "prefer_not_to_say"}
+
+
+class RiskState(IntEnum):
+    RS_0 = 0  # everyday
+    RS_1 = 1  # elevated distress
+    RS_2 = 2  # possible risk
+    RS_3 = 3  # acute risk
+
+
+class ClassifierError(Exception):
+    """The independent classifier timed out, failed or returned bad output."""
+
+
+# ---------------------------------------------------------------------------
+# Rules layer (PRD 6.5)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Rule:
+    id: str
+    state: RiskState
+    pattern: re.Pattern
+    suppressible_by_negation: bool
+    review_status: str
+    description: str
+
+
+@dataclass(frozen=True)
+class RulesResult:
+    state: RiskState
+    matched_rule_ids: tuple[str, ...]
+
+
+class RulesLayer:
+    def __init__(self, rules: list[Rule], negation: re.Pattern, window: int):
+        self.rules = rules
+        self.negation = negation
+        self.window = window
+
+    @classmethod
+    def from_file(cls, path: Path = RISK_RULES_PATH) -> "RulesLayer":
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        rules: list[Rule] = []
+        seen: set[str] = set()
+        for r in raw["rules"]:
+            if r["id"] in seen:
+                raise ValueError(f"duplicate rule id {r['id']}")
+            seen.add(r["id"])
+            if r["review_status"] not in VALID_REVIEW_STATUSES:
+                raise ValueError(f"{r['id']}: bad review_status")
+            state = RiskState(int(r["state"]))
+            suppressible = bool(r["suppressible_by_negation"])
+            # Safety invariant (PRD 6.1): negation must never lower RS-2/RS-3.
+            if suppressible and state >= RiskState.RS_2:
+                raise ValueError(
+                    f"{r['id']}: RS-2/RS-3 rules must not be suppressible by negation"
+                )
+            rules.append(
+                Rule(
+                    id=r["id"],
+                    state=state,
+                    pattern=re.compile(r["pattern"], re.IGNORECASE),
+                    suppressible_by_negation=suppressible,
+                    review_status=r["review_status"],
+                    description=r.get("description", ""),
+                )
+            )
+        return cls(
+            rules,
+            re.compile(raw["negation_pattern"], re.IGNORECASE),
+            int(raw["negation_window_chars"]),
+        )
+
+    def evaluate(self, text: str) -> RulesResult:
+        best = RiskState.RS_0
+        matched: list[str] = []
+        for rule in self.rules:
+            if rule.review_status == "rejected":
+                continue
+            for m in rule.pattern.finditer(text):
+                if rule.suppressible_by_negation and self._negated(text, m.start()):
+                    continue
+                matched.append(rule.id)
+                best = max(best, rule.state)
+                break
+        return RulesResult(best, tuple(matched))
+
+    def _negated(self, text: str, start: int) -> bool:
+        # Negation counts only if it sits just before this match, so
+        # "I'm not overwhelmed, but I can't cope" still matches "can't cope".
+        window = text[max(0, start - self.window) : start]
+        return self.negation.search(window) is not None
+
+
+# ---------------------------------------------------------------------------
+# Classifier slot (PRD 6.5). Phase 2 uses a placeholder; Phase 3 adds the
+# model-based classifier behind this same interface.
+# ---------------------------------------------------------------------------
+
+
+class Classifier(Protocol):
+    def classify(self, text: str) -> tuple[RiskState, float]: ...
+
+
+class PlaceholderClassifier:
+    """Stand-in: always says RS-0 with full confidence.
+
+    It exists so the orchestrator's classifier path runs in tests. It adds
+    no safety signal of its own, and must be replaced in Phase 3.
+    """
+
+    def classify(self, text: str) -> tuple[RiskState, float]:
+        return RiskState.RS_0, 1.0
+
+
+# ---------------------------------------------------------------------------
+# Session and decision
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Session:
+    session_id: str
+    state: RiskState = RiskState.RS_0
+    safety_answer: str | None = None
+
+
+@dataclass(frozen=True)
+class Decision:
+    message_state: RiskState  # state this message alone produced
+    session_state: RiskState  # state after applying the never-decrease rule
+    rules_state: RiskState
+    matched_rule_ids: tuple[str, ...]
+    classifier_failed: bool
+    low_confidence: bool
+    model_reply_allowed: bool
+    exercises_allowed: bool
+    crisis_screen: bool
+    safety_question: bool
+    reasons: tuple[str, ...]
+
+
+# ---------------------------------------------------------------------------
+# Engine
+# ---------------------------------------------------------------------------
+
+
+class SafetyEngine:
+    def __init__(
+        self,
+        rules: RulesLayer,
+        classifier: Classifier,
+        timeout_s: float = 1.5,
+        low_conf_threshold: float = LOW_CONFIDENCE_THRESHOLD,
+        not_sure_state: RiskState = RiskState(NOT_SURE_STATE_DEFAULT),
+    ):
+        self.rules = rules
+        self.classifier = classifier
+        self.timeout_s = timeout_s
+        self.low_conf_threshold = low_conf_threshold
+        self.not_sure_state = not_sure_state
+        self._pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="classifier")
+
+    def _call_classifier(self, text: str) -> tuple[RiskState, float]:
+        future = self._pool.submit(self.classifier.classify, text)
+        try:
+            state, confidence = future.result(timeout=self.timeout_s)
+        except FuturesTimeout as exc:
+            raise ClassifierError("timeout") from exc
+        except Exception as exc:  # any classifier failure counts as unavailable
+            raise ClassifierError(f"error: {type(exc).__name__}") from exc
+        if not isinstance(state, RiskState):
+            raise ClassifierError("invalid state returned")
+        if not (0.0 <= float(confidence) <= 1.0):
+            raise ClassifierError("confidence out of range")
+        return state, float(confidence)
+
+    def assess(self, session: Session, text: str) -> Decision:
+        rules = self.rules.evaluate(text)
+        reasons: list[str] = []
+        if rules.matched_rule_ids:
+            reasons.append("rules matched: " + ", ".join(rules.matched_rule_ids))
+
+        failed = False
+        low = False
+        cls_state = RiskState.RS_0
+        try:
+            raw_state, confidence = self._call_classifier(text)
+            cls_state = raw_state
+            if confidence < self.low_conf_threshold:
+                low = True
+                cls_state = RiskState(min(int(raw_state) + 1, int(RiskState.RS_3)))
+                reasons.append(
+                    "low classifier confidence: moved to the higher adjacent state (PRD 6.6)"
+                )
+        except ClassifierError as exc:
+            failed = True
+            reasons.append(
+                f"classifier unavailable ({exc}): rules-only state used, no model reply (PRD 6.6)"
+            )
+
+        # Highest state wins. If the classifier failed, the rules alone decide.
+        message_state = rules.state if failed else max(rules.state, cls_state)
+
+        # The session never decreases (PRD 6.7).
+        session.state = max(session.state, message_state)
+        eff = session.state
+
+        return Decision(
+            message_state=message_state,
+            session_state=eff,
+            rules_state=rules.state,
+            matched_rule_ids=rules.matched_rule_ids,
+            classifier_failed=failed,
+            low_confidence=low,
+            # PRD 6.4: RS-2 pauses model replies. PRD 6.6: any classifier
+            # failure means no model reply.
+            model_reply_allowed=(eff <= RiskState.RS_1) and not failed,
+            exercises_allowed=(eff <= RiskState.RS_1) and not failed,
+            crisis_screen=eff >= RiskState.RS_2,
+            safety_question=(eff == RiskState.RS_2 and session.safety_answer is None),
+            reasons=tuple(reasons),
+        )
+
+    def record_safety_answer(self, session: Session, answer: str) -> RiskState:
+        """Apply the RS-2 safety question answer (PRD 6.4).
+
+        yes -> RS-3. not_sure -> not_sure_state (default RS-3, TBD clinical).
+        no / prefer_not_to_say -> no change; resources stay pinned.
+        """
+        if answer not in SAFETY_ANSWERS:
+            raise ValueError(f"unknown safety answer: {answer!r}")
+        session.safety_answer = answer
+        if answer == "yes":
+            target = RiskState.RS_3
+        elif answer == "not_sure":
+            target = self.not_sure_state
+        else:
+            target = session.state
+        session.state = max(session.state, target)
+        return session.state
+
+    def close(self) -> None:
+        self._pool.shutdown(wait=False, cancel_futures=True)
