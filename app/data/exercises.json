@@ -1,0 +1,94 @@
+[
+  {
+    "id": "ex-paced-breathing",
+    "title": "Paced breathing",
+    "category": "breathing",
+    "duration_minutes": 3,
+    "steps": [
+      "Sit or stand wherever you are, in whatever position feels comfortable.",
+      "Breathe in gently through your nose for a count of four.",
+      "Breathe out slowly through your mouth for a count of six, letting your shoulders drop.",
+      "Repeat at your own pace for a few minutes, counting silently if that helps.",
+      "If you feel dizzy or uncomfortable at any point, stop and breathe normally."
+    ],
+    "cautions": [
+      "Stop immediately if you feel dizzy, lightheaded, or more anxious.",
+      "Not a substitute for prescribed breathing techniques from a clinician."
+    ],
+    "review_status": "pending_review",
+    "reason_template": "You mentioned feeling {stressor}, so a slower breathing pace can help your body settle."
+  },
+  {
+    "id": "ex-grounding-54321",
+    "title": "5-4-3-2-1 grounding",
+    "category": "grounding_5_4_3_2_1",
+    "duration_minutes": 4,
+    "steps": [
+      "Look around and name 5 things you can see.",
+      "Notice 4 things you can touch or feel the texture of.",
+      "Listen for 3 things you can hear right now.",
+      "Notice 2 things you can smell, or two scents you like.",
+      "Notice 1 thing you can taste, or take a slow sip of water."
+    ],
+    "cautions": [
+      "If naming things feels hard, it is fine to go slowly or repeat a step."
+    ],
+    "review_status": "pending_review",
+    "reason_template": "You mentioned feeling {stressor}, so bringing attention to your senses can help you feel more grounded."
+  },
+  {
+    "id": "ex-colour-anchoring",
+    "title": "Colour anchoring",
+    "category": "colour_anchoring",
+    "duration_minutes": 3,
+    "steps": [
+      "Pick one colour -- for example blue, or green.",
+      "Look around you and find as many things of that colour as you can.",
+      "For each one, say quietly to yourself what it is and where it is.",
+      "Notice how your breathing feels as you do this, without trying to change it.",
+      "Continue until a few minutes have passed or you feel a little steadier."
+    ],
+    "cautions": [
+      "Works best when you can look around a physical space; adapt if you are somewhere with few objects."
+    ],
+    "review_status": "pending_review",
+    "reason_template": "You mentioned that breathing alone was not helping, so this gives your mind something concrete to focus on instead."
+  },
+  {
+    "id": "ex-sensory-grounding",
+    "title": "Sensory grounding",
+    "category": "sensory_grounding",
+    "duration_minutes": 3,
+    "steps": [
+      "Press your feet flat on the floor and notice the surface underneath them.",
+      "Place a hand on a nearby surface (a table, your knee, a wall) and notice its texture and temperature.",
+      "Take a slow breath and notice the weight of your body in the chair or on your feet.",
+      "Name out loud or silently: 'I am here, in this room, right now.'",
+      "Repeat any step that feels most steadying."
+    ],
+    "cautions": [
+      "If touch-based grounding feels uncomfortable, the 5-4-3-2-1 exercise may be a better fit."
+    ],
+    "review_status": "pending_review",
+    "reason_template": "You mentioned still feeling shaky, so this uses touch and the sense of your body in the room to help you feel more steady."
+  },
+  {
+    "id": "ex-thought-reframing",
+    "title": "Brief thought reframing",
+    "category": "thought_reframing",
+    "duration_minutes": 5,
+    "steps": [
+      "Write or say the thought that is on your mind right now, as plainly as you can.",
+      "Ask yourself: what is one piece of evidence for this thought, and one piece against it?",
+      "Ask: what would I say to a friend who told me this same thought?",
+      "Try putting the thought in one more balanced way, even if you do not fully believe it yet.",
+      "Notice there is no need to force a positive conclusion -- a slightly more balanced one is enough."
+    ],
+    "cautions": [
+      "This is a short self-help exercise, not therapy; if a thought keeps recurring and feels overwhelming, consider talking to a professional.",
+      "If the thought concerns safety to yourself or others, use the 'I need help now' button instead of this exercise."
+    ],
+    "review_status": "pending_review",
+    "reason_template": "You mentioned a specific worry, so looking at it from a few angles can sometimes loosen its grip a little."
+  }
+]

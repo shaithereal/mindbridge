@@ -1,0 +1,28 @@
+[
+  {
+    "id": "in-telemanas-national",
+    "name": "Tele-MANAS National Mental Health Helpline",
+    "number": "14416",
+    "type": "helpline",
+    "region": "IN",
+    "languages": ["en", "hi", "ta"],
+    "hours": "24/7",
+    "source_url": "https://telemanas.mohfw.gov.in",
+    "last_verified": "2026-11-06",
+    "verified_by": "Claude (automated web search, 2026-11-06) -- NOT a substitute for named resource-owner sign-off; re-verify before any pilot (PRD Section 3).",
+    "notes": "Government of India tele-mental-health helpline, Ministry of Health and Family Welfare. Also reachable at 1-800-891-4416. Services in 20 languages depending on state; Tamil availability not individually confirmed for this entry."
+  },
+  {
+    "id": "in-emergency-112",
+    "name": "India National Emergency Number",
+    "number": "112",
+    "type": "emergency",
+    "region": "IN",
+    "languages": ["en", "hi", "ta"],
+    "hours": "24/7",
+    "source_url": "https://www.mha.gov.in",
+    "last_verified": "2026-11-06",
+    "verified_by": "Claude (automated web search, 2026-11-06) -- NOT a substitute for named resource-owner sign-off; re-verify before any pilot (PRD Section 3).",
+    "notes": "Unified emergency number (police, fire, ambulance) designated by the Ministry of Home Affairs under the Emergency Response Support System (ERSS). Nationwide rollout has been reported as still completing in some states/UTs as of 2026 -- confirm local availability before relying on it for a specific state."
+  }
+]
