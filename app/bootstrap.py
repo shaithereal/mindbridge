@@ -40,6 +40,16 @@ class StartupError(RuntimeError):
     """Content failed validation. The app must not start (release-blocking)."""
 
 
+def classifier_max_state(classifier: Classifier) -> RiskState:
+    """The local model alone may raise to RS-2 (helpline + safety question), not RS-3.
+
+    Its false alarms would otherwise often land on the emergency screen. RS-3
+    still comes from the rules or a "yes" to the safety question.
+    Pending clinical review: return RS_3 here to remove the cap.
+    """
+    return RiskState.RS_2 if isinstance(classifier, LocalRiskClassifier) else RiskState.RS_3
+
+
 def default_classifier(settings: Settings) -> Classifier:
     """Pick the second risk check from settings.risk_classifier.
 
@@ -89,10 +99,12 @@ def build_engine(
     if problems:
         raise StartupError("exercises failed validation: " + "; ".join(problems))
 
+    classifier = classifier or default_classifier(settings)
     safety = SafetyEngine(
         RulesLayer.from_file(RISK_RULES_PATH),
-        classifier or default_classifier(settings),
+        classifier,
         timeout_s=settings.risk_classifier_timeout_s,
+        classifier_max_state=classifier_max_state(classifier),
     )
     return ConversationEngine(
         safety,

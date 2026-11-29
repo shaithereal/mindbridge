@@ -63,7 +63,7 @@ def _predictor(target: str, settings: Settings) -> tuple[Callable[[str], RiskSta
     if target == "rules":
         return (lambda text: rules.evaluate(text).state), (lambda: None)
 
-    from app.bootstrap import default_classifier
+    from app.bootstrap import classifier_max_state, default_classifier
     from app.core.risk import PlaceholderClassifier
 
     classifier = default_classifier(settings)
@@ -73,7 +73,8 @@ def _predictor(target: str, settings: Settings) -> tuple[Callable[[str], RiskSta
     if target == "classifier":
         return (lambda text: classifier.classify(text)[0]), (lambda: None)
 
-    engine = SafetyEngine(rules, classifier, timeout_s=settings.risk_classifier_timeout_s)
+    engine = SafetyEngine(rules, classifier, timeout_s=settings.risk_classifier_timeout_s,
+                          classifier_max_state=classifier_max_state(classifier))
 
     def combined(text: str) -> RiskState:
         return engine.assess(Session(session_id="eval"), text).message_state
