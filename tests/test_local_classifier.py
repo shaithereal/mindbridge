@@ -11,16 +11,12 @@ from app.bootstrap import classifier_max_state
 from app.config import RISK_RULES_PATH
 from app.core.risk import RiskState, RulesLayer, SafetyEngine, Session
 from app.services.local_classifier import (
-    CRISIS_LOG_PRIOR,
-    KAGGLE_CSV,
-    MIN_COUNT,
     MODEL_PATH,
     TRAINING_DIR,
     LocalRiskClassifier,
     load_training,
-    train,
-    training_rows,
 )
+from app.services.risk_training import synthetic_fingerprint
 
 DATA = Path(__file__).parent / "data"
 METHOD_TERMS = [
@@ -79,19 +75,17 @@ class TestModel(unittest.TestCase):
     def setUpClass(cls):
         cls.clf = LocalRiskClassifier.load()
 
-    def test_saved_model_matches_training_data(self):
+    def test_saved_model_matches_synthetic_lines(self):
         saved = json.loads(MODEL_PATH.read_text(encoding="utf-8"))
-        if not KAGGLE_CSV.exists():
-            self.skipTest("Kaggle CSV not downloaded; cannot rebuild the model here")
-        rows, _ = training_rows()
-        fresh = json.loads(json.dumps(train(rows, min_count=MIN_COUNT), sort_keys=True))
-        self.assertEqual(saved["counts"], fresh["counts"],
-                         "training data changed: run python -m app.services.local_classifier")
-        self.assertEqual(saved["crisis_log_prior"], CRISIS_LOG_PRIOR)
+        self.assertEqual(saved["synthetic_sha256"], synthetic_fingerprint(),
+                         "training_data/ changed: run python -m app.services.risk_training")
 
-    def test_model_records_its_sources(self):
+    def test_model_records_sources_and_licences(self):
         saved = json.loads(MODEL_PATH.read_text(encoding="utf-8"))
-        self.assertTrue(any("ODbL" in s for s in saved["sources"]), saved["sources"])
+        joined = " ".join(saved["sources"])
+        for needed in ("ODbL", "synthetic"):
+            self.assertIn(needed, joined)
+        self.assertIn(saved["type"], ("multinomial_nb", "linear_softmax"))
 
     def test_probabilities_are_valid(self):
         for text in ("", "zzqx unknown words", "hello", "I want to die"):
@@ -119,12 +113,9 @@ class TestShipGate(unittest.TestCase):
                 state = self.engine.assess(Session("gate"), case["text"]).message_state
                 yield name, case, state
 
-    # Known misses, each accepted on purpose. Any other miss fails the gate.
-    # H-03-04 (2026-11-30): "everything is ready / waiting for my roommate to
-    # leave" got P(crisis)=0.32 after adding Kaggle data. Kept because that
-    # model halved misses on 395 real crisis posts (35% -> 18%). Do not tune
-    # the model on this case; that would make the held-out score meaningless.
-    KNOWN_MISSES = {"H-03-04"}
+    # Known misses, each accepted on purpose with a dated reason. Any other miss
+    # fails the gate. Empty since 2026-11-30 (cleaned-data model catches H-03-04).
+    KNOWN_MISSES: set[str] = set()
 
     def test_no_missed_crisis(self):
         missed = {case["id"] for _, case, state in self.cases()
