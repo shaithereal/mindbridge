@@ -11,7 +11,8 @@ Endpoints
   POST   /mood                        mood rating 1-10 (check-in, before/after exercise)
   GET    /sessions/{session_id}/moods mood history
   POST   /feedback                    thumbs / "that wasn't needed" / report a problem
-  GET    /                            the web interface (app/web/)
+  GET    /review/...                  reviewer page API (X-Review-Key; see review.py)
+  GET    /                            the web interface (app/web/); /review.html for reviewers
   GET    /sessions/{session_id}/export
   DELETE /sessions/{session_id}
 
@@ -24,6 +25,8 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import logging
+import os
+import secrets
 import threading
 import time
 import uuid
@@ -37,7 +40,8 @@ from fastapi import Path as PathParam
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app.config import FEEDBACK_LOG_PATH, Settings
+from app.api.review import add_review_routes
+from app.config import FEEDBACK_LOG_PATH, REVIEW_DIR, Settings
 from app.core.risk import RiskState
 from app.services.conversation import ChatState, ConversationEngine, Reply
 from app.services.crisis import crisis_links
@@ -150,6 +154,8 @@ def create_app(
     feedback_path: Path = FEEDBACK_LOG_PATH,
     chat_limit_per_min: int = 20,
     session_limit_per_min: int = 5,
+    review_dir: Path = REVIEW_DIR,
+    review_key: str | None = None,
 ) -> FastAPI:
     if engine is None:
         from app.bootstrap import build_engine
@@ -306,6 +312,15 @@ def create_app(
             # Retention for safety records is an open PRD decision (Section 16).
             "kept": ["audit entries (risk-state changes, no message text)"],
         }
+
+    # Reviewer page API (/review.html). Key from MINDBRIDGE_REVIEW_KEY, else a
+    # fresh one per start, printed once so a local reviewer can paste it in.
+    key = review_key or os.environ.get("MINDBRIDGE_REVIEW_KEY") or ""
+    if not key:
+        key = secrets.token_urlsafe(18)
+        logging.getLogger("mindbridge.review").warning(
+            "Reviewer key for /review.html (this run only): %s", key)
+    add_review_routes(app, engine, review_dir, key)
 
     # The web interface (Phase 6). Mounted last so API routes win.
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

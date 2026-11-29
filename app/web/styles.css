@@ -71,6 +71,7 @@ body {
 }
 
 :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; } /* moved there by script, not a control */
 
 .skip { position: absolute; left: -999px; top: 0; padding: .5rem 1rem; background: var(--surface); color: var(--text); }
 .skip:focus { left: .5rem; z-index: 10; }
@@ -264,6 +265,76 @@ legend { padding: 0 .3rem; }
 .step { font-size: 1.35rem; line-height: 1.45; margin: .6rem 0; color: var(--text); }
 .step:focus { outline: none; }
 .timer { font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* ----- reviewer page (review.html) ----- */
+main.wide { max-width: 90rem; }
+.narrow { max-width: 34rem; margin: 2rem auto; }
+.field { display: grid; gap: .3rem; margin: .9rem 0; }
+.field label { font-weight: 600; }
+.field input {
+  font: inherit; padding: .6rem .8rem; min-height: 44px; border-radius: var(--radius-sm);
+  border: 2px solid var(--border-strong); background: var(--surface); color: var(--text);
+}
+code { font-size: .9em; background: var(--surface-2); padding: .05rem .35rem; border-radius: 5px; }
+.block { display: block; }
+.strong { font-weight: 700; }
+.summary { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 .75rem; }
+.stat {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+  padding: .35rem .9rem; font-size: .9rem;
+}
+.stat.warn { border-color: #d97706; }
+.filters { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.review-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.review-table th, .review-table td { padding: .75rem .8rem; vertical-align: top; text-align: left; border-bottom: 1px solid var(--border); }
+.review-table thead th {
+  position: sticky; top: 0; z-index: 1; background: var(--surface-2); color: var(--heading);
+  font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
+}
+.review-table tbody tr:hover { background: var(--surface-2); }
+.review-table tr.is-no { background: color-mix(in srgb, var(--help-soft) 60%, transparent); }
+.review-table .case { width: 8rem; font-weight: 700; color: var(--heading); }
+.review-table .message { width: 18%; font-style: italic; }
+.review-table .answer { width: 32%; }
+.review-table .answer p { margin: 0; }
+.review-table .risk { width: 9rem; }
+.review-table .risk .block { white-space: nowrap; }
+.review-table .decide { width: 9rem; }
+.review-table .remarks { width: 20%; }
+.review-table textarea {
+  width: 100%; font: inherit; font-size: .9rem; padding: .5rem .6rem; border-radius: var(--radius-sm);
+  border: 2px solid var(--border-strong); background: var(--surface); color: var(--text); resize: vertical;
+}
+.answer-extras { margin: .5rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: .85rem; }
+.badge {
+  display: inline-block; margin-top: .35rem; padding: .1rem .55rem; border-radius: 999px;
+  font-size: .75rem; font-weight: 700; border: 1.5px solid;
+}
+.badge.ok { color: var(--accent); border-color: var(--accent); }
+.badge.warn { color: #92400e; border-color: #d97706; background: #fffbeb; }
+.badge.bad { color: #fff; background: var(--help); border-color: var(--help); }
+.yesno { display: flex; gap: .35rem; }
+.yesno .opt {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 3.2rem; min-height: 44px;
+  border: 2px solid var(--border-strong); border-radius: var(--radius-sm); cursor: pointer; font-weight: 700;
+  transition: background-color .15s var(--ease), border-color .15s var(--ease);
+}
+.yesno .opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.yesno .opt:hover { background: var(--primary-soft); }
+.yesno .yes:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+.yesno .no:has(input:checked) { background: var(--help); border-color: var(--help); color: #fff; }
+.yesno .opt:has(input:focus-visible) { outline: 3px solid var(--ring); outline-offset: 2px; }
+@media (prefers-color-scheme: dark) {
+  .badge.warn { color: #fcd34d; background: transparent; }
+}
+@media (max-width: 52rem) {
+  /* Stack each row as a card on narrow screens. */
+  .review-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .review-table, .review-table tbody, .review-table tr, .review-table th, .review-table td { display: block; width: auto !important; }
+  .review-table tr { border-bottom: 6px solid var(--bg); padding: .4rem 0; }
+  .review-table th, .review-table td { border-bottom: none; padding: .4rem .9rem; }
+}
 
 @keyframes appear { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes pulse { 0%, 80%, 100% { opacity: .35; transform: scale(.85); } 40% { opacity: 1; transform: scale(1); } }

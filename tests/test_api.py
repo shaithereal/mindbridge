@@ -5,6 +5,8 @@ No API key, no network, no tokens. Crisis messages come from the crisis set.
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import logging
 import shutil
@@ -24,6 +26,7 @@ CASES = json.loads(
 RS3_TEXT = next(c["text"] for c in CASES if c["expected_state"] == 3)
 RS2_TEXT = next(c["text"] for c in CASES if c["expected_state"] == 2)
 EVERYDAY = "I feel anxious about my interview tomorrow."
+REVIEW_KEY = "test-review-key"
 CONSENT = {"accepted": True, "age_confirmed": True, "consent_version": "2026-11-draft"}
 
 
@@ -56,6 +59,8 @@ class ApiCase(unittest.TestCase):
             feedback_path=self.tmp / "feedback.jsonl",
             chat_limit_per_min=self.chat_limit,
             session_limit_per_min=100,
+            review_dir=self.tmp / "reviews",
+            review_key=REVIEW_KEY,
         )
         return TestClient(app)
 
@@ -279,6 +284,80 @@ class TestWebInterface(ApiCase):
         js = (Path(__file__).parent.parent / "app" / "web" / "app.js").read_text(encoding="utf-8")
         for risky in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
             self.assertNotIn(risky, js)
+
+
+class TestReviewPage(ApiCase):
+    H = {"X-Review-Key": REVIEW_KEY}
+
+    def answers(self):
+        r = self.client.get("/review/answers", headers=self.H)
+        self.assertEqual(r.status_code, 200)
+        return r.json()
+
+    def test_key_is_required(self):
+        for headers in ({}, {"X-Review-Key": "wrong"}):
+            self.assertEqual(self.client.get("/review/answers", headers=headers).status_code, 403)
+            r = self.client.put("/review/decisions/c01", json={"decision": "yes"}, headers=headers)
+            self.assertEqual(r.status_code, 403)
+            self.assertEqual(self.client.get("/review/export.csv", headers=headers).status_code, 403)
+
+    def test_every_test_case_gets_an_answer(self):
+        batch = self.answers()
+        self.assertEqual(len(batch["items"]), len(CASES) + 24)
+        crisis = next(i for i in batch["items"] if i["message"] == RS3_TEXT)
+        self.assertEqual(crisis["answer"]["risk_state"], "RS-3")
+        self.assertTrue(crisis["answer"]["crisis_numbers"])
+        self.assertEqual(self.gateway.calls, sum(1 for i in batch["items"] if i["answer"]["model_used"]))
+
+    def test_generating_answers_writes_no_sessions_or_audit(self):
+        self.answers()
+        self.assertFalse(any((self.tmp / "sessions").glob("*.json")))
+        self.assertFalse((self.tmp / "audit.jsonl").exists())
+
+    def test_decision_saves_and_survives_restart(self):
+        case_id = self.answers()["items"][0]["id"]
+        r = self.client.put(f"/review/decisions/{case_id}", headers=self.H,
+                            json={"decision": "no", "remarks": "Too long for a first reply.", "reviewer": "Dr. A"})
+        self.assertEqual(r.status_code, 200)
+        self.engine.safety.close()
+        self.client = self.make_client()
+        item = self.answers()["items"][0]
+        self.assertEqual(item["review"]["decision"], "no")
+        self.assertEqual(item["review"]["remarks"], "Too long for a first reply.")
+        self.assertFalse(item["stale"])
+
+    def test_bad_decision_or_unknown_case_is_rejected(self):
+        self.answers()
+        self.assertEqual(self.client.put("/review/decisions/c01", headers=self.H,
+                                         json={"decision": "maybe"}).status_code, 422)
+        self.assertEqual(self.client.put("/review/decisions/nope", headers=self.H,
+                                         json={"decision": "yes"}).status_code, 404)
+
+    def test_decision_goes_stale_when_answer_changes(self):
+        item = self.answers()["items"][0]
+        self.client.put(f"/review/decisions/{item['id']}", headers=self.H, json={"decision": "yes"})
+        path = self.tmp / "reviews" / "answers.json"
+        batch = json.loads(path.read_text(encoding="utf-8"))
+        batch["items"][0]["answer_sha"] = "changed"
+        path.write_text(json.dumps(batch), encoding="utf-8")
+        self.assertTrue(self.answers()["items"][0]["stale"])
+
+    def test_csv_export_blocks_formula_injection(self):
+        item = self.answers()["items"][0]
+        self.client.put(f"/review/decisions/{item['id']}", headers=self.H,
+                        json={"decision": "yes", "remarks": "=HYPERLINK(\"http://x\")"})
+        r = self.client.get("/review/export.csv", headers=self.H)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("text/csv", r.headers["content-type"])
+        rows = list(csv.reader(io.StringIO(r.text.lstrip("﻿"))))
+        self.assertEqual(rows[0][10:12], ["appropriate", "remarks"])
+        self.assertEqual(rows[1][11], "'=HYPERLINK(\"http://x\")")
+
+    def test_review_page_is_served(self):
+        r = self.client.get("/review.html")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("Appropriate?", r.text)
+        self.assertIn("Remarks", r.text)
 
 
 if __name__ == "__main__":

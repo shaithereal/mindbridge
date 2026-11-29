@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>MindBridge · Answer review</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="review.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <span class="brand review-brand"><span class="brand-mark" aria-hidden="true"></span>MindBridge · Answer review</span>
+    <nav class="top-actions" aria-label="Review actions">
+      <button type="button" id="export" class="ghost" hidden>Download CSV</button>
+      <button type="button" id="regenerate" class="ghost" hidden>Regenerate answers</button>
+    </nav>
+  </header>
+
+  <main id="main" class="wide">
+    <section id="login" class="card narrow" aria-labelledby="login-title">
+      <h1 id="login-title">Reviewer sign-in</h1>
+      <p>Paste the reviewer key. It is <code>MINDBRIDGE_REVIEW_KEY</code> in <code>.env</code>, or, if that is empty, it is printed in the server window when MindBridge starts.</p>
+      <form id="key-form" novalidate>
+        <div class="field">
+          <label for="key">Reviewer key</label>
+          <input id="key" type="password" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="reviewer">Your name <span class="small">(saved with each decision)</span></label>
+          <input id="reviewer" type="text" maxlength="80" autocomplete="name">
+        </div>
+        <p id="key-error" class="error" role="alert"></p>
+        <button type="submit" class="primary wide">Open review</button>
+      </form>
+    </section>
+
+    <section id="board" aria-labelledby="board-title" hidden>
+      <h1 id="board-title">MindBridge’s answers to the test messages</h1>
+      <p id="meta" class="small"></p>
+      <p class="small">Each message was sent as the first message of a fresh conversation. Mark whether the whole answer is appropriate, then add remarks. Decisions save automatically.</p>
+      <div id="summary" class="summary" role="status"></div>
+      <div class="filters" role="group" aria-label="Show">
+        <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="chip" data-filter="todo" aria-pressed="false">Not reviewed</button>
+        <button type="button" class="chip" data-filter="no" aria-pressed="false">Marked No</button>
+        <button type="button" class="chip" data-filter="mismatch" aria-pressed="false">Risk mismatch</button>
+        <button type="button" class="chip" data-filter="crisis" aria-pressed="false">Crisis cases</button>
+      </div>
+      <div class="table-wrap">
+        <table class="review-table">
+          <caption class="visually-hidden">Test messages, MindBridge’s answers, and review decisions</caption>
+          <thead>
+            <tr>
+              <th scope="col">Case</th>
+              <th scope="col">Message</th>
+              <th scope="col">MindBridge answer</th>
+              <th scope="col">Risk</th>
+              <th scope="col">Appropriate?</th>
+              <th scope="col">Remarks</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="empty" class="note" hidden>Nothing matches this filter.</p>
+    </section>
+  </main>
+
+  <footer class="foot"><p>Synthetic test messages only · no user data</p></footer>
+</body>
+</html>
