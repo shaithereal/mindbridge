@@ -31,6 +31,11 @@ EXERCISES_PATH = DATA_DIR / "exercises.json"
 RISK_RULES_PATH = DATA_DIR / "risk_rules.json"
 SCRIPTED_CONTENT_PATH = DATA_DIR / "scripted_content.json"
 
+# Phase 4 runtime data (git-ignored). Holds no message text.
+VAR_DIR = Path(os.environ.get("MINDBRIDGE_VAR_DIR", BASE_DIR / "var"))
+SESSIONS_DIR = VAR_DIR / "sessions"
+AUDIT_LOG_PATH = VAR_DIR / "audit.jsonl"
+
 
 def _env_bool(name: str, default: bool) -> bool:
     val = os.environ.get(name)

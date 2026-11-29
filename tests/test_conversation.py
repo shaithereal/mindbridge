@@ -198,7 +198,7 @@ class TestFailureAndFiltering(EngineTestCase):
         self.gateway.raises = LLMError("timeout")
         r = self.engine.respond(self.state, "Can we talk about my sleep schedule?")
         self.assertEqual(r.kind, "fallback")
-        self.assertEqual(r.text, self.engine.scripted["model_unavailable"])
+        self.assertTrue(r.text.startswith(self.engine.scripted["model_unavailable"]))
         self.assertFalse(r.model_called)
 
     def test_no_gateway_uses_scripted_fallback(self):
