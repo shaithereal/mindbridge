@@ -64,6 +64,7 @@ def dump_state(state) -> dict:
         "last_exercise_id": state.last_exercise_id,
         "last_emotion": state.last_emotion,
         "consent": state.consent,
+        "moods": state.moods,
     }
 
 
@@ -78,4 +79,5 @@ def restore_session(session_id: str, data: dict) -> tuple[Session, dict]:
         "last_exercise_id": data.get("last_exercise_id"),
         "last_emotion": data.get("last_emotion", "neutral"),
         "consent": data.get("consent"),
+        "moods": data.get("moods", []),
     }

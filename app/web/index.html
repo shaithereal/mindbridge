@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MindBridge</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <span class="brand">MindBridge</span>
+    <nav class="top-actions" aria-label="Main">
+      <button type="button" id="open-mood" class="ghost" hidden>Mood</button>
+      <button type="button" id="open-data" class="ghost" hidden>Your data</button>
+      <button type="button" id="open-help" class="help">I need help now</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section id="intro" aria-labelledby="intro-title">
+      <h1 id="intro-title">Before we start</h1>
+      <p class="lead">MindBridge is an AI wellbeing companion. It can listen, reflect back what you share, and suggest short exercises.</p>
+      <ul class="facts">
+        <li><strong>It is not a person, doctor or therapist.</strong> It cannot diagnose you or give advice about medication.</li>
+        <li><strong>It is not an emergency service.</strong> It cannot call or contact anyone for you. If you are in danger, press “I need help now” to see numbers you can call.</li>
+        <li><strong>Your messages</strong> may be sent to Anthropic, an AI provider, to write replies. Risk checks are recorded without your words. You can download or delete your data at any time.</li>
+        <li><strong>This is a prototype.</strong> Its wording has not yet been reviewed by a clinician.</li>
+      </ul>
+      <form id="consent" novalidate>
+        <label class="check"><input type="checkbox" id="c-accept"> I understand this and agree to use MindBridge on these terms.</label>
+        <label class="check"><input type="checkbox" id="c-age"> I am 18 or older.</label>
+        <p id="consent-error" class="error" role="alert"></p>
+        <button type="submit" class="primary">Start</button>
+      </form>
+    </section>
+
+    <section id="chat" aria-labelledby="chat-title" hidden>
+      <h1 id="chat-title" class="visually-hidden">Conversation with MindBridge</h1>
+      <div id="crisis" class="crisis" role="region" aria-labelledby="crisis-title" hidden>
+        <h2 id="crisis-title" tabindex="-1">You can talk to someone now</h2>
+        <ul id="crisis-links" class="links"></ul>
+        <p class="small">MindBridge cannot call anyone for you. Tapping a number opens your phone’s dialler.</p>
+      </div>
+      <p id="resumed" class="note" hidden>You’re continuing an earlier conversation. Earlier messages aren’t shown after a reload.</p>
+      <ol id="log" class="log" aria-live="polite" aria-relevant="additions"></ol>
+      <p id="status" class="status" role="status"></p>
+      <form id="composer">
+        <label for="message" class="visually-hidden">Your message</label>
+        <textarea id="message" rows="2" maxlength="2000" placeholder="Type how you’re feeling…"></textarea>
+        <button type="submit" class="primary">Send</button>
+      </form>
+      <p class="small hint">Enter sends · Shift + Enter for a new line</p>
+    </section>
+  </main>
+
+  <footer class="foot"><p>Prototype · not a medical device · wording pending clinical review</p></footer>
+
+  <dialog id="help" aria-labelledby="help-title">
+    <h2 id="help-title">Help right now</h2>
+    <p>If you might act on thoughts of harming yourself or someone else, please call now.</p>
+    <ul id="help-links" class="links"></ul>
+    <p class="small">MindBridge cannot contact anyone for you.</p>
+    <button type="button" class="ghost" data-close>Close</button>
+  </dialog>
+
+  <dialog id="mood" aria-labelledby="mood-title">
+    <h2 id="mood-title">How are you feeling right now?</h2>
+    <form id="mood-form">
+      <fieldset>
+        <legend>1 is very low, 10 is very good</legend>
+        <div class="scale" data-scale="mood-rating"></div>
+      </fieldset>
+      <p id="mood-error" class="error" role="alert"></p>
+      <div class="row">
+        <button type="submit" class="primary">Save</button>
+        <button type="button" class="ghost" data-close>Not now</button>
+      </div>
+    </form>
+    <h3>Your check-ins</h3>
+    <p id="mood-empty" class="small">No check-ins yet.</p>
+    <ol id="mood-history" class="history"></ol>
+  </dialog>
+
+  <dialog id="exercise" aria-labelledby="ex-title">
+    <h2 id="ex-title">Exercise</h2>
+    <p id="ex-meta" class="small"></p>
+    <div id="ex-intro">
+      <ul id="ex-cautions" class="cautions"></ul>
+      <fieldset>
+        <legend>Before you start: how do you feel? (1 very low, 10 very good)</legend>
+        <div class="scale" data-scale="ex-before"></div>
+      </fieldset>
+      <div class="row">
+        <button type="button" id="ex-start" class="primary">Start</button>
+        <button type="button" class="ghost" data-close>Not now</button>
+      </div>
+    </div>
+    <div id="ex-steps" hidden>
+      <p id="ex-progress" class="small"></p>
+      <p id="ex-step" class="step" tabindex="-1"></p>
+      <p id="ex-timer" class="timer" role="timer" aria-live="off"></p>
+      <div class="row">
+        <button type="button" id="ex-back" class="ghost">Back</button>
+        <button type="button" id="ex-next" class="primary">Next</button>
+        <button type="button" id="ex-stop" class="stop">Stop</button>
+      </div>
+    </div>
+    <div id="ex-after" hidden>
+      <p id="ex-after-text" tabindex="-1"></p>
+      <fieldset>
+        <legend>How do you feel now? (1 very low, 10 very good)</legend>
+        <div class="scale" data-scale="ex-after"></div>
+      </fieldset>
+      <div class="row">
+        <button type="button" id="ex-done" class="primary">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="data" aria-labelledby="data-title">
+    <h2 id="data-title">Your data</h2>
+    <p>Download everything MindBridge holds about this conversation, or delete it.</p>
+    <div class="row">
+      <button type="button" id="export" class="primary">Download my data</button>
+      <button type="button" id="delete" class="danger">Delete my data</button>
+    </div>
+    <div id="delete-confirm" hidden>
+      <p><strong>This deletes your conversation, mood check-ins and feedback. It cannot be undone.</strong> A record of risk checks, without your words, is kept for safety review.</p>
+      <div class="row">
+        <button type="button" id="delete-yes" class="danger">Yes, delete everything</button>
+        <button type="button" id="delete-no" class="ghost">Keep my data</button>
+      </div>
+    </div>
+    <p id="data-status" class="small" role="status"></p>
+    <button type="button" class="ghost" data-close>Close</button>
+  </dialog>
+</body>
+</html>

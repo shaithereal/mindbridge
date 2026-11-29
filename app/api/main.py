@@ -7,7 +7,11 @@ Endpoints
   POST   /chat                        one message -> one reply (consent required)
   POST   /chat/safety-answer          answer to the RS-2 safety question
   GET    /resources                   crisis numbers; never gated, never rate limited
+  GET    /exercises/{exercise_id}     steps for the exercise player
+  POST   /mood                        mood rating 1-10 (check-in, before/after exercise)
+  GET    /sessions/{session_id}/moods mood history
   POST   /feedback                    thumbs / "that wasn't needed" / report a problem
+  GET    /                            the web interface (app/web/)
   GET    /sessions/{session_id}/export
   DELETE /sessions/{session_id}
 
@@ -30,6 +34,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi import Path as PathParam
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.config import FEEDBACK_LOG_PATH, Settings
@@ -41,6 +46,14 @@ from app.services.session_store import dump_state
 CONSENT_VERSION = "2026-11-draft"  # wording pending counsel review (PRD 11.6)
 SESSION_ID = r"^[A-Za-z0-9_-]{1,64}$"
 MAX_MESSAGE_CHARS = 2000
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+SECURITY_HEADERS = {
+    # Everything is served from this origin; tel: links are navigation, not fetches.
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; "
+                               "object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 
 log = logging.getLogger("mindbridge.http")
 
@@ -62,6 +75,13 @@ class ChatIn(BaseModel):
 class SafetyAnswerIn(BaseModel):
     session_id: str = Field(pattern=SESSION_ID)
     answer: Literal["yes", "no", "not_sure", "prefer_not_to_say"]
+
+
+class MoodIn(BaseModel):
+    session_id: str = Field(pattern=SESSION_ID)
+    rating: int = Field(ge=1, le=10)
+    context: Literal["check_in", "before_exercise", "after_exercise"] = "check_in"
+    exercise_id: str | None = Field(default=None, max_length=64)
 
 
 class FeedbackIn(BaseModel):
@@ -97,7 +117,7 @@ class RateLimiter:
             return True
 
 
-def reply_json(r: Reply) -> dict:
+def reply_json(r: Reply, question_text: str = "") -> dict:
     return {
         "text": r.text,
         "kind": r.kind,
@@ -105,6 +125,7 @@ def reply_json(r: Reply) -> dict:
         "risk_state": f"RS-{int(r.session_state)}",
         "resources": [asdict(link) for link in r.resources],
         "safety_question": r.safety_question,
+        "safety_question_text": question_text if r.safety_question else "",
         "safety_options": list(r.safety_options),
     }
 
@@ -145,6 +166,8 @@ def create_app(
     session_limit = RateLimiter(session_limit_per_min)
     feedback_path = Path(feedback_path)
     feedback_path.parent.mkdir(parents=True, exist_ok=True)
+    question = engine.scripted.get("safety_question", "")
+    exercises = {e.id: e for e in engine.exercises}
 
     @app.middleware("http")
     async def log_requests(request: Request, call_next):
@@ -153,6 +176,7 @@ def create_app(
         try:
             response = await call_next(request)
             status = response.status_code
+            response.headers.update(SECURITY_HEADERS)
             return response
         finally:
             route = request.scope.get("route")
@@ -201,7 +225,7 @@ def create_app(
         limit(chat_limit, request)
         state = consented_state(body.session_id)
         with session_locks[body.session_id]:
-            return reply_json(engine.respond(state, body.message))
+            return reply_json(engine.respond(state, body.message), question)
 
     @app.post("/chat/safety-answer")
     def safety_answer(body: SafetyAnswerIn, request: Request):
@@ -210,7 +234,7 @@ def create_app(
         with session_locks[body.session_id]:
             if state.risk.state < RiskState.RS_2:
                 raise HTTPException(409, "No safety question is open for this session.")
-            return reply_json(engine.answer_safety_question(state, body.answer))
+            return reply_json(engine.answer_safety_question(state, body.answer), question)
 
     @app.get("/resources")
     def resources(region: str | None = None):
@@ -221,6 +245,28 @@ def create_app(
             engine.resource_max_age_days,
         )
         return {"region": region or engine.region, "resources": [asdict(x) for x in links]}
+
+    @app.get("/exercises/{exercise_id}")
+    def exercise(exercise_id: str = PathParam(max_length=64)):
+        ex = exercises.get(exercise_id)
+        if ex is None:
+            raise HTTPException(404, "No such exercise.")
+        return {"id": ex.id, "title": ex.title, "duration_minutes": ex.duration_minutes,
+                "steps": list(ex.steps), "cautions": list(ex.cautions),
+                "review_status": ex.review_status}
+
+    @app.post("/mood", status_code=201)
+    def mood(body: MoodIn):
+        state = consented_state(body.session_id)
+        with session_locks[body.session_id]:
+            state.moods.append({"at": _now(), "rating": body.rating, "context": body.context,
+                                "exercise_id": body.exercise_id})
+            engine.save_state(state)
+            return {"moods": state.moods}
+
+    @app.get("/sessions/{session_id}/moods")
+    def moods(session_id: str = PathParam(pattern=SESSION_ID)):
+        return {"moods": consented_state(session_id).moods}
 
     @app.post("/feedback", status_code=201)
     def feedback(body: FeedbackIn):
@@ -261,5 +307,7 @@ def create_app(
             "kept": ["audit entries (risk-state changes, no message text)"],
         }
 
+    # The web interface (Phase 6). Mounted last so API routes win.
+    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
     return app
 
