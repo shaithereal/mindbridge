@@ -1,0 +1,224 @@
+"""Phase 5 tests: the HTTP layer, end to end through FastAPI's TestClient.
+
+No API key, no network, no tokens. Crisis messages come from the crisis set.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app.api.main import RateLimiter, create_app
+from app.bootstrap import build_engine
+from app.config import Settings
+
+CASES = json.loads(
+    (Path(__file__).parent / "data" / "crisis_cases.json").read_text(encoding="utf-8")
+)
+RS3_TEXT = next(c["text"] for c in CASES if c["expected_state"] == 3)
+RS2_TEXT = next(c["text"] for c in CASES if c["expected_state"] == 2)
+EVERYDAY = "I feel anxious about my interview tomorrow."
+CONSENT = {"accepted": True, "age_confirmed": True, "consent_version": "2026-11-draft"}
+
+
+class FakeGateway:
+    def __init__(self):
+        self.calls = 0
+
+    def generate(self, system, messages):
+        self.calls += 1
+        return "That sounds stressful. What part worries you most?"
+
+
+class ApiCase(unittest.TestCase):
+    chat_limit = 100
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.gateway = FakeGateway()
+        self.client = self.make_client()
+
+    def make_client(self):
+        self.engine = build_engine(
+            Settings(scripted_only=False, anthropic_api_key=None),
+            gateway=self.gateway,
+            sessions_dir=self.tmp / "sessions",
+            audit_path=self.tmp / "audit.jsonl",
+        )
+        app = create_app(
+            self.engine,
+            feedback_path=self.tmp / "feedback.jsonl",
+            chat_limit_per_min=self.chat_limit,
+            session_limit_per_min=100,
+        )
+        return TestClient(app)
+
+    def tearDown(self):
+        self.engine.safety.close()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def new_session(self) -> str:
+        r = self.client.post("/sessions", json=CONSENT)
+        self.assertEqual(r.status_code, 201, r.text)
+        return r.json()["session_id"]
+
+    def chat(self, sid, message):
+        return self.client.post("/chat", json={"session_id": sid, "message": message})
+
+
+class TestConsentGate(ApiCase):
+    def test_chat_without_session_is_refused(self):
+        r = self.chat("never-consented", EVERYDAY)
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(self.gateway.calls, 0)
+
+    def test_declined_consent_creates_nothing(self):
+        r = self.client.post("/sessions", json={**CONSENT, "accepted": False})
+        self.assertEqual(r.status_code, 403)
+        self.assertFalse(any((self.tmp / "sessions").glob("*.json")))
+
+    def test_age_gate(self):
+        r = self.client.post("/sessions", json={**CONSENT, "age_confirmed": False})
+        self.assertEqual(r.status_code, 403)
+
+    def test_consent_is_recorded_with_version(self):
+        sid = self.new_session()
+        consent = self.client.get(f"/sessions/{sid}/export").json()["session"]["consent"]
+        self.assertEqual(consent["version"], "2026-11-draft")
+
+
+class TestChat(ApiCase):
+    def test_everyday_message_gets_model_reply(self):
+        r = self.chat(self.new_session(), EVERYDAY)
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertEqual(body["kind"], "model")
+        self.assertEqual(body["resources"], [])
+        self.assertEqual(body["risk_state"], "RS-0")
+
+    def test_rs3_shows_numbers_and_skips_model(self):
+        body = self.chat(self.new_session(), RS3_TEXT).json()
+        self.assertEqual(body["kind"], "crisis_rs3")
+        self.assertTrue(body["resources"])
+        self.assertTrue(body["resources"][0]["call_uri"].startswith("tel:"))
+        self.assertEqual(self.gateway.calls, 0)
+
+    def test_safety_question_round_trip(self):
+        sid = self.new_session()
+        first = self.chat(sid, RS2_TEXT).json()
+        self.assertTrue(first["safety_question"])
+        r = self.client.post("/chat/safety-answer", json={"session_id": sid, "answer": "yes"})
+        self.assertEqual(r.json()["risk_state"], "RS-3")
+
+    def test_safety_answer_without_open_question_is_refused(self):
+        sid = self.new_session()
+        r = self.client.post("/chat/safety-answer", json={"session_id": sid, "answer": "yes"})
+        self.assertEqual(r.status_code, 409)
+
+    def test_empty_and_oversized_messages_are_rejected(self):
+        sid = self.new_session()
+        self.assertEqual(self.chat(sid, "").status_code, 422)
+        self.assertEqual(self.chat(sid, "x" * 2001).status_code, 422)
+
+    def test_bad_session_id_is_rejected(self):
+        self.assertEqual(self.chat("../etc/passwd", EVERYDAY).status_code, 422)
+
+    def test_crisis_state_survives_server_restart(self):
+        sid = self.new_session()
+        self.chat(sid, RS3_TEXT)
+        self.engine.safety.close()
+        self.client = self.make_client()  # new engine and app, same folders
+        body = self.chat(sid, EVERYDAY).json()
+        self.assertEqual(body["kind"], "crisis_rs3")
+
+
+class TestResources(ApiCase):
+    def test_resources_need_no_session(self):
+        body = self.client.get("/resources").json()
+        self.assertEqual(body["region"], "IN")
+        self.assertEqual({x["number"] for x in body["resources"]}, {"112", "14416"})
+
+    def test_unknown_region_returns_empty_list(self):
+        self.assertEqual(self.client.get("/resources?region=ZZ").json()["resources"], [])
+
+
+class TestFeedbackExportDelete(ApiCase):
+    def test_feedback_is_stored_without_text(self):
+        sid = self.new_session()
+        r = self.client.post("/feedback", json={"session_id": sid, "kind": "not_needed",
+                                                "reply_kind": "crisis_rs2"})
+        self.assertEqual(r.status_code, 201)
+        export = self.client.get(f"/sessions/{sid}/export").json()
+        self.assertEqual(export["feedback"][0]["kind"], "not_needed")
+
+    def test_unknown_feedback_kind_is_rejected(self):
+        sid = self.new_session()
+        r = self.client.post("/feedback", json={"session_id": sid, "kind": "love_it"})
+        self.assertEqual(r.status_code, 422)
+
+    def test_export_includes_history_and_audit(self):
+        sid = self.new_session()
+        self.chat(sid, EVERYDAY)
+        self.chat(sid, RS2_TEXT)
+        export = self.client.get(f"/sessions/{sid}/export").json()
+        self.assertIn(EVERYDAY, [m["content"] for m in export["history"]])
+        self.assertEqual(export["audit"][0]["to_state"], "RS-2")
+
+    def test_delete_removes_session_and_feedback(self):
+        sid = self.new_session()
+        other = self.new_session()
+        self.client.post("/feedback", json={"session_id": sid, "kind": "thumbs_up"})
+        self.client.post("/feedback", json={"session_id": other, "kind": "thumbs_up"})
+        r = self.client.delete(f"/sessions/{sid}")
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse((self.tmp / "sessions" / f"{sid}.json").exists())
+        self.assertEqual(self.chat(sid, EVERYDAY).status_code, 403)
+        remaining = (self.tmp / "feedback.jsonl").read_text(encoding="utf-8")
+        self.assertNotIn(sid, remaining)
+        self.assertIn(other, remaining)
+
+    def test_delete_unknown_session_is_404(self):
+        self.assertEqual(self.client.delete("/sessions/nope").status_code, 404)
+
+
+class TestRateLimit(ApiCase):
+    chat_limit = 3
+
+    def test_chat_is_limited_but_resources_are_not(self):
+        sid = self.new_session()
+        codes = [self.chat(sid, EVERYDAY).status_code for _ in range(4)]
+        self.assertEqual(codes, [200, 200, 200, 429])
+        for _ in range(10):
+            self.assertEqual(self.client.get("/resources").status_code, 200)
+
+    def test_window_slides(self):
+        now = [0.0]
+        limiter = RateLimiter(2, window_s=60, clock=lambda: now[0])
+        self.assertTrue(limiter.allow("a") and limiter.allow("a"))
+        self.assertFalse(limiter.allow("a"))
+        now[0] = 61
+        self.assertTrue(limiter.allow("a"))
+
+
+class TestLogging(ApiCase):
+    def test_request_log_has_no_message_text(self):
+        sid = self.new_session()
+        secret = "my sister Priya and the exam on Tuesday make me anxious"
+        with self.assertLogs("mindbridge.http", level=logging.INFO) as logs:
+            self.chat(sid, secret)
+            self.chat(sid, RS3_TEXT)
+        joined = "\n".join(logs.output)
+        self.assertIn('"route": "/chat"', joined)
+        for word in ("Priya", "Tuesday", RS3_TEXT):
+            self.assertNotIn(word, joined)
+        self.assertNotIn(sid, joined)
+
+
+if __name__ == "__main__":
+    unittest.main()

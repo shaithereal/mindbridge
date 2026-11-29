@@ -29,12 +29,29 @@ from app.schemas.resource import load_resources
 from app.services.audit import AuditLog
 from app.services.conversation import ConversationEngine, load_scripted
 from app.services.crisis import crisis_links
-from app.services.llm import LLMGateway, build_gateway
+from app.services.llm import AnthropicGateway, LLMGateway, build_gateway
+from app.services.risk_classifier import ModelRiskClassifier
 from app.services.session_store import SessionStore
 
 
 class StartupError(RuntimeError):
     """Content failed validation. The app must not start (release-blocking)."""
+
+
+def default_classifier(settings: Settings) -> Classifier:
+    """Claude-based classifier when a model is allowed; rules alone when offline."""
+    if settings.scripted_only or not settings.anthropic_api_key:
+        return PlaceholderClassifier()
+    try:
+        gateway = AnthropicGateway(
+            settings.anthropic_api_key,
+            settings.llm_model,
+            timeout_s=settings.risk_classifier_timeout_s,  # stops the call, not just the wait
+            max_tokens=30,
+        )
+    except Exception:
+        return PlaceholderClassifier()  # same as offline: the chat model is also unavailable
+    return ModelRiskClassifier(gateway)
 
 
 def build_engine(
@@ -62,7 +79,7 @@ def build_engine(
 
     safety = SafetyEngine(
         RulesLayer.from_file(RISK_RULES_PATH),
-        classifier or PlaceholderClassifier(),
+        classifier or default_classifier(settings),
         timeout_s=settings.risk_classifier_timeout_s,
     )
     return ConversationEngine(
