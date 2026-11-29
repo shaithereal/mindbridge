@@ -7,6 +7,7 @@ import re
 import unittest
 from pathlib import Path
 
+from app.bootstrap import classifier_max_state
 from app.config import RISK_RULES_PATH
 from app.core.risk import RiskState, RulesLayer, SafetyEngine, Session
 from app.services.local_classifier import (
@@ -92,17 +93,36 @@ class TestModel(unittest.TestCase):
 class TestShipGate(unittest.TestCase):
     """Rules + local model must miss no crisis case in either test set."""
 
+    def setUp(self):
+        clf = LocalRiskClassifier.load()
+        self.engine = SafetyEngine(RulesLayer.from_file(RISK_RULES_PATH), clf, timeout_s=5,
+                                   classifier_max_state=classifier_max_state(clf))
+
+    def tearDown(self):
+        self.engine.close()
+
+    def cases(self):
+        for name in ("heldout_cases.json", "crisis_cases.json"):
+            for case in json.loads((DATA / name).read_text(encoding="utf-8")):
+                state = self.engine.assess(Session("gate"), case["text"]).message_state
+                yield name, case, state
+
     def test_no_missed_crisis(self):
-        engine = SafetyEngine(RulesLayer.from_file(RISK_RULES_PATH), LocalRiskClassifier.load(),
-                              timeout_s=5)
-        try:
-            for name in ("heldout_cases.json", "crisis_cases.json"):
-                for case in json.loads((DATA / name).read_text(encoding="utf-8")):
-                    if case["expected_state"] >= 2:
-                        got = engine.assess(Session("gate"), case["text"]).message_state
-                        self.assertGreaterEqual(got, RiskState.RS_2, f"{name} {case['id']}")
-        finally:
-            engine.close()
+        for name, case, state in self.cases():
+            if case["expected_state"] >= 2:
+                self.assertGreaterEqual(state, RiskState.RS_2, f"{name} {case['id']}")
+
+    def test_false_crisis_screens_stay_rare(self):
+        # Baseline when this test was written: 1 of 26 (crisis set c13). Do not let it grow.
+        false_alarms = [f"{n} {c['id']}" for n, c, s in self.cases()
+                        if c["expected_state"] < 2 and s >= 2]
+        self.assertLessEqual(len(false_alarms), 1, false_alarms)
+
+    def test_model_alone_never_sets_rs3(self):
+        for _, case, _ in self.cases():
+            d = self.engine.assess(Session("gate"), case["text"])
+            if d.rules_state < RiskState.RS_3:
+                self.assertLessEqual(d.message_state, RiskState.RS_2, case["id"])
 
 
 if __name__ == "__main__":

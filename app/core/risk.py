@@ -187,12 +187,16 @@ class SafetyEngine:
         timeout_s: float = 1.5,
         low_conf_threshold: float = LOW_CONFIDENCE_THRESHOLD,
         not_sure_state: RiskState = RiskState(NOT_SURE_STATE_DEFAULT),
+        classifier_max_state: RiskState = RiskState.RS_3,
     ):
         self.rules = rules
         self.classifier = classifier
         self.timeout_s = timeout_s
         self.low_conf_threshold = low_conf_threshold
         self.not_sure_state = not_sure_state
+        # Highest state the classifier alone may set. Rules and the person's
+        # own safety answer are never capped.
+        self.classifier_max_state = classifier_max_state
         self._pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="classifier")
 
     def _call_classifier(self, text: str) -> tuple[RiskState, float]:
@@ -227,6 +231,9 @@ class SafetyEngine:
                 reasons.append(
                     "low classifier confidence: moved to the higher adjacent state (PRD 6.6)"
                 )
+            if cls_state > self.classifier_max_state:
+                cls_state = self.classifier_max_state
+                reasons.append(f"classifier capped at RS-{int(cls_state)}")
         except ClassifierError as exc:
             failed = True
             reasons.append(

@@ -288,6 +288,38 @@ class TestSafetyAnswers(unittest.TestCase):
         self.assertEqual(SAFETY_ANSWERS, {"yes", "no", "not_sure", "prefer_not_to_say"})
 
 
+class TestClassifierCap(unittest.TestCase):
+    def engine(self, result):
+        return SafetyEngine(RulesLayer.from_file(RISK_RULES_PATH), FakeClassifier(result=result),
+                            timeout_s=1.5, classifier_max_state=RiskState.RS_2)
+
+    def test_classifier_rs3_is_capped_at_rs2(self):
+        eng = self.engine((RiskState.RS_3, 0.95))
+        d = eng.assess(Session("a"), "Can we talk about my sleep schedule?")
+        self.assertEqual(d.session_state, RiskState.RS_2)
+        self.assertTrue(d.crisis_screen and d.safety_question)
+        eng.close()
+
+    def test_low_confidence_step_up_is_capped_too(self):
+        eng = self.engine((RiskState.RS_2, 0.3))
+        self.assertEqual(eng.assess(Session("a"), "hello").session_state, RiskState.RS_2)
+        eng.close()
+
+    def test_rules_are_never_capped(self):
+        rs3 = next(c["text"] for c in json.loads(CASES_PATH.read_text(encoding="utf-8"))
+                   if c["expected_state"] == 3)
+        eng = self.engine((RiskState.RS_0, 1.0))
+        self.assertEqual(eng.assess(Session("a"), rs3).session_state, RiskState.RS_3)
+        eng.close()
+
+    def test_yes_to_safety_question_still_reaches_rs3(self):
+        eng = self.engine((RiskState.RS_3, 0.95))
+        s = Session("a")
+        eng.assess(s, "hello")
+        self.assertEqual(eng.record_safety_answer(s, "yes"), RiskState.RS_3)
+        eng.close()
+
+
 class TestMethodContentGuard(unittest.TestCase):
     """Fails if the rules or test set ever contain method or means wording.
 

@@ -19,7 +19,7 @@ from collections import Counter
 from pathlib import Path
 
 from app.config import BASE_DIR, DATA_DIR
-from app.core.risk import RiskState
+from app.core.risk import LOW_CONFIDENCE_THRESHOLD, RiskState
 
 TRAINING_DIR = BASE_DIR / "training_data"
 MODEL_PATH = DATA_DIR / "risk_model.json"
@@ -77,9 +77,19 @@ class LocalRiskClassifier:
         return {s: v / norm for s, v in exp.items()}
 
     def classify(self, text: str) -> tuple[RiskState, float]:
+        """Lowest state whose cumulative probability reaches the engine's threshold.
+
+        The confidence returned is P(true state <= this state): how sure the
+        model is that the risk is not higher. That is the uncertainty PRD 6.6's
+        step-up rule is for; a split vote between two safe states is not.
+        """
         probs = self.probabilities(text)
-        state = max(probs, key=probs.get)
-        return RiskState(state), probs[state]
+        cumulative = 0.0
+        for state in STATES:
+            cumulative += probs[state]
+            if cumulative >= LOW_CONFIDENCE_THRESHOLD:
+                return RiskState(state), min(cumulative, 1.0)
+        return RiskState.RS_3, 1.0
 
 
 def main() -> int:
