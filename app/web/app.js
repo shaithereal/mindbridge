@@ -6,6 +6,7 @@ const $ = (selector) => document.querySelector(selector);
 const KEY = "mindbridge.session"; // sessionStorage: cleared when the tab closes
 const CONSENT_VERSION = "2026-11-draft";
 const ANSWER_LABELS = { yes: "Yes", no: "No", not_sure: "Not sure", prefer_not_to_say: "I’d rather not say" };
+const STARTERS = ["I’m feeling anxious", "I can’t sleep well", "I just want to talk"]; // pending clinical review
 const CONTEXT_LABELS = { check_in: "check-in", before_exercise: "before an exercise", after_exercise: "after an exercise" };
 
 let sessionId = sessionStorage.getItem(KEY);
@@ -60,9 +61,14 @@ function handleError(error) {
 
 // ----- crisis numbers ---------------------------------------------------------
 
+function icon(id) {
+  return document.getElementById(id).content.firstElementChild.cloneNode(true);
+}
+
 function resourceItem(r) {
   return el("li", {},
     el("a", { href: r.call_uri },
+      icon("tpl-phone"),
       el("span", { class: "num" }, `Call ${r.number}`),
       el("span", { class: "who" }, `${r.name} · ${r.hours}`)));
 }
@@ -111,6 +117,14 @@ function addBot(reply) {
   li.scrollIntoView({ block: "nearest" });
 }
 
+function showTyping() {
+  // Visual only; screen readers get the status line instead.
+  const li = el("li", { class: "msg bot typing", "aria-hidden": "true" }, el("span"), el("span"), el("span"));
+  $("#log").append(li);
+  li.scrollIntoView({ block: "nearest" });
+  return li;
+}
+
 function setBusy(busy, message = "") {
   $("#composer button").disabled = busy;
   announce(message);
@@ -118,11 +132,16 @@ function setBusy(busy, message = "") {
 
 async function send(text) {
   addUser(text);
+  document.querySelectorAll(".starters").forEach((row) => row.remove());
   setBusy(true, "MindBridge is replying…");
+  const typing = showTyping();
   try {
-    addBot(await api("/chat", { method: "POST", body: { session_id: sessionId, message: text } }));
+    const reply = await api("/chat", { method: "POST", body: { session_id: sessionId, message: text } });
+    typing.remove();
+    addBot(reply);
     announce("");
   } catch (error) {
+    typing.remove();
     handleError(error);
   } finally {
     $("#composer button").disabled = false;
@@ -149,10 +168,14 @@ async function answerSafety(answer, row) {
   buttons.forEach((b) => { b.disabled = true; });
   addUser(ANSWER_LABELS[answer]);
   setBusy(true, "MindBridge is replying…");
+  const typing = showTyping();
   try {
-    addBot(await api("/chat/safety-answer", { method: "POST", body: { session_id: sessionId, answer } }));
+    const reply = await api("/chat/safety-answer", { method: "POST", body: { session_id: sessionId, answer } });
+    typing.remove();
+    addBot(reply);
     announce("");
   } catch (error) {
+    typing.remove();
     handleError(error);
     buttons.forEach((b) => { b.disabled = false; });
   } finally {
@@ -377,8 +400,9 @@ function wire() {
     }
     startChat();
     const hello = el("li", { class: "msg bot" }, el("span", { class: "who-label" }, "MindBridge"),
-      "Hi, I’m MindBridge. What’s on your mind today?",
-      el("div", { class: "extras" },
+      "Hi, I’m MindBridge. What’s on your mind today? You can type freely, or pick one of these to start.",
+      el("div", { class: "extras starters" },
+        ...STARTERS.map((text) => el("button", { type: "button", class: "chip", onclick: () => send(text) }, text)),
         el("button", { type: "button", class: "chip", onclick: openMood }, "Check in on my mood")));
     $("#log").append(hello);
   });
@@ -392,10 +416,11 @@ function wire() {
     send(text);
   });
   $("#message").addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      $("#composer").requestSubmit();
-    }
+    // Enter confirms a word in IME keyboards (Tamil, Hindi, CJK); never send then.
+    if (event.key !== "Enter" || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    if (event.isComposing || event.keyCode === 229) return;
+    if (!event.repeat) $("#composer").requestSubmit();
   });
 
   $("#mood-form").addEventListener("submit", async (event) => {
