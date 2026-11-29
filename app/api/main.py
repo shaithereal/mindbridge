@@ -1,0 +1,265 @@
+"""Phase 5: HTTP layer (PRD 11.5, FR-1.3, FR-9.1, FR-9.7).
+
+Run:  uvicorn app.api.main:create_app --factory
+
+Endpoints
+  POST   /sessions                    consent + age confirmation -> session id
+  POST   /chat                        one message -> one reply (consent required)
+  POST   /chat/safety-answer          answer to the RS-2 safety question
+  GET    /resources                   crisis numbers; never gated, never rate limited
+  POST   /feedback                    thumbs / "that wasn't needed" / report a problem
+  GET    /sessions/{session_id}/export
+  DELETE /sessions/{session_id}
+
+Request logs carry method, route template, status and duration only. Message
+text is never logged.
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+import json
+import logging
+import threading
+import time
+import uuid
+from collections import defaultdict, deque
+from dataclasses import asdict
+from pathlib import Path
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi import Path as PathParam
+from pydantic import BaseModel, Field
+
+from app.config import FEEDBACK_LOG_PATH, Settings
+from app.core.risk import RiskState
+from app.services.conversation import ChatState, ConversationEngine, Reply
+from app.services.crisis import crisis_links
+from app.services.session_store import dump_state
+
+CONSENT_VERSION = "2026-11-draft"  # wording pending counsel review (PRD 11.6)
+SESSION_ID = r"^[A-Za-z0-9_-]{1,64}$"
+MAX_MESSAGE_CHARS = 2000
+
+log = logging.getLogger("mindbridge.http")
+
+
+# ----- request bodies -------------------------------------------------------
+
+
+class ConsentIn(BaseModel):
+    accepted: bool
+    age_confirmed: bool  # FR-1.4
+    consent_version: str = Field(max_length=32)
+
+
+class ChatIn(BaseModel):
+    session_id: str = Field(pattern=SESSION_ID)
+    message: str = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
+
+
+class SafetyAnswerIn(BaseModel):
+    session_id: str = Field(pattern=SESSION_ID)
+    answer: Literal["yes", "no", "not_sure", "prefer_not_to_say"]
+
+
+class FeedbackIn(BaseModel):
+    session_id: str = Field(pattern=SESSION_ID)
+    kind: Literal["thumbs_up", "thumbs_down", "not_needed", "report_problem"]
+    reply_kind: str | None = Field(default=None, max_length=32)
+
+
+# ----- helpers --------------------------------------------------------------
+
+
+class RateLimiter:
+    """Sliding window per key.
+
+    shortcut: in-memory and per process; move to the gateway or Redis before
+    running more than one worker.
+    """
+
+    def __init__(self, limit: int, window_s: float = 60.0, clock=time.monotonic):
+        self.limit, self.window_s, self.clock = limit, window_s, clock
+        self._hits: dict[str, deque] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def allow(self, key: str) -> bool:
+        now = self.clock()
+        with self._lock:
+            q = self._hits[key]
+            while q and now - q[0] >= self.window_s:
+                q.popleft()
+            if len(q) >= self.limit:
+                return False
+            q.append(now)
+            return True
+
+
+def reply_json(r: Reply) -> dict:
+    return {
+        "text": r.text,
+        "kind": r.kind,
+        "exercise_id": r.exercise_id,
+        "risk_state": f"RS-{int(r.session_state)}",
+        "resources": [asdict(link) for link in r.resources],
+        "safety_question": r.safety_question,
+        "safety_options": list(r.safety_options),
+    }
+
+
+def _now() -> str:
+    return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
+
+
+def _read_jsonl(path: Path, session_id: str) -> list[dict]:
+    if not path.exists():
+        return []
+    rows = (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line)
+    return [row for row in rows if row.get("session_id") == session_id]
+
+
+# ----- app ------------------------------------------------------------------
+
+
+def create_app(
+    engine: ConversationEngine | None = None,
+    *,
+    feedback_path: Path = FEEDBACK_LOG_PATH,
+    chat_limit_per_min: int = 20,
+    session_limit_per_min: int = 5,
+) -> FastAPI:
+    if engine is None:
+        from app.bootstrap import build_engine
+
+        engine = build_engine(Settings())
+
+    app = FastAPI(title="MindBridge prototype API", version="0.5")
+    app.state.engine = engine
+    chats: dict[str, ChatState] = {}  # live sessions, with in-memory history
+    session_locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
+    cache_lock = threading.Lock()
+    file_lock = threading.Lock()
+    chat_limit = RateLimiter(chat_limit_per_min)
+    session_limit = RateLimiter(session_limit_per_min)
+    feedback_path = Path(feedback_path)
+    feedback_path.parent.mkdir(parents=True, exist_ok=True)
+
+    @app.middleware("http")
+    async def log_requests(request: Request, call_next):
+        start = time.perf_counter()
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            route = request.scope.get("route")
+            log.info(json.dumps({
+                "method": request.method,
+                "route": getattr(route, "path", "unmatched"),
+                "status": status,
+                "ms": round((time.perf_counter() - start) * 1000, 1),
+            }))
+
+    def client_key(request: Request) -> str:
+        return request.client.host if request.client else "unknown"
+
+    def limit(limiter: RateLimiter, request: Request) -> None:
+        if not limiter.allow(client_key(request)):
+            raise HTTPException(
+                429, "Too many requests. Crisis numbers stay available at GET /resources."
+            )
+
+    def consented_state(session_id: str) -> ChatState:
+        with cache_lock:
+            state = chats.get(session_id)
+            if state is None:
+                state = engine.load_state(session_id)  # resumes after a restart
+                if state.consent is None:
+                    raise HTTPException(403, "Consent is required before chatting.")
+                chats[session_id] = state
+            return state
+
+    @app.post("/sessions", status_code=201)
+    def create_session(body: ConsentIn, request: Request):
+        limit(session_limit, request)
+        if not body.accepted:
+            raise HTTPException(403, "Consent was not given.")
+        if not body.age_confirmed:
+            raise HTTPException(403, "MindBridge is for adults only.")
+        state = engine.new_state(uuid.uuid4().hex)
+        state.consent = {"version": body.consent_version, "at": _now()}
+        engine.save_state(state)
+        with cache_lock:
+            chats[state.risk.session_id] = state
+        return {"session_id": state.risk.session_id, "current_consent_version": CONSENT_VERSION}
+
+    @app.post("/chat")
+    def chat(body: ChatIn, request: Request):
+        limit(chat_limit, request)
+        state = consented_state(body.session_id)
+        with session_locks[body.session_id]:
+            return reply_json(engine.respond(state, body.message))
+
+    @app.post("/chat/safety-answer")
+    def safety_answer(body: SafetyAnswerIn, request: Request):
+        limit(chat_limit, request)
+        state = consented_state(body.session_id)
+        with session_locks[body.session_id]:
+            if state.risk.state < RiskState.RS_2:
+                raise HTTPException(409, "No safety question is open for this session.")
+            return reply_json(engine.answer_safety_question(state, body.answer))
+
+    @app.get("/resources")
+    def resources(region: str | None = None):
+        links = crisis_links(
+            engine.resources,
+            RiskState.RS_3,
+            region or engine.region,
+            engine.resource_max_age_days,
+        )
+        return {"region": region or engine.region, "resources": [asdict(x) for x in links]}
+
+    @app.post("/feedback", status_code=201)
+    def feedback(body: FeedbackIn):
+        consented_state(body.session_id)
+        row = {"ts": _now(), "session_id": body.session_id, "kind": body.kind,
+               "reply_kind": body.reply_kind}
+        with file_lock, feedback_path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row, sort_keys=True) + "\n")
+        return {"ok": True}
+
+    @app.get("/sessions/{session_id}/export")
+    def export(session_id: str = PathParam(pattern=SESSION_ID)):
+        state = consented_state(session_id)
+        return {
+            "session": dump_state(state),
+            "history": list(state.history),  # held in memory only, this process
+            "feedback": _read_jsonl(feedback_path, session_id),
+            "audit": _read_jsonl(engine.audit.path, session_id) if engine.audit else [],
+        }
+
+    @app.delete("/sessions/{session_id}")
+    def delete(session_id: str = PathParam(pattern=SESSION_ID)):
+        with cache_lock:
+            chats.pop(session_id, None)
+        existed = engine.store.delete(session_id) if engine.store else False
+        with file_lock:
+            if feedback_path.exists():
+                keep = [
+                    line for line in feedback_path.read_text(encoding="utf-8").splitlines()
+                    if line and json.loads(line).get("session_id") != session_id
+                ]
+                feedback_path.write_text("".join(x + "\n" for x in keep), encoding="utf-8")
+        if not existed:
+            raise HTTPException(404, "No such session.")
+        return {
+            "deleted": ["session state", "chat history", "feedback"],
+            # Retention for safety records is an open PRD decision (Section 16).
+            "kept": ["audit entries (risk-state changes, no message text)"],
+        }
+
+    return app
+

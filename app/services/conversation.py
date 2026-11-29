@@ -62,6 +62,7 @@ class ChatState:
     rejected: set[str] = field(default_factory=set)
     last_exercise_id: str | None = None
     last_emotion: str = "neutral"
+    consent: dict | None = None  # FR-1.3: {"version": ..., "at": ...}
 
 
 @dataclass(frozen=True)
@@ -211,9 +212,12 @@ class ConversationEngine:
             safety_question=asking,
             safety_options=SAFETY_ANSWER_OPTIONS if asking else (),
         )
+        self.save_state(state)
+        return reply
+
+    def save_state(self, state: ChatState) -> None:
         if self.store is not None:
             self.store.save(state.risk.session_id, dump_state(state))
-        return reply
 
     def _audit(self, event: str, state: ChatState, before: RiskState, **details) -> None:
         if self.audit is not None:

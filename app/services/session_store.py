@@ -35,6 +35,12 @@ class SessionStore:
             return None
         return json.loads(path.read_text(encoding="utf-8"))
 
+    def delete(self, session_id: str) -> bool:
+        path = self._path(session_id)
+        existed = path.exists()
+        path.unlink(missing_ok=True)
+        return existed
+
     def save(self, session_id: str, data: dict) -> None:
         path = self._path(session_id)
         # Write then rename, so a crash never leaves a half-written file that
@@ -57,6 +63,7 @@ def dump_state(state) -> dict:
         "rejected": sorted(state.rejected),
         "last_exercise_id": state.last_exercise_id,
         "last_emotion": state.last_emotion,
+        "consent": state.consent,
     }
 
 
@@ -70,4 +77,5 @@ def restore_session(session_id: str, data: dict) -> tuple[Session, dict]:
         "rejected": set(data.get("rejected", [])),
         "last_exercise_id": data.get("last_exercise_id"),
         "last_emotion": data.get("last_emotion", "neutral"),
+        "consent": data.get("consent"),
     }

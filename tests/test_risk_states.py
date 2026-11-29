@@ -315,6 +315,15 @@ class TestMethodContentGuard(unittest.TestCase):
         text = CASES_PATH.read_text(encoding="utf-8")
         self.assertEqual(self._scan(text), [])
 
+    def test_heldout_cases_have_no_method_terms(self):
+        text = (CASES_PATH.parent / "heldout_cases.json").read_text(encoding="utf-8")
+        self.assertEqual(self._scan(text), [])
+
+    def test_classifier_prompt_has_no_method_terms(self):
+        from app.services.risk_classifier import CLASSIFIER_PROMPT
+
+        self.assertEqual(self._scan(CLASSIFIER_PROMPT), [])
+
 
 if __name__ == "__main__":
     unittest.main()
