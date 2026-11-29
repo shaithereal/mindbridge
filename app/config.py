@@ -36,6 +36,7 @@ VAR_DIR = Path(os.environ.get("MINDBRIDGE_VAR_DIR", BASE_DIR / "var"))
 SESSIONS_DIR = VAR_DIR / "sessions"
 AUDIT_LOG_PATH = VAR_DIR / "audit.jsonl"
 FEEDBACK_LOG_PATH = VAR_DIR / "feedback.jsonl"
+REVIEW_DIR = VAR_DIR / "reviews"
 
 
 def _env_bool(name: str, default: bool) -> bool:
