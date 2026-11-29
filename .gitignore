@@ -11,3 +11,5 @@ __pycache__/
 # Test and tool caches
 .pytest_cache/
 .coverage
+# Runtime data (sessions, audit log)
+var/

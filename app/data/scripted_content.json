@@ -8,5 +8,6 @@
   "clarify": "Could you tell me a little more about what's on your mind?",
   "filtered_fallback": "Thanks for sharing that. Would you like to try a short exercise, or keep talking?",
   "rejection_ack": "Thanks for telling me, and let's drop that one.",
-  "no_more_exercises": "Let's just talk for a while. What feels hardest right now?"
+  "no_more_exercises": "Let's just talk for a while. What feels hardest right now?",
+  "offline_exercise_offer": "In the meantime, here is something short you could try:"
 }
