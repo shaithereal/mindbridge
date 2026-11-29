@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 import unittest
 
-from app.bootstrap import default_classifier
+from app.bootstrap import StartupError, default_classifier
+from app.services.local_classifier import LocalRiskClassifier
 from app.config import RISK_RULES_PATH, Settings
 from app.core.risk import PlaceholderClassifier, RiskState, RulesLayer, SafetyEngine, Session
 from app.services.evaluation import DEFAULT_CASES, score
@@ -82,15 +83,25 @@ class TestClassifierInEngine(unittest.TestCase):
 
 
 class TestDefaultClassifier(unittest.TestCase):
-    def test_offline_uses_rules_only(self):
-        self.assertIsInstance(default_classifier(Settings(scripted_only=True)), PlaceholderClassifier)
-        self.assertIsInstance(
-            default_classifier(Settings(scripted_only=False, anthropic_api_key=None)),
-            PlaceholderClassifier,
-        )
+    def test_local_is_the_default(self):
+        self.assertIsInstance(default_classifier(Settings()), LocalRiskClassifier)
 
-    def test_with_key_uses_model_classifier_with_short_timeout(self):
-        c = default_classifier(Settings(scripted_only=False, anthropic_api_key="sk-ant-test",
+    def test_none_means_rules_only(self):
+        c = default_classifier(Settings(risk_classifier="none"))
+        self.assertIsInstance(c, PlaceholderClassifier)
+
+    def test_claude_without_model_access_falls_back_to_local(self):
+        for s in (Settings(risk_classifier="claude", scripted_only=True, anthropic_api_key="k"),
+                  Settings(risk_classifier="claude", scripted_only=False, anthropic_api_key=None)):
+            self.assertIsInstance(default_classifier(s), LocalRiskClassifier)
+
+    def test_unknown_choice_refuses_to_start(self):
+        with self.assertRaises(StartupError):
+            default_classifier(Settings(risk_classifier="magic"))
+
+    def test_claude_with_key_uses_model_classifier_with_short_timeout(self):
+        c = default_classifier(Settings(risk_classifier="claude", scripted_only=False,
+                                        anthropic_api_key="sk-ant-test",
                                         risk_classifier_timeout_s=1.5))
         self.assertIsInstance(c, ModelRiskClassifier)
         self.assertEqual(c.gateway._client.timeout, 1.5)

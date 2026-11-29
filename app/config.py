@@ -82,6 +82,12 @@ class Settings:
         )
     )
 
+    # Second risk check next to the rules: "local" (free, on-device model),
+    # "claude" (API, needs credit) or "none" (rules only).
+    risk_classifier: str = field(
+        default_factory=lambda: os.environ.get("MINDBRIDGE_RISK_CLASSIFIER", "local")
+    )
+
     # Section 6.6 / FR-6.14: proposed timeouts.
     risk_classifier_timeout_s: float = field(
         default_factory=lambda: _env_float(

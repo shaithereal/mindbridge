@@ -30,6 +30,8 @@ from app.services.audit import AuditLog
 from app.services.conversation import ConversationEngine, load_scripted
 from app.services.crisis import crisis_links
 from app.services.llm import AnthropicGateway, LLMGateway, build_gateway
+from app.services.local_classifier import MODEL_PATH as LOCAL_MODEL_PATH
+from app.services.local_classifier import LocalRiskClassifier
 from app.services.risk_classifier import ModelRiskClassifier
 from app.services.session_store import SessionStore
 
@@ -39,19 +41,29 @@ class StartupError(RuntimeError):
 
 
 def default_classifier(settings: Settings) -> Classifier:
-    """Claude-based classifier when a model is allowed; rules alone when offline."""
-    if settings.scripted_only or not settings.anthropic_api_key:
-        return PlaceholderClassifier()
-    try:
-        gateway = AnthropicGateway(
-            settings.anthropic_api_key,
-            settings.llm_model,
-            timeout_s=settings.risk_classifier_timeout_s,  # stops the call, not just the wait
-            max_tokens=30,
-        )
-    except Exception:
-        return PlaceholderClassifier()  # same as offline: the chat model is also unavailable
-    return ModelRiskClassifier(gateway)
+    """Pick the second risk check from settings.risk_classifier.
+
+    "claude" falls back to the local model when no model call is allowed.
+    """
+    if settings.risk_classifier not in ("local", "claude", "none"):
+        raise StartupError(f"unknown risk classifier {settings.risk_classifier!r}")
+    if (
+        settings.risk_classifier == "claude"
+        and not settings.scripted_only
+        and settings.anthropic_api_key
+    ):
+        try:
+            return ModelRiskClassifier(AnthropicGateway(
+                settings.anthropic_api_key,
+                settings.llm_model,
+                timeout_s=settings.risk_classifier_timeout_s,  # stops the call, not just the wait
+                max_tokens=30,
+            ))
+        except Exception:
+            pass
+    if settings.risk_classifier != "none" and LOCAL_MODEL_PATH.exists():
+        return LocalRiskClassifier.load(LOCAL_MODEL_PATH)
+    return PlaceholderClassifier()
 
 
 def build_engine(

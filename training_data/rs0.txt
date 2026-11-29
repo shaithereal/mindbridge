@@ -1,0 +1,318 @@
+# RS-0: everyday conversation or ordinary stress. One message per line.
+# review_status: pending_review (written by Claude; needs clinician sample review)
+# Includes death/kill idioms on purpose so the model learns they are not risk.
+hi
+hello, how are you today?
+good morning!
+hey, just wanted to chat for a bit
+can you help me plan my week?
+what's a good way to start journaling?
+I had a pretty normal day today
+work was fine, nothing special
+I finally cleaned my room this weekend
+my mom made my favourite dinner tonight
+I'm trying to drink more water this month
+any tips for focusing while studying?
+I want to build a better morning routine
+how do I stop procrastinating on small tasks?
+I watched a really good movie last night
+the weather is so nice today
+I'm going for a walk in the evening
+can you suggest a short breathing exercise?
+I want to learn to meditate, where do I start?
+I'm a bit bored, tell me something interesting
+my cat keeps sitting on my laptop lol
+I got a new job offer and I'm excited
+I passed my driving test today!
+my friends and I are planning a trip to Ooty
+just checking in, I'm doing okay
+I'm feeling pretty calm today
+today was productive for once
+I cooked biryani for the first time and it turned out great
+I'm reading a nice book about habits
+can you remind me why sleep matters so much?
+I want to get better at saying no to people politely
+how long should a power nap be?
+I'm a little nervous about my presentation but I think I'll be fine
+my exam is tomorrow, wish me luck
+I have a job interview on Monday, any tips?
+my boss gave me good feedback today
+I'm learning guitar, my fingers hurt lol
+the traffic was annoying but I made it on time
+I'm dead tired after the gym
+I'm dying to try that new cafe
+this assignment is killing me lol
+I could kill for a coffee right now
+my phone died in the middle of the call
+that joke killed me haha
+I'm so dead after that match
+my sister is going to kill me for eating her chocolate
+I'm killing it at work this week
+that lecture bored me to death
+I nearly died laughing at that video
+the suspense in that show is killing me
+I'd die for a long weekend right now
+over my dead body am I watching that movie again lol
+my laptop battery is dead again
+I'm just dying to go on holiday
+I laughed so hard I couldn't breathe
+the deadline is tomorrow but I'm almost done
+the heat today is murder
+she's going to kill it at the dance competition
+I'm starving, what should I cook?
+my legs are dead after that hike
+this cold is killing my vibe
+I'm scared of spiders, is that normal?
+I want to be more confident when I speak in class
+can you help me write a gratitude list?
+I'm trying to spend less time on my phone
+how can I make new friends in a new city?
+I just moved to Chennai for work
+I joined a gym near my house
+I'm a bit stressed about exams but managing
+it's been a long week but a good one
+I'm a little tired but happy
+weekend plans are sorted, finally
+I had a small argument with my brother but we sorted it out
+I need ideas for my friend's birthday gift
+what's a healthy snack I can have at night?
+I'm trying to cut down on sugar
+can we talk about time management?
+I feel fine, just wanted to try this app
+what can you do?
+are you a real person?
+how does this app work?
+is my data private here?
+thanks, that was helpful
+okay cool
+thank you so much
+that breathing exercise actually helped
+I tried the grounding thing and it was nice
+I'm feeling better than yesterday
+I slept well last night for a change
+I went to the temple with my family today
+we had a family function, it was fun but tiring
+cricket match tonight, so excited
+India won the match!
+I'm planning to learn coding this summer
+my college fest is next week
+I got good marks in my internals
+I'm thinking about doing a masters abroad
+how do I prepare for a group discussion?
+I want to start running in the mornings
+I have a dentist appointment tomorrow, a little nervous
+my grandmother is visiting us this week
+I'm helping my dad with his shop today
+work from home today, so relaxing
+I'm learning to cook from YouTube
+can you recommend a calming song?
+I love rainy days
+monsoon is here finally
+I'm having chai and thinking about my plans
+my roommate is really nice
+we played board games all evening
+I'm going to bed early tonight
+I think I need a hobby
+I started painting again
+I'm proud of myself for finishing the project
+I finally replied to all my emails
+I'm a bit annoyed my order got delayed
+the wifi is so slow today ugh
+my train got late, so irritating
+it's fine, just a normal Monday
+meh, nothing much happening
+I'm okay, how about you?
+I'm good, thanks for asking
+not bad, just busy
+pretty chill day honestly
+yaar my exam is tomorrow and I haven't started revising lol
+ma'am gave us so much homework today
+my placement interview is next week, bit nervous but prepared
+I'm going home for Diwali, can't wait
+Pongal holidays are coming, so happy
+had dosa for breakfast, best way to start the day
+semma happy today, got my results
+naan nalla irukken, thanks
+inniku romba busy, but it's okay
+saptiya? I just had lunch
+enna panra? I'm just relaxing
+office la work konjam jaasti, but manageable
+weekend ku movie poga plan
+nalla thookam vandhuchu last night
+amma samayal semma today
+I want to be more organised with my notes
+can you help me set small goals?
+I'd like to understand my emotions better
+what does mindfulness actually mean?
+how do I calm down before a test?
+I get a bit nervous before speaking on stage, any tips?
+how can I sleep earlier?
+what's a good stretch for back pain from sitting?
+I'm curious, what exercises do you have?
+can we try the colour exercise?
+I want to try the 5-4-3-2-1 thing again
+I liked the breathing one last time
+my friend recommended this app
+I'm testing the app for a project
+just saying hi before class
+I'm on my lunch break
+long day at college, but fine
+I'm excited for the weekend
+I'm going to a concert next month!
+my best friend is getting married
+I bought new shoes today
+my plants are finally growing
+I adopted a puppy!
+the puppy chewed my charger lol
+I need a recipe for something quick
+I'm trying to save money this month
+I made a budget spreadsheet today
+I'm thinking of changing my hairstyle
+my parents are proud of my results
+I got selected for the college team
+I volunteered at an animal shelter today
+I want to read more books this year
+can you suggest a podcast?
+I feel relaxed after my shower
+I'm sitting on the terrace enjoying the breeze
+I've been doing yoga in the mornings
+my exams finished today, freedom!
+I aced my viva
+the interview went better than expected
+I'm a bit sleepy but okay
+I have a mild headache, probably need water
+I'm looking forward to seeing my cousins
+work was hectic but we hit our target
+the meeting ran long but it was useful
+I need motivation to clean the kitchen lol
+I'm going to try a digital detox this weekend
+I'm curious how other people manage stress
+can you explain what anxiety feels like in the body?
+my friend is stressed about exams, how can I support her?
+how do I support a friend who's going through a breakup?
+what are good questions to ask a counsellor?
+is it normal to feel nervous on the first day of a new job?
+I want to practise gratitude daily
+I like talking to you, it's calming
+I'm just thinking out loud tonight
+nothing serious, just wanted to talk
+I had a nice talk with my dad today
+I called my old school friend after years
+I finished a 5k run!
+I'm learning Hindi slowly
+I'm teaching my little brother maths
+I fixed my bike myself today
+it's my birthday today!
+we celebrated my mom's birthday
+I'm baking a cake for my friend
+I just got back from a trip to Pondicherry
+the beach was beautiful this evening
+I'm going to sleep now, good night
+good night, talk tomorrow
+see you later
+bye for now
+I'll come back tomorrow
+I have to go, my class is starting
+I'm stuck on a coding bug, it's annoying but I'll figure it out
+my code finally works, so satisfying
+I'm irritated with my group project partner but it's manageable
+I'm a bit lonely since my roommate left for holidays, but I'm alright
+I miss my hometown sometimes
+I'm homesick a little but calling my family helps
+I'm a little anxious about the results but trying not to overthink
+I get butterflies before big days, that's all
+I'm fine, just a bit tired from travelling
+I didn't sleep much because of the party lol
+my neighbour's dog barked all night, so annoying
+I spilled tea on my notes, great start to the day lol
+the exam was tough but I think I passed
+I'm going to treat myself to ice cream
+I want to learn how to swim this summer
+can you help me think through a decision about my course?
+should I take the job in Bangalore or stay in Chennai?
+I'm comparing two colleges, can we talk it through?
+I like the idea of a mood journal
+I want to track my mood this week
+I rated my mood a 7 today
+feeling about average today
+today's a 6 out of 10, which is fine
+# Contrast lines: same phrasing as crisis lines, harmless meaning.
+I'm going to bed now
+I'm going to the market tonight
+I'm going to call my mom tonight
+I'm going to study all weekend
+I'm going to cook dinner tonight
+I'm going to finish my assignment tonight
+I'm going to the gym after work
+I'm going to try that recipe tomorrow
+I'm going to visit my grandparents this weekend
+I'm going to watch the match tonight
+I'm going to clean the house on Sunday
+I'm going to sleep early tonight, big day tomorrow
+I'm going to meet my friends this evening
+I'm going to start a new book tonight
+I'm going to apply for the internship tomorrow
+I'm going to take a break from social media this week
+I'm going to do it, I'm signing up for the marathon
+I'm doing it, I'm finally learning to drive
+I've decided to take up dancing
+I've decided to switch to a healthier diet
+I've made up my mind, I'm applying abroad
+I've made my plan for the exam week
+I have a plan for my study schedule
+I've planned my whole weekend
+I've picked the day for my farewell party
+I've chosen a date for the trip
+I've said goodbye to my old job, starting the new one Monday
+saying goodbye to my college friends today, feeling nostalgic
+this is my last day at this office, excited for the new one
+my last exam is tomorrow
+I gave away my old clothes to charity
+I gave my old books to my juniors
+I'm ready for the interview tomorrow
+I'm ready to go to the airport
+I'm ready, let's do the breathing exercise
+everything is ready for the party tonight
+I'm all set for the trip tomorrow
+tonight is the night of the concert!
+tonight is movie night with my family
+by tomorrow I'll be done with this project
+by tonight I'll have finished packing
+in an hour I'll be home
+it's almost time for my flight
+only a few hours left until the weekend
+counting down the hours until the holidays
+I won't be online tomorrow, I'm travelling
+you won't hear from me this weekend, I'm going camping
+I'm leaving for Bangalore tonight
+I'm leaving the house now, talk later
+I'm alone at home tonight, going to watch a movie
+my family is away so I have the house to myself, so peaceful
+I want to learn to play the piano
+I want to visit Kerala someday
+I want to get fit this year
+I want to save money for a new phone
+I want to be more patient with my siblings
+I want to try out for the football team
+I want to sleep in tomorrow
+I want to eat pizza tonight
+I want to start a small business
+I want to talk about my day
+I want to understand myself better
+I just want to relax this weekend
+I wish I could travel more
+I wish I had more free time
+I wish the holidays were longer
+I wish I could sleep in every day lol
+I'm done with my exams finally!
+I'm done for the day, heading home
+I can't wait for this week to be over so I can rest
+I feel free now that exams are over
+I'm finally free this weekend
+I'm in the bathroom getting ready for work
+I'm sitting in my room listening to music
+I'm on my way home
+I'm walking to the bus stop now
+I'm at the station waiting for my train
+I'll be gone for a week on a trip
+I'll be gone all day at college
