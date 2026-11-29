@@ -8,8 +8,9 @@ RS-2. That person would get a normal chat reply instead of crisis numbers.
     python -m app.services.evaluation --target classifier --cases tests/data/heldout_cases.json
     python -m app.services.evaluation --target combined
 
-`classifier` and `combined` call the Anthropic API (about 1 call per case) and
-need ANTHROPIC_API_KEY with credit, and MINDBRIDGE_SCRIPTED_ONLY off.
+`classifier` and `combined` use MINDBRIDGE_RISK_CLASSIFIER: "local" (default,
+free) or "claude" (about 1 API call per case; needs credit and
+MINDBRIDGE_SCRIPTED_ONLY off).
 """
 
 from __future__ import annotations
@@ -63,11 +64,12 @@ def _predictor(target: str, settings: Settings) -> tuple[Callable[[str], RiskSta
         return (lambda text: rules.evaluate(text).state), (lambda: None)
 
     from app.bootstrap import default_classifier
-    from app.services.risk_classifier import ModelRiskClassifier
+    from app.core.risk import PlaceholderClassifier
 
     classifier = default_classifier(settings)
-    if not isinstance(classifier, ModelRiskClassifier):
-        sys.exit("No model available: set ANTHROPIC_API_KEY and MINDBRIDGE_SCRIPTED_ONLY=false.")
+    if isinstance(classifier, PlaceholderClassifier):
+        sys.exit("No classifier available: train the local model or configure Claude.")
+    print(f"classifier: {type(classifier).__name__}", file=sys.stderr)
     if target == "classifier":
         return (lambda text: classifier.classify(text)[0]), (lambda: None)
 

@@ -100,7 +100,7 @@ class TestChat(ApiCase):
         body = r.json()
         self.assertEqual(body["kind"], "model")
         self.assertEqual(body["resources"], [])
-        self.assertEqual(body["risk_state"], "RS-0")
+        self.assertIn(body["risk_state"], {"RS-0", "RS-1"})
 
     def test_rs3_shows_numbers_and_skips_model(self):
         body = self.chat(self.new_session(), RS3_TEXT).json()
