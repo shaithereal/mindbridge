@@ -63,6 +63,7 @@ class ChatState:
     last_exercise_id: str | None = None
     last_emotion: str = "neutral"
     consent: dict | None = None  # FR-1.3: {"version": ..., "at": ...}
+    moods: list[dict] = field(default_factory=list)  # FR-8.1: ratings only, no text
 
 
 @dataclass(frozen=True)

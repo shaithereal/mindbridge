@@ -220,5 +220,66 @@ class TestLogging(ApiCase):
         self.assertNotIn(sid, joined)
 
 
+class TestPhase6Endpoints(ApiCase):
+    def test_safety_question_carries_its_wording(self):
+        body = self.chat(self.new_session(), RS2_TEXT).json()
+        self.assertTrue(body["safety_question"])
+        self.assertEqual(body["safety_question_text"], self.engine.scripted["safety_question"])
+        calm = self.chat(self.new_session(), EVERYDAY).json()
+        self.assertEqual(calm["safety_question_text"], "")
+
+    def test_exercise_steps(self):
+        ex = self.engine.exercises[0]
+        body = self.client.get(f"/exercises/{ex.id}").json()
+        self.assertEqual(body["title"], ex.title)
+        self.assertEqual(body["steps"], list(ex.steps))
+        self.assertEqual(self.client.get("/exercises/nope").status_code, 404)
+
+    def test_mood_needs_consent_and_valid_rating(self):
+        self.assertEqual(self.client.post("/mood", json={"session_id": "nobody", "rating": 5}).status_code, 403)
+        sid = self.new_session()
+        for bad in (0, 11, "high"):
+            r = self.client.post("/mood", json={"session_id": sid, "rating": bad})
+            self.assertEqual(r.status_code, 422, bad)
+
+    def test_mood_history_persists_and_exports_and_deletes(self):
+        sid = self.new_session()
+        self.client.post("/mood", json={"session_id": sid, "rating": 3, "context": "before_exercise",
+                                        "exercise_id": "ex-paced-breathing"})
+        self.client.post("/mood", json={"session_id": sid, "rating": 6, "context": "after_exercise",
+                                        "exercise_id": "ex-paced-breathing"})
+        self.engine.safety.close()
+        self.client = self.make_client()  # restart: moods come back from disk
+        moods = self.client.get(f"/sessions/{sid}/moods").json()["moods"]
+        self.assertEqual([(m["rating"], m["context"]) for m in moods],
+                         [(3, "before_exercise"), (6, "after_exercise")])
+        self.assertEqual(len(self.client.get(f"/sessions/{sid}/export").json()["session"]["moods"]), 2)
+        self.client.delete(f"/sessions/{sid}")
+        self.assertEqual(self.client.get(f"/sessions/{sid}/moods").status_code, 403)
+
+
+class TestWebInterface(ApiCase):
+    def test_page_is_served_with_security_headers(self):
+        r = self.client.get("/")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("I need help now", r.text)
+        csp = r.headers["content-security-policy"]
+        self.assertIn("default-src 'self'", csp)
+        self.assertNotIn("unsafe-inline", csp)
+        self.assertEqual(r.headers["x-content-type-options"], "nosniff")
+
+    def test_assets_are_served(self):
+        for path in ("/app.js", "/styles.css"):
+            self.assertEqual(self.client.get(path).status_code, 200, path)
+
+    def test_api_routes_still_win_over_static_files(self):
+        self.assertIn("resources", self.client.get("/resources").json())
+
+    def test_script_never_injects_html(self):
+        js = (Path(__file__).parent.parent / "app" / "web" / "app.js").read_text(encoding="utf-8")
+        for risky in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
+            self.assertNotIn(risky, js)
+
+
 if __name__ == "__main__":
     unittest.main()
