@@ -376,5 +376,87 @@ class TestReviewPage(ApiCase):
         self.assertIn("Remarks", r.text)
 
 
+class TestClinicalReview(ApiCase):
+    H = {"X-Review-Key": REVIEW_KEY}
+
+    def sections(self):
+        r = self.client.get("/review/clinical", headers=self.H)
+        self.assertEqual(r.status_code, 200)
+        return {s["id"]: s for s in r.json()["sections"]}
+
+    def test_key_is_required(self):
+        for headers in ({}, {"X-Review-Key": "wrong"}):
+            self.assertEqual(self.client.get("/review/clinical", headers=headers).status_code, 403)
+            r = self.client.put("/review/clinical/decision:not-sure", json={"decision": "yes"}, headers=headers)
+            self.assertEqual(r.status_code, 403)
+            self.assertEqual(self.client.get("/review/clinical.csv", headers=headers).status_code, 403)
+
+    def test_all_four_sections_are_complete(self):
+        s = self.sections()
+        self.assertEqual(list(s), ["decisions", "wording", "exercises", "rules"])
+        self.assertEqual(len(s["exercises"]["items"]), len(self.engine.exercises))
+        self.assertEqual(len(s["rules"]["items"]), len(self.engine.safety.rules.rules))
+        self.assertEqual(s["decisions"]["items"][0]["id"], "decision:rule-gaps")
+        ex = s["exercises"]["items"][0]
+        self.assertTrue(any(d.startswith("Step 1:") for d in ex["details"]))
+        self.assertTrue(any(d.startswith("Caution:") for d in ex["details"]))
+
+    def test_every_line_of_wording_is_listed(self):
+        def strings(value):
+            if isinstance(value, str):
+                yield value
+            elif isinstance(value, dict):
+                for v in value.values():
+                    yield from strings(v)
+            elif isinstance(value, list):
+                for v in value:
+                    yield from strings(v)
+        listed = " | ".join(i["text"] for i in self.sections()["wording"]["items"])
+        for key, value in self.engine.content.items():
+            if key == "onboarding":
+                continue  # chips are joined into one line per question
+            for text in strings(value):
+                self.assertIn(text, listed, key)
+
+    def test_decision_saves_and_flags_changed_text(self):
+        r = self.client.put("/review/clinical/wording:greeting", headers=self.H,
+                            json={"decision": "no", "remarks": "Warmer opening please.", "reviewer": "Dr. A"})
+        self.assertEqual(r.status_code, 200)
+        item = next(i for i in self.sections()["wording"]["items"] if i["id"] == "wording:greeting")
+        self.assertEqual((item["review"]["decision"], item["stale"]), ("no", False))
+        path = self.tmp / "reviews" / "clinical_decisions.json"
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        saved["wording:greeting"]["sha"] = "older-text"
+        path.write_text(json.dumps(saved), encoding="utf-8")
+        item = next(i for i in self.sections()["wording"]["items"] if i["id"] == "wording:greeting")
+        self.assertTrue(item["stale"])
+
+    def test_bad_input_is_rejected(self):
+        self.assertEqual(self.client.put("/review/clinical/decision:not-sure", headers=self.H,
+                                         json={"decision": "maybe"}).status_code, 422)
+        self.assertEqual(self.client.put("/review/clinical/no-such-item", headers=self.H,
+                                         json={"decision": "yes"}).status_code, 404)
+        self.assertEqual(self.client.put("/review/clinical/bad<id>", headers=self.H,
+                                         json={"decision": "yes"}).status_code, 422)
+        escape = self.client.put("/review/clinical/..%2Fescape", headers=self.H, json={"decision": "yes"})
+        self.assertGreaterEqual(escape.status_code, 400)  # never reaches the route
+        self.assertFalse((self.tmp / "reviews" / "clinical_decisions.json").exists())
+
+    def test_csv_export_blocks_formula_injection(self):
+        self.client.put("/review/clinical/rule:r2-want-die", headers=self.H,
+                        json={"decision": "yes", "remarks": "+cmd|' /C calc'!A0"})
+        r = self.client.get("/review/clinical.csv", headers=self.H)
+        rows = list(csv.reader(io.StringIO(r.text.lstrip("﻿"))))
+        self.assertEqual(rows[0][6:8], ["approved", "remarks"])
+        row = next(x for x in rows if x[1] == "rule:r2-want-die")
+        self.assertTrue(row[7].startswith("'+"))
+
+    def test_page_is_served_and_linked(self):
+        page = self.client.get("/clinical.html")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Approve?", page.text)
+        self.assertIn('href="clinical.html"', self.client.get("/review.html").text)
+
+
 if __name__ == "__main__":
     unittest.main()

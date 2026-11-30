@@ -107,11 +107,6 @@
     "day_work|grounding_5_4_3_2_1": " It's quick enough to do during a break at work."
   },
 
-  "after_offer": [
-    "Whenever you're ready, I'm here. What else is on your mind?",
-    "No pressure at all. Would you like to keep talking?"
-  ],
-
   "rejection_ack": "Thanks for telling me, let's leave that one.",
   "no_more_exercises": "Let's just talk for a while instead. What feels hardest right now?",
 

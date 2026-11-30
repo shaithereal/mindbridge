@@ -324,6 +324,20 @@ code { font-size: .9em; background: var(--surface-2); padding: .05rem .35rem; bo
 @media (prefers-color-scheme: dark) {
   .badge.warn { color: #fcd34d; background: transparent; }
 }
+/* clinician review page (clinical.html) and links between the review pages */
+.nav-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: .4rem .8rem; border-radius: 999px;
+  color: var(--heading); font-weight: 600; text-decoration: none;
+}
+.nav-link:hover { background: var(--primary-soft); }
+.nav-link[aria-current="page"] { background: var(--primary-soft); text-decoration: underline; text-underline-offset: 3px; }
+.tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 .25rem; }
+.tab[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.quote { margin: 0; padding: .4rem .7rem; border-left: 3px solid var(--border-strong); background: var(--surface-2); border-radius: 6px; }
+.clinical-table .case { width: 16rem; }
+.clinical-table .answer { width: auto; }
+.review-table tr.gap { background: color-mix(in srgb, var(--help-soft) 70%, transparent); }
+.review-table tr.gap .case { color: var(--help-text); }
 @media (max-width: 52rem) {
   /* Stack each row as a card on narrow screens. */
   .review-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

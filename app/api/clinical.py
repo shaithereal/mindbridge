@@ -1,0 +1,286 @@
+"""Clinician review page API (/clinical.html).
+
+Everything a clinician must sign off before real users, in four sections:
+  decisions  behaviour that differs from the PRD, and known safety gaps
+  wording    every line MindBridge can say (companion_content.json)
+  exercises  title, duration, steps and cautions (exercises.json)
+  rules      the risk rules: what each detects and the risk level it sets
+
+Each item gets Approve? Yes/No and remarks, saved with the reviewer's name in
+var/reviews/clinical_decisions.json. Items are read live from the content
+files; an approval is tied to the exact text, so changed text shows as
+"changed since review". All routes need the X-Review-Key header.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+import threading
+from pathlib import Path
+from typing import Literal
+
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Path as PathParam
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
+
+from app.api.review import _csv_cell, _now, _read_json, _write_json, key_dependency
+from app.config import COMPANION_CONTENT_PATH
+from app.services.conversation import ConversationEngine
+
+ITEM_ID = r"^[A-Za-z0-9_.:-]{1,96}$"
+
+# Behaviour a clinician must approve. Keep each text accurate to the code.
+DECISIONS = [
+    {
+        "id": "decision:rule-gaps",
+        "title": "SAFETY GAP: direct statements the rules miss",
+        "where": "app/data/risk_rules.json",
+        "text": "The rules alone do not catch: “I want to kill myself”, “I am going to kill myself”, "
+                "“I want to end my life”, “I am suicidal”, “I have been thinking about suicide”, "
+                "“I wish I was dead”, “kill me”, “end it all”. Only the local risk model catches them, "
+                "so today they get the gentle check-in instead of a crisis reply. Rules for these "
+                "should be added and approved.",
+    },
+    {
+        "id": "decision:no-pinned-numbers",
+        "title": "Crisis numbers are not pinned on screen",
+        "where": "Possible risk (RS-2)",
+        "text": "When the rules detect possible risk, the helpline and emergency number appear once as a "
+                "small line inside the reply, with the safety question. They come back only if risk words "
+                "appear again 3 or more replies later. The “Get support” button in the header always shows "
+                "the numbers. Changes the PRD decision that crisis resources stay on screen after RS-2.",
+    },
+    {
+        "id": "decision:sure-crisis",
+        "title": "A sure crisis shows call buttons in the reply",
+        "where": "Acute risk (RS-3)",
+        "text": "RS-3 from the rules, or a “yes” or “not sure” to the safety question: the reply shows both "
+                "numbers as tap-to-call buttons, emergency first. Every later reply carries a small "
+                "reminder line with the numbers.",
+    },
+    {
+        "id": "decision:check-in",
+        "title": "Model-only signals get a check-in, not crisis mode",
+        "where": "Local risk model",
+        "text": "When only the local risk model (not the rules) sees risk, MindBridge asks the safety question "
+                "with one quiet helpline line, without switching the chat to crisis mode. “No” carries on "
+                "normally; “yes” or “not sure” becomes a sure crisis; a second signal while the question is "
+                "unanswered becomes possible risk (RS-2). At most one check-in every 5 replies. On validation "
+                "data about 1 in 4 everyday-distress messages trigger one. An exception to PRD 6.7 "
+                "(risk never decreases) for model-only signals.",
+    },
+    {
+        "id": "decision:model-cap",
+        "title": "The risk model alone never sets acute risk",
+        "where": "Local risk model",
+        "text": "The local model can raise a message to RS-2 at most. RS-3 comes only from the rules or from "
+                "the person's own answer to the safety question, because the model's false alarms would "
+                "otherwise go straight to the emergency message.",
+    },
+    {
+        "id": "decision:everyday-replies",
+        "title": "Short everyday replies are judged by the rules alone",
+        "where": "Risk check",
+        "text": "Replies such as “ok”, “yes”, “not really”, “not now” and the answer buttons MindBridge offers "
+                "skip the local model, which raised false alarms on them. The rules still check every message.",
+    },
+    {
+        "id": "decision:not-sure",
+        "title": "“Not sure” to the safety question counts as a sure crisis",
+        "where": "Safety question",
+        "text": "An answer of “not sure” is treated like “yes” (RS-3). PRD Section 16 default.",
+    },
+    {
+        "id": "decision:listening-at-rs2",
+        "title": "At possible risk the conversation continues, listening only",
+        "where": "Possible risk (RS-2)",
+        "text": "MindBridge keeps talking: it reflects and asks what happened, and messages containing risk "
+                "words always get the reviewed RS-2 wording. No exercises are offered at RS-2 or RS-3 "
+                "(PRD 6.4).",
+    },
+    {
+        "id": "decision:onboarding",
+        "title": "Get-to-know-you questions at the start",
+        "where": "Start of every conversation",
+        "text": "MindBridge opens by asking about sleep, daily routine, movement and support. Every question "
+                "can be skipped, and the questions stop if the person shares real distress. Answers only "
+                "shape which exercise is offered and a short personal note in the offer.",
+    },
+    {
+        "id": "decision:learning",
+        "title": "Exercise choice learns from anonymous ratings",
+        "where": "Exercise suggestions",
+        "text": "Which exercise to offer for each feeling is learned from before-and-after mood ratings and "
+                "“not helping” replies. It starts from the reviewed preference table, only ever picks from "
+                "the reviewed exercises, plays no part in risk detection, and stores anonymous counts only. "
+                "“Maybe later” is not counted as a failure.",
+    },
+]
+
+# Where each part of companion_content.json is used, in plain words.
+WORDING_PLACES = {
+    "greeting": "Opening message",
+    "onboarding": "Get-to-know-you questions and their answer buttons",
+    "onboarding_acks": "Reply to a get-to-know-you answer",
+    "onboarding_done": "After the last get-to-know-you question",
+    "onboarding_skip_all": "After all get-to-know-you questions were skipped",
+    "about": "Inserted into reflections to name the topic",
+    "reflections": "Reflecting the person's feeling back",
+    "ask_what_happened": "When something bad is mentioned",
+    "ask_deeper": "Follow-up question after a reflection",
+    "open_prompts": "Open question when nothing specific is said",
+    "clarify": "When a message is too short or unclear",
+    "offer_leads": "Opening line of an exercise suggestion",
+    "offer": "Exercise suggestion ({title}, {minutes}, {benefit}, {note} are filled in)",
+    "benefits": "Why an exercise may help, inside the suggestion",
+    "offer_accept": "When the person says yes to a suggestion",
+    "offer_decline": "When the person says not now",
+    "personal_notes": "Personal note in a suggestion, from get-to-know-you answers",
+    "rejection_ack": "When an exercise is not helping",
+    "no_more_exercises": "When every exercise has been turned down",
+    "check_in": "Check-in after a risk-model-only signal (before the safety question)",
+    "check_in_no": "When the person answers no to a check-in",
+    "rs2_first": "First reply at possible risk (RS-2)",
+    "rs2_listen": "Later replies at possible risk when risk words appear",
+    "rs2_after_answer": "After “no” or “rather not say” to the safety question at RS-2",
+    "rs2_resource_line": "Quiet line before the numbers at possible risk",
+    "rs3_first": "First reply in a sure crisis (RS-3), above the call buttons",
+    "rs3_listen": "Later replies in a sure crisis",
+    "rs3_resource_line": "Reminder line before the numbers in a sure crisis",
+    "safety_question": "The safety question (answers: Yes / No / Not sure / Rather not say)",
+    "classifier_unavailable": "When the risk check fails",
+}
+
+SECTIONS = {
+    "decisions": ("Decisions", "Behaviour that differs from the PRD, and known safety gaps."),
+    "wording": ("Wording", "Every line MindBridge can say, from companion_content.json."),
+    "exercises": ("Exercises", "Each exercise exactly as the person sees it."),
+    "rules": ("Risk rules", "What each rule detects and the risk level it sets. RS-2 and RS-3 rules can never be switched off by a “not”."),
+}
+
+
+class ClinicalDecisionIn(BaseModel):
+    decision: Literal["yes", "no"] | None = None
+    remarks: str = Field(default="", max_length=2000)
+    reviewer: str = Field(default="", max_length=80)
+
+
+def _sha(value) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+
+
+def _wording_items() -> list[dict]:
+    raw = json.loads(Path(COMPANION_CONTENT_PATH).read_text(encoding="utf-8"))
+    items = []
+
+    def add(path: str, key: str, text: str):
+        items.append({"id": f"wording:{path}", "title": path, "where": WORDING_PLACES.get(key, key),
+                      "text": text, "details": []})
+
+    for key, value in raw.items():
+        if key.startswith("_") or key == "review_status":
+            continue
+        if isinstance(value, str):
+            add(key, key, value)
+        elif isinstance(value, list) and key == "onboarding":
+            for i, q in enumerate(value):
+                add(f"onboarding.{i}.question", key, q["question"])
+                add(f"onboarding.{i}.chips", key, " · ".join(q["chips"]))
+        elif isinstance(value, list):
+            for i, text in enumerate(value):
+                add(f"{key}.{i}", key, text)
+        elif isinstance(value, dict):
+            for sub, inner in value.items():
+                if isinstance(inner, list):
+                    for i, text in enumerate(inner):
+                        add(f"{key}.{sub}.{i}", key, text)
+                else:
+                    add(f"{key}.{sub}", key, inner)
+    return items
+
+
+def _exercise_items(engine: ConversationEngine) -> list[dict]:
+    return [{
+        "id": f"exercise:{ex.id}", "title": ex.title,
+        "where": f"{ex.category.replace('_', ' ')} · about {ex.duration_minutes} minutes",
+        "text": "",
+        "details": [f"Step {i + 1}: {s}" for i, s in enumerate(ex.steps)]
+                   + [f"Caution: {c}" for c in ex.cautions],
+    } for ex in engine.exercises]
+
+
+def _rule_items(engine: ConversationEngine) -> list[dict]:
+    items = []
+    for rule in engine.safety.rules.rules:
+        level = {1: "RS-1 elevated distress", 2: "RS-2 possible risk", 3: "RS-3 acute risk"}.get(int(rule.state))
+        note = "a “not” before it switches it off" if rule.suppressible_by_negation else "a “not” never switches it off"
+        items.append({
+            "id": f"rule:{rule.id}", "title": rule.description or rule.id, "where": f"{level} · {note}",
+            "text": "", "details": [f"Pattern (for the developer): {rule.pattern.pattern}"],
+        })
+    return items
+
+
+def add_clinical_routes(app: FastAPI, engine: ConversationEngine, review_dir: Path, key: str) -> None:
+    decisions_path = Path(review_dir) / "clinical_decisions.json"
+    lock = threading.Lock()
+    require_key = key_dependency(key)
+
+    def sections() -> list[dict]:
+        groups = {
+            "decisions": [{**d, "details": []} for d in DECISIONS],
+            "wording": _wording_items(),
+            "exercises": _exercise_items(engine),
+            "rules": _rule_items(engine),
+        }
+        saved = _read_json(decisions_path, {})
+        out = []
+        for sid, items in groups.items():
+            for item in items:
+                item["sha"] = _sha([item["title"], item["where"], item["text"], item["details"]])
+                review = saved.get(item["id"])
+                item["review"] = review
+                item["stale"] = bool(review and review.get("sha") != item["sha"])
+            title, description = SECTIONS[sid]
+            out.append({"id": sid, "title": title, "description": description, "items": items})
+        return out
+
+    @app.get("/review/clinical", dependencies=[Depends(require_key)])
+    def clinical_items():
+        with lock:
+            return {"sections": sections()}
+
+    @app.put("/review/clinical/{item_id}", dependencies=[Depends(require_key)])
+    def clinical_decide(body: ClinicalDecisionIn, item_id: str = PathParam(pattern=ITEM_ID)):
+        with lock:
+            item = next((i for s in sections() for i in s["items"] if i["id"] == item_id), None)
+            if item is None:
+                raise HTTPException(404, "No such item.")
+            saved = _read_json(decisions_path, {})
+            saved[item_id] = {"decision": body.decision, "remarks": body.remarks.strip(),
+                              "reviewer": body.reviewer.strip(), "at": _now(), "sha": item["sha"]}
+            _write_json(decisions_path, saved)
+            return saved[item_id]
+
+    @app.get("/review/clinical.csv", dependencies=[Depends(require_key)])
+    def clinical_export():
+        with lock:
+            data = sections()
+        out = io.StringIO()
+        writer = csv.writer(out)
+        writer.writerow(["section", "id", "item", "where used", "text", "details", "approved",
+                         "remarks", "reviewer", "reviewed_at", "changed_since_review"])
+        for section in data:
+            for i in section["items"]:
+                r = i["review"] or {}
+                writer.writerow([_csv_cell(v) for v in (
+                    section["title"], i["id"], i["title"], i["where"], i["text"], " | ".join(i["details"]),
+                    r.get("decision") or "", r.get("remarks", ""), r.get("reviewer", ""), r.get("at", ""),
+                    "yes" if i["stale"] else "",
+                )])
+        return Response("﻿" + out.getvalue(), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": 'attachment; filename="mindbridge-clinical-review.csv"'})

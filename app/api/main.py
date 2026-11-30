@@ -11,7 +11,7 @@ Endpoints
   POST   /mood                        mood rating 1-10 (check-in, before/after exercise)
   GET    /sessions/{session_id}/moods mood history
   POST   /feedback                    thumbs / "that wasn't needed" / report a problem
-  GET    /review/...                  reviewer page API (X-Review-Key; see review.py)
+  GET    /review/...                  reviewer pages API (X-Review-Key; review.py, clinical.py)
   GET    /                            the web interface (app/web/); /review.html for reviewers
   GET    /sessions/{session_id}/export
   DELETE /sessions/{session_id}
@@ -40,6 +40,7 @@ from fastapi import Path as PathParam
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from app.api.clinical import add_clinical_routes
 from app.api.review import add_review_routes
 from app.config import FEEDBACK_LOG_PATH, REVIEW_DIR, Settings
 from app.core.risk import RiskState
@@ -321,8 +322,9 @@ def create_app(
     if not key:
         key = secrets.token_urlsafe(18)
         logging.getLogger("mindbridge.review").warning(
-            "Reviewer key for /review.html (this run only): %s", key)
+            "Reviewer key for /review.html and /clinical.html (this run only): %s", key)
     add_review_routes(app, engine, review_dir, key)
+    add_clinical_routes(app, engine, review_dir, key)
 
     # The web interface (Phase 6). Mounted last so API routes win.
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

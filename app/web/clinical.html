@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>MindBridge · Clinician review</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="clinical.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <span class="brand review-brand"><span class="brand-mark" aria-hidden="true"></span>MindBridge · Clinician review</span>
+    <nav class="top-actions" aria-label="Review pages">
+      <a class="nav-link" href="review.html">Test answers</a>
+      <a class="nav-link" href="clinical.html" aria-current="page">Content &amp; decisions</a>
+      <button type="button" id="export" class="ghost" hidden>Download CSV</button>
+    </nav>
+  </header>
+
+  <main id="main" class="wide">
+    <section id="login" class="card narrow" aria-labelledby="login-title">
+      <h1 id="login-title">Reviewer sign-in</h1>
+      <p>Paste the reviewer key. It is <code>MINDBRIDGE_REVIEW_KEY</code> in <code>.env</code>, or, if that is empty, it is printed in the server window when MindBridge starts.</p>
+      <form id="key-form" novalidate>
+        <div class="field">
+          <label for="key">Reviewer key</label>
+          <input id="key" type="password" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="reviewer">Your name <span class="small">(saved with each decision)</span></label>
+          <input id="reviewer" type="text" maxlength="80" autocomplete="name">
+        </div>
+        <p id="key-error" class="error" role="alert"></p>
+        <button type="submit" class="primary wide">Open review</button>
+      </form>
+    </section>
+
+    <section id="board" aria-labelledby="board-title" hidden>
+      <h1 id="board-title" tabindex="-1">Clinician review: content and decisions</h1>
+      <p class="small">Approve each item, or mark it No and say what should change in Remarks. Decisions save automatically. If an item's text changes later, your decision is flagged so you can look again.</p>
+      <div id="summary" class="summary" role="status"></div>
+      <div id="tabs" class="tabs" role="group" aria-label="Section"></div>
+      <p id="section-description" class="small"></p>
+      <div class="filters" role="group" aria-label="Show">
+        <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="chip" data-filter="todo" aria-pressed="false">Not reviewed</button>
+        <button type="button" class="chip" data-filter="no" aria-pressed="false">Marked No</button>
+        <button type="button" class="chip" data-filter="stale" aria-pressed="false">Changed since review</button>
+      </div>
+      <div class="table-wrap">
+        <table class="review-table clinical-table">
+          <caption id="table-caption" class="visually-hidden"></caption>
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">What MindBridge says or does</th>
+              <th scope="col">Approve?</th>
+              <th scope="col">Remarks</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="empty" class="note" hidden>Nothing matches this filter.</p>
+    </section>
+  </main>
+
+  <footer class="foot"><p>Content pending clinical review · no user data on this page</p></footer>
+</body>
+</html>
