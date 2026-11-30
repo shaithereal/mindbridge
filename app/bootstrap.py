@@ -33,6 +33,7 @@ from app.core.risk import (
 from app.schemas.exercise import load_exercises
 from app.schemas.resource import load_resources
 from app.services.audit import AuditLog
+from app.services.chat_model import shared_chat_model
 from app.services.conversation import ConversationEngine, load_content
 from app.services.crisis import crisis_links
 from app.services.learning import ExerciseBandit
@@ -84,6 +85,7 @@ def build_engine(
     learning_path: Path | None = LEARNING_PATH,
     rng: random.Random | None = None,
     semantic: bool = True,
+    chat: bool = False,
 ) -> ConversationEngine:
     if settings.default_language not in settings.supported_languages:
         raise StartupError(f"language {settings.default_language!r} is not supported")
@@ -119,4 +121,5 @@ def build_engine(
         audit=AuditLog(audit_path),
         rng=rng,
         semantic=shared_matcher(SEMANTIC_EXAMPLES_PATH, MODEL_CACHE_DIR) if semantic else None,
+        chat=shared_chat_model() if chat else None,
     )

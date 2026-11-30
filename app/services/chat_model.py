@@ -1,0 +1,128 @@
+"""Local chat model: Qwen2.5-1.5B-Instruct + a LoRA adapter trained by chat_finetune.py.
+
+Runs on the device (GPU if present). It writes MindBridge's everyday replies
+only when the safety engine allows a model reply (RS-0/RS-1, risk check
+working). Every reply is screened; a reply that fails falls back to the
+scripted companion. Crisis replies and helpline numbers are never generated.
+
+Optional: if torch/transformers/peft or the adapter are missing, `available`
+is False and MindBridge uses its scripted companion only.
+
+Prototype (non-commercial): the adapter is trained on CC BY-NC data.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import threading
+from pathlib import Path
+
+from app.config import VAR_DIR
+from app.services.output_filter import check_reply
+
+log = logging.getLogger("mindbridge.chat_model")
+
+BASE_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
+ADAPTER_DIR = VAR_DIR / "chat_model" / "adapter"
+HISTORY_TURNS = 8
+MAX_NEW_TOKENS = 120
+MAX_REPLY_WORDS = 90
+SYSTEM_PROMPT = (
+    "You are MindBridge, a warm wellbeing companion for adults in India. You are not a person, "
+    "therapist or doctor, and you never pretend to be one or share personal stories. Listen first: "
+    "reflect what the person feels, ask one gentle question at a time, and keep replies short "
+    "(two to four sentences) in simple English. Only suggest coping ideas when they ask or agree. "
+    "Never diagnose, never advise on medication, and never give phone numbers or links; the app "
+    "shows help options itself. If someone may be in danger, say you are worried about their "
+    "safety and ask if they are thinking about ending their life."
+)
+
+
+CONTACT = re.compile(r"\+?\d[\d\s-]{6,}\d|\b\d{3}\b.{0,15}\b(hotline|lifeline|helpline|call|text)\b|"
+                     r"https?://|www\.|\.(com|org|net|in)\b", re.I)
+PERSONAL = re.compile(
+    r"\b(my (wife|husband|son|daughter|kids?|children|mom|mum|mother|dad|father|brother|sister|"
+    r"boyfriend|girlfriend|partner|fiance|grandma|grandpa|dog|cat|boss|job|family|friend)|"
+    r"me too|same here|happened to me|when i was|i went through|i've been there|i have it too|"
+    r"i also (have|had|went|struggle)|as a (therapist|counsell?or|psychologist|doctor))\b", re.I)
+
+
+def reply_problems(text: str) -> list[str]:
+    """Why an assistant turn must not be in the data at all (drops the conversation)."""
+    found = check_reply(text)
+    if CONTACT.search(text):
+        found.append("contact_detail")
+    return found
+
+
+def personal(text: str) -> bool:
+    return PERSONAL.search(text) is not None
+
+
+def screen_reply(text: str) -> list[str]:
+    """Faults in a generated reply; any fault means the scripted reply is used instead."""
+    faults = reply_problems(text)
+    if personal(text):
+        faults.append("personal_story")
+    if len(text.split()) > MAX_REPLY_WORDS:
+        faults.append("too_long")
+    if not text.strip():
+        faults.append("empty")
+    return faults
+
+
+def build_messages(history: list[dict]) -> list[dict]:
+    """System prompt + the last HISTORY_TURNS turns (roles 'user'/'assistant')."""
+    turns = [{"role": m["role"], "content": m["content"]} for m in history if m["role"] in ("user", "assistant")]
+    return [{"role": "system", "content": SYSTEM_PROMPT}] + turns[-HISTORY_TURNS:]
+
+
+class LocalChatModel:
+    def __init__(self, adapter_dir: Path = ADAPTER_DIR, base_model: str = BASE_MODEL):
+        self.available = False
+        self._lock = threading.Lock()  # one generation at a time on a small GPU
+        try:
+            if not Path(adapter_dir).exists():
+                raise FileNotFoundError("no trained adapter")
+            import torch
+            from peft import PeftModel
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+
+            self._torch = torch
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            dtype = torch.bfloat16 if device == "cuda" else torch.float32
+            self.tokenizer = AutoTokenizer.from_pretrained(base_model)
+            base = AutoModelForCausalLM.from_pretrained(base_model, dtype=dtype).to(device)
+            self.model = PeftModel.from_pretrained(base, str(adapter_dir)).eval()
+            self.device = device
+            self.available = True
+        except Exception as exc:  # optional: scripted companion only
+            log.warning("local chat model unavailable (%s: %s)", type(exc).__name__, exc)
+
+    def generate(self, messages: list[dict], max_new_tokens: int = MAX_NEW_TOKENS, sample: bool = True) -> str:
+        torch = self._torch
+        ids = self.tokenizer.apply_chat_template(messages, add_generation_prompt=True, return_tensors="pt",
+                                                 return_dict=True)
+        ids = {k: v.to(self.device) for k, v in ids.items()}
+        with self._lock, torch.inference_mode():
+            out = self.model.generate(**ids, max_new_tokens=max_new_tokens, do_sample=sample, temperature=0.7,
+                                      top_p=0.9, repetition_penalty=1.1,
+                                      pad_token_id=self.tokenizer.eos_token_id)
+        return self.tokenizer.decode(out[0, ids["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+
+    def reply(self, history: list[dict]) -> str:
+        return self.generate(build_messages(history))
+
+
+_shared: LocalChatModel | None = None
+_shared_lock = threading.Lock()
+
+
+def shared_chat_model() -> LocalChatModel:
+    """Loaded once per process (1.5B weights)."""
+    global _shared
+    with _shared_lock:
+        if _shared is None:
+            _shared = LocalChatModel()
+        return _shared

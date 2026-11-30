@@ -1,5 +1,7 @@
-"""Conversation engine (PRD Sections 6.4, 11.4). No AI model: everything runs on
-this server and every reply comes from reviewed wording (companion_content.json).
+"""Conversation engine (PRD Sections 6.4, 11.4). Everything runs on this server.
+Replies come from reviewed wording (companion_content.json); when the optional
+local chat model is loaded it words the everyday listening replies (step 5),
+screened, with the reviewed wording as the fallback.
 
 For every message:
   1. Safety engine (rules + local risk model). Monitors every message, including
@@ -12,7 +14,9 @@ For every message:
   4. Risk check unavailable: a short scripted line, no exercises.
   5. Otherwise the companion: get-to-know-you questions, listening, asking
      what happened, then gently offering an exercise the bandit has learned
-     tends to help.
+     tends to help. Listening and small-talk replies (no buttons, no exercise)
+     are worded by the local chat model when it is available, only at RS-0/1;
+     a reply failing chat_model.screen_reply is replaced by the scripted one.
 
 Pending clinical review (changes to PRD decisions made for the no-model design):
   - RS-2 no longer pins crisis numbers on screen for the rest of the session;
@@ -26,19 +30,23 @@ message text; history is kept in memory for export only.
 from __future__ import annotations
 
 import json
+import logging
 import random
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from app.core.risk import RiskState, SafetyEngine, Session
 from app.schemas.exercise import Exercise
 from app.schemas.resource import Resource
 from app.services.audit import AuditLog
+from app.services.chat_model import screen_reply
 from app.services.companion import Companion, Turn, is_short_reply
 from app.services.crisis import CrisisLink, crisis_links
 from app.services.learning import ExerciseBandit
 from app.services.session_store import SessionStore, dump_state, restore_session
+
+log = logging.getLogger("mindbridge.conversation")
 
 SAFETY_ANSWER_OPTIONS = ("yes", "no", "not_sure", "prefer_not_to_say")
 HISTORY_LIMIT = 200
@@ -94,12 +102,11 @@ class ChatState:
     explore_turn: int = 0  # reply of the last of those
 
 
-
 @dataclass(frozen=True)
 class Reply:
     text: str
     kind: str  # small_talk | listen | clarify | offer | exercise_exhausted |
-    #            crisis_rs2 | crisis_rs3 | support | scripted
+    #            crisis_rs2 | crisis_rs3 | support | scripted | model (local chat model)
     exercise_id: str | None
     session_state: RiskState
     resources: tuple[CrisisLink, ...] = ()
@@ -131,6 +138,7 @@ class ConversationEngine:
         audit: AuditLog | None = None,
         rng: random.Random | None = None,
         semantic=None,
+        chat=None,
     ):
         self.safety = safety
         self.exercises = exercises
@@ -143,6 +151,7 @@ class ConversationEngine:
         self.store = store
         self.audit = audit
         self.everyday = set(EVERYDAY_REPLIES)
+        self.chat = chat if chat is not None and chat.available else None
 
     # ----- sessions ------------------------------------------------------
 
@@ -253,7 +262,24 @@ class ConversationEngine:
         if not decision.model_reply_allowed:  # risk check failed: no exercises
             return Reply(self.content["classifier_unavailable"], "scripted", None, eff)
 
-        return self._from_turn(self.companion.respond(state, text), eff)
+        return self._from_turn(self._model_words(state, text, self.companion.respond(state, text)), eff)
+
+    MODEL_KINDS = ("listen", "small_talk", "clarify")
+
+    def _model_words(self, state: ChatState, text: str, turn: Turn) -> Turn:
+        """Let the local chat model word a plain listening reply; keep the scripted one if it fails a check."""
+        if self.chat is None or turn.kind not in self.MODEL_KINDS or turn.exercise_id or turn.quick_replies:
+            return turn
+        try:
+            out = self.chat.reply(state.history + [{"role": "user", "content": text}])
+        except Exception as exc:  # generation failed: the scripted reply stands
+            log.warning("chat model failed (%s)", type(exc).__name__)
+            return turn
+        faults = screen_reply(out)
+        if faults:
+            self._audit("chat_model_reply_blocked", state, state.risk.state, faults=faults)
+            return turn
+        return replace(turn, text=out, kind="model")
 
     # ----- exploring before calling it a crisis -------------------------
 
