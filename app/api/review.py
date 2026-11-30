@@ -73,6 +73,16 @@ def _csv_cell(value) -> str:
     return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
 
 
+def key_dependency(key: str):
+    """FastAPI dependency: the request must carry the reviewer key."""
+
+    def require_key(x_review_key: str = Header(default="")) -> None:
+        if not hmac.compare_digest(x_review_key.encode(), key.encode()):
+            raise HTTPException(403, "A valid reviewer key is required.")
+
+    return require_key
+
+
 def add_review_routes(app: FastAPI, engine: ConversationEngine, review_dir: Path, key: str) -> None:
     answers_path = Path(review_dir) / "answers.json"
     decisions_path = Path(review_dir) / "decisions.json"
@@ -89,9 +99,7 @@ def add_review_routes(app: FastAPI, engine: ConversationEngine, review_dir: Path
     )
     reviewer_engine.bandit.counts = json.loads(json.dumps(engine.bandit.counts))
 
-    def require_key(x_review_key: str = Header(default="")) -> None:
-        if not hmac.compare_digest(x_review_key.encode(), key.encode()):
-            raise HTTPException(403, "A valid reviewer key is required.")
+    require_key = key_dependency(key)
 
     def generate() -> dict:
         items = []
