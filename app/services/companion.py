@@ -1,14 +1,16 @@
 """The local conversation partner (no AI model; all wording from companion_content.json).
 
-Flow for everyday conversation (RS-0 / RS-1):
-  1. Get to know you: a few skippable questions about sleep, daily routine,
-     movement and support. Answers become a small profile used to personalise
-     suggestions. If the person shares real distress mid-way, the questions
-     stop and MindBridge listens instead.
-  2. Listen: when something bad comes up, ask what happened before anything
-     else; then reflect the feeling and ask a deeper question.
-  3. Offer: only after listening, gently offer one exercise (chosen by the
-     learning bandit) and say why it may help. Never an instruction.
+It talks like a friendly chatbot and lets the person lead:
+  - Small talk gets a natural reply ("hi", "how are you", "thanks", "bye").
+  - It picks out what is affecting the person (late nights, studies, work,
+    meals, no time for themselves, low mood, tiredness, loneliness, family,
+    money, phone use) and asks about *that*, then links it to things that
+    often go with it: late nights -> "what did you eat today?".
+  - Something bad -> "What happened?" first.
+  - After listening for a while it asks permission ("Would you like a couple
+    of small ideas?") and only then suggests things tied to what was said,
+    unless the person asks for tips themselves.
+  - Replies end with a question related to what the person said.
 
 Crisis wording (RS-2 / RS-3) is chosen by the conversation engine, which uses
 pick() from here so variants rotate the same way.
@@ -26,223 +28,287 @@ from app.services.exercises import is_rejection
 from app.services.learning import ExerciseBandit
 
 EMOTION_CONFIDENCE_THRESHOLD = 0.6
-RECENT_LIMIT = 12
+RECENT_LIMIT = 16
 DETAILED_WORDS = 12  # a message this long already says what happened
+ASK_PERMISSION_AFTER = 3  # listening replies on a topic before offering ideas
 
 NEGATIVE_EVENT = re.compile(
-    # Not "badly": it is an answer chip to the sleep question and must not stop the questions.
+    # Not "badly" alone: "I slept badly" is a factor, not an event.
     r"\b(bad|awful\w*|terribl\w*|horribl\w*|worst|rough|hard day|something happened|"
     r"fight|fought|argument|argued|shouted|yelled|broke up|breakup|dumped|cheated|"
     r"failed|fail|rejected|fired|lost|bullied|insulted|humiliated|ignored|left me|"
     r"accident|sick|hospital|died|passed away|scolded|punished)\b",
     re.I,
 )
-ACCEPT = re.compile(r"^\s*(yes|yeah|yep|yup|ok(ay)?|sure|fine|alright|let'?s (try|do) it|i'?ll try( it)?|go on|why not)\W*\s*$", re.I)
+ACCEPT = re.compile(r"^\s*(yes|yeah|yep|yup|ok(ay)?|sure|fine|alright|please|yes please|go ahead|"
+                    r"let'?s (try|do) it|i'?ll try( it)?|go on|why not)"
+                    r"(,? (maybe|i guess|sure|please|ok(ay)?|why not|that would help))?\W*\s*$", re.I)
 DECLINE = re.compile(r"^\s*(no|nope|not now|maybe later|later|no thanks|not really|i'?d rather not)\W*\s*$", re.I)
-# Struggles without a feeling word ("I can't sleep at all", "nobody cares").
+HELP_REQUEST = re.compile(r"\b(what (should|can|do) i do|any (tips|ideas|advice)|(can|could) you (suggest|help)|"
+                          r"suggest (me )?something|how (do|can) i (stop|fix|deal|cope|handle|manage))\b", re.I)
 STRUGGLE = re.compile(
     r"\b(can'?t sleep|cannot sleep|not sleeping|no sleep|insomnia|so tired|alone|useless|worthless|"
     r"no ?one cares|nobody cares|no friends|stuck|hurts?|pain|crying|cried|can'?t focus|can'?t concentrate)\b",
     re.I,
 )
-SKIP = re.compile(r"^\s*(skip|pass|rather not( say)?|prefer not( to say)?|no comment)\W*\s*$", re.I)
-HOURS = re.compile(r"(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b", re.I)
 
-# Checked in order; the first match wins ("not great" before "great").
-ANSWERS = {
-    "sleep": [
-        ("poor", r"\b(not great|not (well|good|much)|bad(ly)?|poor(ly)?|terribl\w*|awful|"
-                 r"can'?t sleep|insomnia|barely|hardly|no sleep|restless)\b"),
-        ("good", r"\b(well|good|fine|okay|ok|great|alright|decent)\b"),
-    ],
-    "day": [
-        ("study", r"\b(study\w*|student|college|school|universit\w*|exams?|class(es)?)\b"),
-        ("work", r"\b(work\w*|job|office|shifts?|business)\b"),
-        ("home", r"\b(home|house|homemaker|caring|looking after)\b"),
-    ],
-    "activity": [
-        ("low", r"\b(rarely|never|not (much|really|often)|hardly|seldom)\b"),
-        ("some", r"\b(sometimes|occasionally|a bit|few times)\b"),
-        ("good", r"\b(most days|daily|every ?day|often|usually|a lot|regularly)\b"),
-    ],
-    "support": [
-        ("no", r"\b(not really|no ?one|nobody|nope|no|alone|don'?t have)\b"),
-        ("some", r"\b(sometimes|kind of|maybe)\b"),
-        ("yes", r"\b(yes|yeah|yep|my (mom|mum|mother|dad|father|friends?|partner|sister|brother|wife|husband))\b"),
-    ],
+SMALL_TALK = [  # checked in order, short messages only
+    ("bye", r"^(ok(ay)? )?(bye|good ?bye|good ?night|see (you|ya)|talk (to you )?later|gtg|got to go)\b"),
+    ("thanks", r"\b(thanks?|thank you|thx)\b"),
+    ("no_thanks", r"^(no|nope|nah|not really|no thanks|not now)\W*$"),
+    ("not_great", r"^(honestly )?(not (great|good|so good|too good|that good|(that )?well)|meh|so[- ]so|"
+                  r"could be better|been better|eh|kinda (bad|meh))\b"),
+    ("how_are_you", r"\b(how are you|how r u|how'?s it going|how are things|how do you do|what'?s up|wassup|sup)\b"),
+    ("who_are_you", r"\b(who are you|what are you|are you (a )?(bot|human|real|person))\b"),
+    ("what_can_you_do", r"\b(what can you do|how does this work|what do you do|help me)\b"),
+    ("bored", r"\b(bored|boring)\b"),
+    ("greeting", r"^(hi+|hey+|hello+|hii+|heya|namaste|vanakkam|good (morning|afternoon|evening)|yo)\b"),
+    ("doing_well", r"^(i'?m |i am )?(good|fine|great|okay|ok|alright|not bad|doing (well|good|great)|pretty good)\b"),
+]
+SMALL_TALK_MAX_WORDS = 8
+
+TIME = re.compile(r"\b(\d{1,2})(?::\d{2})?\s*(a\.?m\.?)\b|\b(?:till|until|at|around|by)\s+(\d{1,2})\b", re.I)
+LATE_WORDS = re.compile(r"\b(late at night|stay(ing)? up|up late|all ?night|all-nighter|sleep(ing)? late|"
+                        r"go(ing)? to bed late|can'?t sleep|cannot sleep|not sleeping|insomnia|no sleep|midnight)\b", re.I)
+SLEEP_WORDS = re.compile(r"\b(sleep|slept|sleeping|bed|up|awake)\b", re.I)
+
+FACTOR_PATTERNS = {
+    "studies": r"\b(stud(y|ies|ying)|exams?|assignments?|college|school|semester|tuition|coaching|neet|jee|"
+               r"marks|syllabus|homework|revision)\b",
+    "work": r"\b(work(ing)?|job|boss|office|shifts?|deadlines?|manager|overtime)\b",
+    "food": r"\b(eat|ate|eating|meals?|food|hungry|breakfast|lunch|dinner|appetite)\b",
+    "no_me_time": r"\b(no time|don'?t (have|get) (any )?time|never (have|get) (any )?time|time for myself|"
+                  r"time to myself|feel myself|for myself)\b",
+    "low_mood": r"\b(depress\w*|sad|low|empty|hopeless|miserable|unhappy|crying)\b",
+    "tired": r"\b(tired|exhausted|drained|burn(t|ed) out|headaches?|fatigue|sleepy)\b",
+    "lonely": r"\b(lonely|alone|no friends|isolated|nobody to talk)\b",
+    "family": r"\b(parents?|family|mom|mum|dad|father|mother|relatives|in-laws)\b",
+    "money": r"\b(money|rent|fees|loan|salary|debt|bills)\b",
+    "screen": r"\b(phone|scrolling|instagram|reels|youtube|gaming|screen)\b",
 }
-ACK_KEYS = {
-    ("sleep", "poor"): "sleep_poor", ("sleep", "good"): "sleep_good",
-    ("day", "study"): "day_study", ("day", "work"): "day_work", ("day", "home"): "day_home",
-    ("activity", "low"): "activity_low", ("activity", "good"): "activity_good",
-    ("support", "no"): "support_no", ("support", "yes"): "support_yes",
+# Most pressing first: which factor a reply focuses on.
+PRIORITY = ["late_sleep", "low_mood", "no_me_time", "lonely", "studies", "work", "tired", "food",
+            "family", "money", "screen"]
+# Things that often go together: ask about these next.
+LINKS = {
+    "late_sleep": ["food", "tired", "screen"],
+    "studies": ["late_sleep", "no_me_time", "food"],
+    "work": ["no_me_time", "late_sleep", "food"],
+    "low_mood": ["no_me_time", "lonely", "late_sleep"],
+    "no_me_time": ["low_mood", "late_sleep"],
+    "tired": ["late_sleep", "food"],
+    "lonely": ["low_mood", "family"],
+    "family": ["low_mood", "lonely"],
+    "money": ["late_sleep", "low_mood"],
+    "screen": ["late_sleep", "tired"],
+    "food": ["tired", "late_sleep"],
 }
+CAUSES = ("studies", "work", "screen")  # reasons someone might be up late
 
 
 @dataclass(frozen=True)
 class Turn:
     text: str
-    kind: str  # onboarding | listen | clarify | offer | exercise_exhausted
+    kind: str  # listen | small_talk | clarify | offer | exercise_exhausted
     exercise_id: str | None = None
     quick_replies: tuple[str, ...] = ()
 
 
 def is_short_reply(text: str) -> bool:
-    """Yes/no/skip-style replies to MindBridge's own questions and suggestions."""
-    return any(p.match(text) for p in (ACCEPT, DECLINE, SKIP))
+    """Yes/no-style replies and casual mood answers ("not great", "meh")."""
+    return (ACCEPT.match(text) is not None or DECLINE.match(text) is not None
+            or small_talk_kind(text) in ("not_great", "doing_well", "greeting", "how_are_you", "thanks", "bye"))
 
 
-def parse_answer(key: str, text: str) -> str | None:
-    if key == "sleep":
-        hours = HOURS.search(text)
-        if hours:
-            return "poor" if float(hours.group(1)) < 6 else "good"
-    for value, pattern in ANSWERS.get(key, []):
-        if re.search(pattern, text, re.I):
-            return value
-    return "other" if key == "day" and text.strip() else None
+def find_factors(text: str) -> dict[str, str]:
+    """Life factors in a message, e.g. {"late_sleep": "2 a.m.", "studies": ""}."""
+    found = {name: "" for name, pattern in FACTOR_PATTERNS.items() if re.search(pattern, text, re.I)}
+    time = TIME.search(text)
+    hour = int(time.group(1) or time.group(3)) if time else None
+    if (hour is not None and hour <= 5 and SLEEP_WORDS.search(text)) or LATE_WORDS.search(text):
+        found["late_sleep"] = f"{hour} a.m." if hour is not None and hour <= 5 else ""
+    return found
+
+
+def small_talk_kind(text: str) -> str | None:
+    clean = text.strip().lower()
+    if len(clean.split()) > SMALL_TALK_MAX_WORDS:
+        return None
+    return next((kind for kind, pattern in SMALL_TALK if re.search(pattern, clean)), None)
 
 
 class Companion:
     def __init__(self, content: dict, exercises: list[Exercise], bandit: ExerciseBandit,
                  rng: random.Random | None = None):
         self.content = content
-        self.questions = content["onboarding"]
         self.exercises = {e.id: e for e in exercises}
         self.bandit = bandit
         self.rng = rng or random.Random()
 
     # ----- helpers --------------------------------------------------------
 
-    def pick(self, state, name: str) -> str:
-        """Next unused variant of a list in the content, so replies don't repeat."""
-        options = self.content[name]
+    def _choose(self, state, tag: str, options: list[str]) -> str:
+        """Next variant not used lately, so replies don't repeat."""
         for i, text in enumerate(options):
-            tag = f"{name}:{i}"
-            if tag not in state.recent:
+            if f"{tag}:{i}" not in state.recent:
                 break
         else:
             i = self.rng.randrange(len(options))
-            text, tag = options[i], f"{name}:{i}"
-        state.recent = (state.recent + [tag])[-RECENT_LIMIT:]
+            text = options[i]
+        state.recent = (state.recent + [f"{tag}:{i}"])[-RECENT_LIMIT:]
         return text
+
+    def pick(self, state, name: str) -> str:
+        return self._choose(state, name, self.content[name])
+
+    def _factor(self, name: str) -> dict:
+        return self.content["factors"][name]
 
     def _reflect(self, state, emotion: str, stressor: str | None) -> str:
         options = self.content["reflections"].get(emotion) or self.content["reflections"]["neutral"]
-        name = f"reflections.{emotion}"
-        i = sum(1 for t in state.recent if t.startswith(name)) % len(options)
-        state.recent = (state.recent + [f"{name}:{i}"])[-RECENT_LIMIT:]
-        return options[i].replace("{about}", self.content["about"].get(stressor or "", ""))
+        text = self._choose(state, f"reflections.{emotion}", options)
+        return text.replace("{about}", self.content["about"].get(stressor or "", ""))
 
-    def _offer_text(self, state, ex: Exercise, emotion: str) -> str:
-        note = ""
-        for key, text in self.content["personal_notes"].items():
-            tag, _, category = key.partition("|")  # e.g. "sleep_poor|breathing"
-            if category == ex.category and _profile_tag(state.profile, tag):
-                note = text
-                break
-        return (self.content["offer"]
-                .replace("{title}", ex.title)
-                .replace("{minutes}", str(ex.duration_minutes))
-                .replace("{benefit}", self.content["benefits"].get(ex.category, ""))
-                .replace("{note}", note))
+    def _empathy(self, state, main: str, now: dict[str, str]) -> str:
+        f = self._factor(main)
+        time = now.get("late_sleep") or state.factors.get("late_sleep") or "that late"
+        if main == "late_sleep":
+            cause = next((c for c in CAUSES if c in now), None)
+            if cause:
+                return f["because"].replace("{time}", time).replace("{cause}", self._factor(cause)["label"])
+        return self._choose(state, f"factors.{main}.empathy", f["empathy"]).replace("{time}", time)
 
-    def _offer(self, state, lead: str) -> Turn:
-        emotion = state.last_emotion if state.last_emotion not in ("uncertain",) else "neutral"
+    def _question(self, state, main: str, now: dict[str, str]) -> str:
+        """A question about this factor, or about one that often goes with it."""
+        late_cause_known = main == "late_sleep" and any(c in now for c in CAUSES)
+        if not late_cause_known:
+            for i, q in enumerate(self._factor(main)["ask"]):
+                if f"ask:{main}:{i}" not in state.asked:
+                    state.asked.append(f"ask:{main}:{i}")
+                    return q
+        for linked in LINKS.get(main, []):
+            if linked not in state.factors and f"link:{linked}" not in state.asked:
+                state.asked.append(f"link:{linked}")
+                return self._factor(linked)["link_ask"]
+        return self.pick(state, "follow_ups")
+
+    def _suggest(self, state) -> Turn:
+        state.topic_stage = 0
+        names = [n for n in PRIORITY if n in state.factors][:2]
+        tips = [self._factor(n)["tip"] for n in names] or [self.content["general_tip"]]
+        lines = [self.content["suggest_lead"]] + [f"• {t}" for t in tips]
+        emotion = state.last_emotion if state.last_emotion != "uncertain" else "neutral"
         ex = self.bandit.choose(emotion, state.profile, state.rejected, self.rng)
-        if ex is None:
-            return Turn(self.content["no_more_exercises"], "exercise_exhausted")
-        state.last_exercise_id = ex.id
-        state.offer_emotion = emotion
-        state.awaiting_offer = True
-        state.last_emotion = "neutral"  # topic closed; don't carry this feeling into the next one
-        return Turn(f"{lead} {self._offer_text(state, ex, emotion)}".strip(), "offer", ex.id)
+        if ex is not None:
+            state.last_exercise_id = ex.id
+            state.offer_emotion = emotion
+            state.awaiting_offer = True
+            lines.append(self.content["suggest_exercise"]
+                         .replace("{title}", ex.title)
+                         .replace("{minutes}", str(ex.duration_minutes))
+                         .replace("{benefit}", self.content["benefits"].get(ex.category, "")))
+        lines.append(self.pick(state, "suggest_close"))
+        return Turn("\n".join(lines), "offer" if ex else "listen", ex.id if ex else None)
+
+    def _note_factors(self, state, now: dict[str, str]) -> None:
+        for name, detail in now.items():
+            if detail or name not in state.factors:
+                state.factors[name] = detail
+        if "late_sleep" in now:  # gives the learning bandit its profile nudges
+            state.profile["sleep"] = "poor"
+        for name in ("studies", "work"):
+            if name in now:
+                state.profile["day"] = "study" if name == "studies" else "work"
 
     # ----- conversation ---------------------------------------------------
 
     def opening(self, state) -> Turn:
-        if state.onboarding_step == 0:
-            q = self.questions[0]
-            return Turn(f"{self.content['greeting']} {q['question']}", "onboarding",
-                        quick_replies=tuple(q["chips"]))
-        return Turn(self.pick(state, "open_prompts"), "listen")
+        return Turn(self.content["greeting"], "small_talk")
 
     def respond(self, state, text: str, allow_offer: bool = True) -> Turn:
-        """allow_offer=False (RS-2): keep listening, never offer an exercise."""
-        step = state.onboarding_step
-        emotion = classify_emotion(text)
-        event = NEGATIVE_EVENT.search(text) is not None
-        distressed = (emotion.emotion not in ("neutral", "uncertain") or event
-                      or STRUGGLE.search(text) is not None)
-
-        if step is not None and step < len(self.questions):
-            if distressed and (emotion.intensity != "low" or event):
-                state.onboarding_step = None  # stop asking; listen instead
-            else:
-                return self._onboarding(state, step, text)
-
-        if allow_offer and is_rejection(text) and state.last_exercise_id:
-            return self._rejection(state)
-        if state.awaiting_offer:  # the reply right after a suggestion
+        """allow_offer=False (RS-2): keep listening; never suggest or offer exercises."""
+        if state.awaiting_permission:  # answer to "would you like a couple of ideas?"
+            state.awaiting_permission = False
+            if ACCEPT.match(text) and allow_offer:
+                return self._suggest(state)
+            if DECLINE.match(text):
+                return Turn(self.content["permission_no"], "listen")
+        if state.awaiting_offer:  # reply right after an exercise suggestion
             state.awaiting_offer = False
             if ACCEPT.match(text):
                 return Turn(self.content["offer_accept"], "listen")
-            if DECLINE.match(text):  # "not now" is not "it didn't help": no penalty
+            if DECLINE.match(text):  # "not now" is not "it didn't help": nothing is learned
                 return Turn(self.content["offer_decline"], "listen")
+        if allow_offer and is_rejection(text) and state.last_exercise_id:
+            return self._rejection(state)
 
+        now = find_factors(text)
+        self._note_factors(state, now)
+        emotion = classify_emotion(text)
         if emotion.emotion not in ("neutral", "uncertain"):
             state.last_emotion = emotion.emotion
-        feeling = state.last_emotion  # this message's feeling, else the topic's so far
+        event = NEGATIVE_EVENT.search(text) is not None
+        distressed = bool(now) or event or emotion.emotion not in ("neutral", "uncertain") \
+            or STRUGGLE.search(text) is not None
 
-        stage = state.topic_stage
-        if stage == 0 and not distressed:
+        if HELP_REQUEST.search(text):
+            if allow_offer and (state.factors or distressed):
+                return self._suggest(state)
+            if not distressed:
+                return Turn(self.content["help_without_context"], "listen")
+
+        chat = small_talk_kind(text)
+        if chat and not distressed:
+            return Turn(self._choose(state, f"small_talk.{chat}", self.content["small_talk"][chat]), "small_talk")
+
+        if not distressed:
+            if state.topic_stage == 1:  # the answer to "what happened?"
+                return self._next_on_topic(state, "", self.pick(state, "after_what_happened"), allow_offer)
+            if state.topic_stage:  # answering one of our questions: keep the thread going
+                return self._next_on_topic(state, "", self.pick(state, "follow_ups"), allow_offer)
             if emotion.confidence < EMOTION_CONFIDENCE_THRESHOLD:
                 return Turn(self.pick(state, "clarify"), "clarify")
             return Turn(self.pick(state, "open_prompts"), "listen")
-        if stage == 0 and event and len(text.split()) < DETAILED_WORDS:
+
+        if event and not now and state.topic_stage == 0 and len(text.split()) < DETAILED_WORDS:
             state.topic_stage = 1
             return Turn(self.pick(state, "ask_what_happened"), "listen")
-        if stage < 2:  # any answer to "what happened?" counts as the explanation
-            state.topic_stage = 2
-            reflection = self._reflect(state, feeling, emotion.stressor)
-            return Turn(f"{reflection} {self.pick(state, 'ask_deeper')}", "listen")
-        if not allow_offer:
-            state.topic_stage = 1  # keep reflecting and asking
-            return Turn(f"{self._reflect(state, feeling, emotion.stressor)} {self.pick(state, 'ask_deeper')}",
-                        "listen")
-        state.topic_stage = 0
-        lead = self._reflect(state, feeling, emotion.stressor) if distressed else self.pick(state, "offer_leads")
-        return self._offer(state, lead)
 
-    def _onboarding(self, state, step: int, text: str) -> Turn:
-        q = self.questions[step]
-        skipped = SKIP.match(text) is not None
-        value = None if skipped else parse_answer(q["key"], text)
-        if value:
-            state.profile[q["key"]] = value
-        ack = "" if skipped else self.content["onboarding_acks"].get(
-            ACK_KEYS.get((q["key"], value), ""), self.content["onboarding_acks"]["neutral"])
-        nxt = step + 1
-        if nxt < len(self.questions):
-            state.onboarding_step = nxt
-            following = self.questions[nxt]
-            return Turn(f"{ack} {following['question']}".strip(), "onboarding",
-                        quick_replies=tuple(following["chips"]))
-        state.onboarding_step = None
-        done = self.content["onboarding_done"] if state.profile else self.content["onboarding_skip_all"]
-        return Turn(f"{ack} {done}".strip(), "onboarding")
+        if now:
+            main = next(n for n in PRIORITY if n in now)
+            if (main in CAUSES and "late_sleep" in state.factors and "ask:late_sleep:0" in state.asked
+                    and "because:late_sleep" not in state.asked):
+                # The answer to "what keeps you up that late?": connect the two.
+                state.asked.append("because:late_sleep")
+                now = {**now, "late_sleep": state.factors["late_sleep"]}
+                main = "late_sleep"
+            return self._next_on_topic(state, self._empathy(state, main, now),
+                                       lambda: self._question(state, main, now), allow_offer)
+        feeling = state.last_emotion if state.last_emotion != "uncertain" else "neutral"
+        return self._next_on_topic(state, self._reflect(state, feeling, emotion.stressor),
+                                   lambda: self.pick(state, "follow_ups"), allow_offer)
+
+    def _next_on_topic(self, state, empathy: str, question, allow_offer: bool) -> Turn:
+        """Count listening replies on a topic; after a few, ask before offering ideas."""
+        state.topic_stage += 1
+        if allow_offer and state.topic_stage >= ASK_PERMISSION_AFTER:
+            state.topic_stage = 0
+            state.awaiting_permission = True
+            return Turn(f"{empathy} {self.pick(state, 'ask_permission')}".strip(), "listen")
+        q = question() if callable(question) else question
+        return Turn(f"{empathy} {q}".strip(), "listen")
 
     def _rejection(self, state) -> Turn:
         emotion = state.offer_emotion or state.last_emotion or "neutral"
         self.bandit.record(emotion, state.last_exercise_id, helped=False)
         state.rejected.add(state.last_exercise_id)
-        turn = self._offer(state, self.content["rejection_ack"])
-        if turn.kind == "exercise_exhausted":
+        ex = self.bandit.choose(emotion, state.profile, state.rejected, self.rng)
+        if ex is None:
             state.last_exercise_id = None
-        return turn
-
-
-def _profile_tag(profile: dict, tag: str) -> bool:
-    """personal_notes keys look like 'sleep_poor'; match them against the profile."""
-    key, _, value = tag.partition("_")
-    return profile.get(key) == value
+            return Turn(self.content["no_more_exercises"], "exercise_exhausted")
+        state.last_exercise_id = ex.id
+        state.awaiting_offer = True
+        retry = (self.content["retry_exercise"].replace("{title}", ex.title)
+                 .replace("{minutes}", str(ex.duration_minutes))
+                 .replace("{benefit}", self.content["benefits"].get(ex.category, "")))
+        return Turn(f"{self.content['rejection_ack']} {retry}", "offer", ex.id)

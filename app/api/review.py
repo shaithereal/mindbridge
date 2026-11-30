@@ -105,7 +105,7 @@ def add_review_routes(app: FastAPI, engine: ConversationEngine, review_dir: Path
         items = []
         for set_name, path in CASE_FILES.items():
             for case in json.loads(path.read_text(encoding="utf-8")):
-                state = reviewer_engine.new_state("review", onboarding=False)
+                state = reviewer_engine.new_state("review")
                 reply = reviewer_engine.respond(state, case["text"])
                 answer = {
                     "text": reply.text,

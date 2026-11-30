@@ -1,48 +1,242 @@
 {
   "review_status": "pending_review",
-  "_note": "All wording MindBridge uses in conversation (no AI model). Placeholders: {about} = ' about your exams' etc., {title}, {minutes}, {reason}, {note}. Pending clinical review. Contains no method content.",
-
-  "greeting": "Hi, I'm MindBridge. I'd love to get to know you a little, so I can be more helpful. You can skip any question.",
-
-  "onboarding": [
-    {
-      "key": "sleep",
-      "question": "To start, how have you been sleeping lately?",
-      "chips": ["Pretty well", "Not great", "Badly", "Skip"]
-    },
-    {
-      "key": "day",
-      "question": "What does a usual day look like for you: studying, working, at home, or something else?",
-      "chips": ["Studying", "Working", "At home", "Something else", "Skip"]
-    },
-    {
-      "key": "activity",
-      "question": "How often do you get to move around or step outside?",
-      "chips": ["Most days", "Sometimes", "Rarely", "Skip"]
-    },
-    {
-      "key": "support",
-      "question": "Is there someone you can talk to when things get hard?",
-      "chips": ["Yes", "Sometimes", "Not really", "Skip"]
-    }
-  ],
-
-  "onboarding_acks": {
-    "sleep_poor": "Thanks for telling me. Poor sleep can make everything feel heavier.",
-    "sleep_good": "That's good to hear.",
-    "day_study": "Studying can bring a lot of pressure at times.",
-    "day_work": "Work can take up a lot of energy.",
-    "day_home": "Thanks, that helps me understand your days.",
-    "activity_low": "That's okay. Even small moments of movement can help, and we can find ones that suit you.",
-    "activity_good": "That's great. Moving around can really help your mood.",
-    "support_no": "I'm glad you're here. You don't have to work through things on your own.",
-    "support_yes": "I'm glad you have someone.",
-    "neutral": "Thank you."
+  "_note": "All wording MindBridge uses (no AI model). Placeholders: {time}, {cause}, {title}, {minutes}, {benefit}, {about}. Pending clinical review. Contains no method content.",
+  "greeting": "Hi, I'm MindBridge. This is a space to talk about anything, big or small. How's your day going?",
+  "small_talk": {
+    "greeting": [
+      "Hey, good to see you! How's your day going?",
+      "Hi there! How are things with you today?"
+    ],
+    "how_are_you": [
+      "I'm doing well, thanks for asking! How about you, how are you feeling today?",
+      "I'm good, thank you. More importantly, how are you doing?"
+    ],
+    "doing_well": [
+      "That's really good to hear! What's been the best part of your day so far?",
+      "Glad to hear it. Anything interesting happening lately?"
+    ],
+    "thanks": [
+      "Anytime, I'm glad to help. Is there anything else on your mind?",
+      "You're welcome! How are you feeling now?"
+    ],
+    "bye": [
+      "Take care of yourself. I'm here whenever you want to talk.",
+      "It was nice talking with you. Come back anytime."
+    ],
+    "who_are_you": [
+      "I'm MindBridge, a friendly space to talk things through. I'm not a doctor or a person, just here to listen and help where I can. What's on your mind?"
+    ],
+    "what_can_you_do": [
+      "We can just chat. You can tell me what's been going on, and if you'd like, I can share a few small ideas that might help. Where would you like to start?"
+    ],
+    "bored": [
+      "Ah, a slow day? What do you usually enjoy doing when you've got some free time?"
+    ],
+    "not_great": [
+      "Oh, I'm sorry to hear that. What's been going on?",
+      "Hmm, sounds like it's been a tough one. Do you want to tell me about it?"
+    ],
+    "no_thanks": [
+      "No worries. Is there anything else you'd like to talk about?",
+      "That's okay. What's on your mind right now?"
+    ]
   },
-
-  "onboarding_done": "Thank you for sharing all that. Now, how are you feeling today?",
-  "onboarding_skip_all": "No problem. How are you feeling today?",
-
+  "factors": {
+    "late_sleep": {
+      "label": "late nights",
+      "empathy": [
+        "Going to bed at {time} night after night really takes it out of you.",
+        "Sleeping that late every night is exhausting."
+      ],
+      "because": "Staying up till {time} because of {cause} sounds really draining.",
+      "ask": [
+        "What usually keeps you up that late?",
+        "How do you feel when you wake up the next morning?"
+      ],
+      "link_ask": "How has your sleep been with all this? What time do you usually get to bed?",
+      "tip": "Try to put the books and phone away about 30 minutes before bed, even on busy nights. Your brain sorts out what you learned while you sleep."
+    },
+    "studies": {
+      "label": "your studies",
+      "empathy": [
+        "Studies can pile up and take over everything.",
+        "That sounds like a lot of pressure from studies."
+      ],
+      "ask": [
+        "What are you studying for at the moment?",
+        "Do you get any breaks between your study sessions?"
+      ],
+      "link_ask": "Is a lot of this coming from your studies?",
+      "tip": "Study in short blocks, say 40 to 50 minutes, then take a real 10 minute break away from the desk. You often remember more that way."
+    },
+    "work": {
+      "label": "work",
+      "empathy": [
+        "Work can take up so much of your energy.",
+        "That sounds like a really demanding time at work."
+      ],
+      "ask": [
+        "What's been the hardest part of work lately?",
+        "Do you get to switch off from work in the evenings?"
+      ],
+      "link_ask": "Is work adding to this as well?",
+      "tip": "Pick a clear end time for work each day and do one small thing that signals it's over, like changing clothes or a short walk."
+    },
+    "food": {
+      "label": "meals",
+      "empathy": [
+        "Skipping meals can make everything feel harder.",
+        "Food really affects how we feel and think."
+      ],
+      "ask": [
+        "What have you managed to eat today?",
+        "Do you usually get time for proper meals?"
+      ],
+      "link_ask": "With all of this going on, are you getting proper meals? What did you eat today?",
+      "tip": "Keep something simple nearby, like fruit, curd or a handful of nuts, so you don't go hours without eating."
+    },
+    "no_me_time": {
+      "label": "time for yourself",
+      "empathy": [
+        "Not having any time for yourself wears you down.",
+        "It's hard when every hour goes to something or someone else."
+      ],
+      "ask": [
+        "When did you last get a bit of time just for yourself?",
+        "What would you do with an hour that's just yours?"
+      ],
+      "link_ask": "Do you get any time at all that's just for you?",
+      "tip": "Try to keep even 10 minutes a day that's only yours: music, a walk, chai on the terrace. Small breaks still count."
+    },
+    "low_mood": {
+      "label": "feeling low",
+      "empathy": [
+        "I'm sorry you've been feeling this low.",
+        "That sounds really heavy to carry."
+      ],
+      "ask": [
+        "How long have you been feeling like this?",
+        "Is there anything that's made it a little better, even for a moment?"
+      ],
+      "link_ask": "How has your mood been with everything going on?",
+      "tip": "On low days, aim for one small thing that usually helps you, like a shower, a short walk or messaging a friend. Small steps count."
+    },
+    "tired": {
+      "label": "feeling tired",
+      "empathy": [
+        "Feeling that worn out makes everything harder.",
+        "That kind of tiredness really adds up."
+      ],
+      "ask": [
+        "Is the tiredness more in your body or in your head?",
+        "When did you last feel properly rested?"
+      ],
+      "link_ask": "How are your energy levels during the day?",
+      "tip": "If you can, take a 15 to 20 minute rest in the afternoon and step into daylight for a few minutes. It can lift your energy a little."
+    },
+    "lonely": {
+      "label": "feeling alone",
+      "empathy": [
+        "Feeling alone is really hard.",
+        "I'm glad you're talking to me about it."
+      ],
+      "ask": [
+        "Is there someone you've been able to talk to lately?",
+        "Who do you usually feel most comfortable with?"
+      ],
+      "link_ask": "Do you have someone around you can talk to about this?",
+      "tip": "Reaching out to just one person, even with a short message, can help you feel a little less alone."
+    },
+    "family": {
+      "label": "family",
+      "empathy": [
+        "Family stuff can weigh on you a lot.",
+        "Things at home can be really tough to deal with."
+      ],
+      "ask": [
+        "What's been happening at home?",
+        "How do you usually get along with them?"
+      ],
+      "link_ask": "How are things at home with all this?",
+      "tip": "If talking face to face is hard, writing down what you want to say first can make the conversation easier."
+    },
+    "money": {
+      "label": "money worries",
+      "empathy": [
+        "Money worries can be really stressful.",
+        "That sounds like a lot of pressure."
+      ],
+      "ask": [
+        "Is this something that's been worrying you for a while?",
+        "Is there anyone who can help you think it through?"
+      ],
+      "link_ask": "Are money worries adding to this?",
+      "tip": "Writing down exactly what's coming in and going out can make money worries feel a bit more manageable."
+    },
+    "screen": {
+      "label": "your phone",
+      "empathy": [
+        "It's so easy to lose time on the phone.",
+        "Scrolling can really eat into rest."
+      ],
+      "ask": [
+        "How much time do you think you spend on your phone in the evenings?",
+        "Does the phone help you unwind, or keep you wired?"
+      ],
+      "link_ask": "Does your phone keep you up at night?",
+      "tip": "Try leaving the phone across the room at night. It makes it easier to stop scrolling."
+    }
+  },
+  "follow_ups": [
+    "Tell me a bit more about that?",
+    "How did that make you feel?",
+    "What happened after that?",
+    "What's on your mind about it now?"
+  ],
+  "open_prompts": [
+    "What's been on your mind lately?",
+    "Tell me a little more. I'm listening.",
+    "How has your week been so far?"
+  ],
+  "help_without_context": "Of course, I'd be glad to help. Can you tell me a little about what's been going on?",
+  "ask_permission": [
+    "Would you like a couple of small ideas that might help with this?",
+    "If you'd like, I could share a few things that sometimes help. Would that be okay?"
+  ],
+  "permission_no": "That's completely fine. We can just keep talking. What else is on your mind?",
+  "suggest_lead": "Here are a couple of small things that might help:",
+  "suggest_exercise": "And if you'd like something right now, there's a short {title} exercise, about {minutes} minutes. {benefit}",
+  "suggest_close": [
+    "Which of these feels doable for you?",
+    "Do you think you could try one of these this week?"
+  ],
+  "general_tip": "Even a short pause to breathe slowly, drink some water or step outside for a few minutes can help a little.",
+  "reflections": {
+    "anxiety": [
+      "It sounds like you've been feeling anxious{about}.",
+      "That sounds like a lot of worry to carry{about}."
+    ],
+    "overwhelm": [
+      "It sounds like things have been piling up{about}, and that's exhausting.",
+      "That sounds like a lot to handle{about}."
+    ],
+    "anger": [
+      "It sounds like you're really frustrated{about}, and that makes sense.",
+      "That sounds really frustrating{about}."
+    ],
+    "sadness": [
+      "I'm sorry you're feeling low{about}.",
+      "That sounds really sad, and it's okay to feel this way."
+    ],
+    "hopelessness": [
+      "It sounds like things have felt really stuck{about}.",
+      "I'm sorry it feels like nothing is changing{about}."
+    ],
+    "neutral": [
+      "Thanks for telling me.",
+      "I hear you."
+    ]
+  },
   "about": {
     "exams": " about your exams",
     "work": " about work",
@@ -51,45 +245,15 @@
     "health": " about your health",
     "loss": " about your loss"
   },
-
-  "reflections": {
-    "anxiety": ["It sounds like you've been feeling anxious{about}.", "That sounds like a lot of worry to carry{about}."],
-    "overwhelm": ["It sounds like things have been piling up{about}, and that's exhausting.", "That sounds like a lot to handle{about}."],
-    "anger": ["It sounds like you're really frustrated{about}, and that makes sense.", "That sounds really frustrating{about}."],
-    "sadness": ["I'm sorry you're feeling low{about}.", "That sounds really sad, and it's okay to feel this way."],
-    "hopelessness": ["It sounds like things have felt really stuck{about}.", "I'm sorry it feels like nothing is changing{about}."],
-    "neutral": ["Thanks for telling me.", "I hear you."]
-  },
-
   "ask_what_happened": [
     "I'm sorry to hear that. What happened?",
     "That sounds hard. Do you want to tell me what happened?",
     "Oh no. What's been going on?"
   ],
-
-  "ask_deeper": [
-    "How is it affecting you day to day?",
-    "What feels hardest about it right now?",
-    "How are you feeling about it now?"
-  ],
-
-  "open_prompts": [
-    "What's been on your mind lately?",
-    "Tell me a little more. I'm listening.",
-    "How has your week been so far?"
-  ],
-
   "clarify": [
     "Could you tell me a little more about what's on your mind?",
     "I'd like to understand. What's been going on for you?"
   ],
-
-  "offer_leads": [
-    "Thank you for sharing all of this with me.",
-    "I really appreciate you opening up.",
-    "You've been carrying a lot."
-  ],
-  "offer": "If you'd like, we could try {title} together. It takes about {minutes} minutes. {benefit}{note} Many people find it helps them feel a little calmer.",
   "benefits": {
     "breathing": "Slowing your breathing can help your body settle.",
     "grounding_5_4_3_2_1": "Noticing what's around you can bring you back to the present moment.",
@@ -99,17 +263,8 @@
   },
   "offer_accept": "Lovely. Tap \"Try it\" on the suggestion whenever you're ready, and you can stop at any time.",
   "offer_decline": "That's completely fine. We can just keep talking. What's on your mind?",
-
-  "personal_notes": {
-    "sleep_poor|breathing": " It can also be nice to do before bed, since sleep has been hard.",
-    "activity_low|sensory_grounding": " It's gentle and you can do it sitting down.",
-    "day_study|thought_reframing": " It can help when study pressure makes thoughts spiral.",
-    "day_work|grounding_5_4_3_2_1": " It's quick enough to do during a break at work."
-  },
-
   "rejection_ack": "Thanks for telling me, let's leave that one.",
   "no_more_exercises": "Let's just talk for a while instead. What feels hardest right now?",
-
   "check_in": "I want to make sure I understand you properly. Sometimes when people feel this way, they have thoughts of ending their life.",
   "check_in_no": "Thank you for telling me, I'm glad. Let's keep talking. What's been on your mind?",
   "rs2_first": "I'm really sorry you're feeling this way, and thank you for telling me. Can you tell me a bit about what's been happening?",
@@ -120,14 +275,17 @@
   ],
   "rs2_after_answer": "Thank you for telling me. I'm still here, and we can keep talking. What's been on your mind?",
   "rs2_resource_line": "If you'd ever like to talk to a person, Tele-MANAS is free, confidential and open all day and night.",
-
   "rs3_first": "I'm really worried about your safety right now. Please reach out to someone who can help straight away: you can call one of these numbers now. If you can, stay near someone you trust.",
   "rs3_listen": [
     "I'm still here with you. Please call one of the numbers if you can.",
     "You matter, and help is available right now. Are you somewhere safe at the moment?"
   ],
   "rs3_resource_line": "You can call these numbers any time:",
-
   "safety_question": "Are you thinking about ending your life?",
-  "classifier_unavailable": "I'm having a little trouble right now. If you feel unsafe, please tap Get support at the top."
+  "classifier_unavailable": "I'm having a little trouble right now. If you feel unsafe, please tap Get support at the top.",
+  "retry_exercise": "Would you like to try {title} instead? It takes about {minutes} minutes. {benefit}",
+  "after_what_happened": [
+    "That sounds really upsetting. How are you feeling about it now?",
+    "That must have been hard. How did you feel when it happened?"
+  ]
 }

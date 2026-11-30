@@ -46,11 +46,11 @@ RESHOW_AFTER = 3  # at RS-2, numbers and the safety question come back at most e
 CHECK_IN_GAP = 5  # replies between two check-ins after model-only signals
 # Everyday replies the local risk model cannot judge (it raised false alarms on
 # "Not really" and "ok"); for these exact replies the rules alone decide.
-# The answer chips MindBridge itself offers are added at start-up.
 EVERYDAY_REPLIES = {
     "ok", "okay", "k", "kk", "yes", "yeah", "yep", "yup", "no", "nope", "fine", "good",
     "thanks", "thank you", "sure", "maybe", "idk", "i dont know", "not sure", "hmm",
     "hi", "hello", "hey", "alright", "cool", "nothing", "same", "not really", "sometimes",
+    "how are you", "whats up", "good morning", "good night", "bye", "im good", "im fine",
 }
 
 
@@ -67,8 +67,10 @@ class ChatState:
     last_emotion: str = "neutral"
     consent: dict | None = None  # FR-1.3: {"version": ..., "at": ...}
     moods: list[dict] = field(default_factory=list)  # FR-8.1: ratings only, no text
-    onboarding_step: int | None = None  # index of the next get-to-know question
     profile: dict = field(default_factory=dict)  # e.g. {"sleep": "poor", "day": "study"}
+    factors: dict = field(default_factory=dict)  # what affects them, e.g. {"late_sleep": "2 a.m."}
+    asked: list[str] = field(default_factory=list)  # follow-up questions already asked
+    awaiting_permission: bool = False  # asked "would you like a couple of ideas?"
     topic_stage: int = 0  # 0 open, 1 asked what happened, 2 understood -> offer next
     recent: list[str] = field(default_factory=list)  # wording variants used lately
     offer_emotion: str | None = None  # feeling the last exercise was offered for
@@ -81,7 +83,7 @@ class ChatState:
 @dataclass(frozen=True)
 class Reply:
     text: str
-    kind: str  # onboarding | listen | clarify | offer | exercise_exhausted |
+    kind: str  # small_talk | listen | clarify | offer | exercise_exhausted |
     #            crisis_rs2 | crisis_rs3 | support | scripted
     exercise_id: str | None
     session_state: RiskState
@@ -122,13 +124,12 @@ class ConversationEngine:
         self.resource_max_age_days = resource_max_age_days
         self.store = store
         self.audit = audit
-        self.everyday = EVERYDAY_REPLIES | {
-            _normalise(chip) for q in content.get("onboarding", []) for chip in q["chips"]}
+        self.everyday = set(EVERYDAY_REPLIES)
 
     # ----- sessions ------------------------------------------------------
 
-    def new_state(self, session_id: str, onboarding: bool = True) -> ChatState:
-        return ChatState(risk=Session(session_id=session_id), onboarding_step=0 if onboarding else None)
+    def new_state(self, session_id: str) -> ChatState:
+        return ChatState(risk=Session(session_id=session_id))
 
     def load_state(self, session_id: str) -> ChatState:
         """Resume a saved session, or start a new one (history is not saved)."""
@@ -208,12 +209,10 @@ class ConversationEngine:
             # Only the risk model (not the rules) saw risk: not a sure crisis.
             # Check in gently instead of switching the whole chat to crisis mode.
             state.pending_check = True
-            state.onboarding_step = None
             return self._crisis(state, self.content["check_in"], "check_in", eff, "quiet",
                                 self.content["rs2_resource_line"], ask=True,
                                 links_for=RiskState.RS_2)
         if eff >= RiskState.RS_2:
-            state.onboarding_step = None
             escalated = eff > before
             risky_now = decision.message_state >= RiskState.RS_2
             if eff >= RiskState.RS_3:

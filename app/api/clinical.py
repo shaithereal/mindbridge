@@ -103,12 +103,15 @@ DECISIONS = [
                 "(PRD 6.4).",
     },
     {
-        "id": "decision:onboarding",
-        "title": "Get-to-know-you questions at the start",
-        "where": "Start of every conversation",
-        "text": "MindBridge opens by asking about sleep, daily routine, movement and support. Every question "
-                "can be skipped, and the questions stop if the person shares real distress. Answers only "
-                "shape which exercise is offered and a short personal note in the offer.",
+        "id": "decision:conversation-style",
+        "title": "Everyday, person-led conversation",
+        "where": "Every conversation",
+        "text": "MindBridge opens with one friendly question and lets the person lead. It answers small "
+                "talk naturally, picks out what seems to be affecting them (late nights, studies, work, "
+                "meals, no time for themselves, low mood, tiredness, loneliness, family, money, phone use), "
+                "asks about that and about things that often go with it (for example late nights, then "
+                "meals). Something bad gets \u201cWhat happened?\u201d first. After a few replies it asks "
+                "permission before sharing ideas, unless the person asks for tips.",
     },
     {
         "id": "decision:learning",
@@ -124,22 +127,25 @@ DECISIONS = [
 # Where each part of companion_content.json is used, in plain words.
 WORDING_PLACES = {
     "greeting": "Opening message",
-    "onboarding": "Get-to-know-you questions and their answer buttons",
-    "onboarding_acks": "Reply to a get-to-know-you answer",
-    "onboarding_done": "After the last get-to-know-you question",
-    "onboarding_skip_all": "After all get-to-know-you questions were skipped",
+    "small_talk": "Replies to small talk (hi, how are you, thanks, bye, who are you)",
+    "factors": "What affects the person: empathy line, questions, linking question and tip",
+    "follow_ups": "Follow-up question when nothing more specific fits",
+    "help_without_context": "When the person asks for help but hasn't said what about",
+    "ask_permission": "Asking before sharing ideas",
+    "permission_no": "When the person doesn't want ideas right now",
+    "suggest_lead": "Start of the ideas list",
+    "suggest_exercise": "Exercise mentioned with the ideas ({title}, {minutes}, {benefit})",
+    "suggest_close": "Question after the ideas",
+    "general_tip": "Idea used when nothing specific is known",
+    "retry_exercise": "Offering another exercise after one didn't help",
     "about": "Inserted into reflections to name the topic",
     "reflections": "Reflecting the person's feeling back",
     "ask_what_happened": "When something bad is mentioned",
-    "ask_deeper": "Follow-up question after a reflection",
     "open_prompts": "Open question when nothing specific is said",
     "clarify": "When a message is too short or unclear",
-    "offer_leads": "Opening line of an exercise suggestion",
-    "offer": "Exercise suggestion ({title}, {minutes}, {benefit}, {note} are filled in)",
     "benefits": "Why an exercise may help, inside the suggestion",
     "offer_accept": "When the person says yes to a suggestion",
     "offer_decline": "When the person says not now",
-    "personal_notes": "Personal note in a suggestion, from get-to-know-you answers",
     "rejection_ack": "When an exercise is not helping",
     "no_more_exercises": "When every exercise has been turned down",
     "check_in": "Check-in after a risk-model-only signal (before the safety question)",
@@ -186,16 +192,16 @@ def _wording_items() -> list[dict]:
             continue
         if isinstance(value, str):
             add(key, key, value)
-        elif isinstance(value, list) and key == "onboarding":
-            for i, q in enumerate(value):
-                add(f"onboarding.{i}.question", key, q["question"])
-                add(f"onboarding.{i}.chips", key, " · ".join(q["chips"]))
         elif isinstance(value, list):
             for i, text in enumerate(value):
                 add(f"{key}.{i}", key, text)
         elif isinstance(value, dict):
             for sub, inner in value.items():
-                if isinstance(inner, list):
+                if isinstance(inner, dict):  # factors: one row per part
+                    for part, text in inner.items():
+                        for i, line in enumerate(text if isinstance(text, list) else [text]):
+                            add(f"{key}.{sub}.{part}" + (f".{i}" if isinstance(text, list) else ""), key, line)
+                elif isinstance(inner, list):
                     for i, text in enumerate(inner):
                         add(f"{key}.{sub}.{i}", key, text)
                 else:
