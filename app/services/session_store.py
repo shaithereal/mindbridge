@@ -65,6 +65,15 @@ def dump_state(state) -> dict:
         "last_emotion": state.last_emotion,
         "consent": state.consent,
         "moods": state.moods,
+        "onboarding_step": state.onboarding_step,
+        "profile": state.profile,
+        "topic_stage": state.topic_stage,
+        "recent": state.recent,
+        "offer_emotion": state.offer_emotion,
+        "awaiting_offer": state.awaiting_offer,
+        "turn": state.turn,
+        "resources_turn": state.resources_turn,
+        "pending_check": state.pending_check,
     }
 
 
@@ -80,4 +89,13 @@ def restore_session(session_id: str, data: dict) -> tuple[Session, dict]:
         "last_emotion": data.get("last_emotion", "neutral"),
         "consent": data.get("consent"),
         "moods": data.get("moods", []),
+        "onboarding_step": data.get("onboarding_step"),
+        "profile": data.get("profile", {}),
+        "topic_stage": data.get("topic_stage", 0),
+        "recent": data.get("recent", []),
+        "offer_emotion": data.get("offer_emotion"),
+        "awaiting_offer": data.get("awaiting_offer", False),
+        "turn": data.get("turn", 0),
+        "resources_turn": data.get("resources_turn", -100),
+        "pending_check": data.get("pending_check", False),
     }

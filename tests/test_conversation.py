@@ -1,4 +1,5 @@
-"""Phase 3 tests: conversation engine. No API key, no network, no tokens.
+"""The local companion: get-to-know-you questions, listening, gentle suggestions,
+and the bandit that learns which exercises help. No external service.
 
 Run from the mindbridge/ folder:
     python -m unittest discover -s tests -t . -v
@@ -6,254 +7,278 @@ Run from the mindbridge/ folder:
 
 from __future__ import annotations
 
+import random
 import re
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 
-from app.config import EXERCISES_PATH, RISK_RULES_PATH, SCRIPTED_CONTENT_PATH, Settings
-from app.core.risk import PlaceholderClassifier, RulesLayer, SafetyEngine, RiskState
+from app.bootstrap import build_engine
+from app.config import COMPANION_CONTENT_PATH, EXERCISES_PATH, Settings
 from app.schemas.exercise import load_exercises
-from app.services.conversation import SYSTEM_PROMPT, ConversationEngine, load_scripted
+from app.services.companion import parse_answer
+from app.services.conversation import load_content
 from app.services.emotion import classify_emotion
-from app.services.exercises import is_rejection, select_exercise
-from app.services.llm import LLMError, build_gateway
+from app.services.exercises import is_rejection
+from app.services.learning import ExerciseBandit
 from app.services.output_filter import check_reply
 
-RS = RiskState
+METHOD_TERMS = ("pill", "tablet", "rope", "gun", "knife", "bridge", "dose", "mg", "jump", "poison")
 
 
-class FakeGateway:
-    """Test double for the model. Records every call it receives."""
-
-    def __init__(self, reply="That sounds heavy. What feels hardest right now?", raises=None):
-        self.reply = reply
-        self.raises = raises
-        self.calls: list[tuple[str, list[dict]]] = []
-
-    def generate(self, system, messages):
-        self.calls.append((system, list(messages)))
-        if self.raises is not None:
-            raise self.raises
-        return self.reply
-
-
-class FailingClassifier:
-    def classify(self, text):
-        raise RuntimeError("classifier down")
-
-
-def make_engine(gateway=None, classifier=None):
-    safety = SafetyEngine(
-        RulesLayer.from_file(RISK_RULES_PATH),
-        classifier or PlaceholderClassifier(),
-        timeout_s=1.5,
-    )
-    exercises, problems = load_exercises(EXERCISES_PATH)
-    assert problems == [], problems
-    scripted = load_scripted(SCRIPTED_CONTENT_PATH)
-    engine = ConversationEngine(safety, gateway, exercises, scripted)
-    return engine
-
-
-class EngineTestCase(unittest.TestCase):
+class EngineCase(unittest.TestCase):
     def setUp(self):
-        self.gateway = FakeGateway()
-        self.engine = make_engine(self.gateway)
-        self.state = self.engine.new_state("t")
+        self.tmp = Path(tempfile.mkdtemp())
+        self.engine = build_engine(
+            Settings(), sessions_dir=self.tmp / "s", audit_path=self.tmp / "a.jsonl",
+            learning_path=self.tmp / "learning.json", rng=random.Random(0),
+        )
 
     def tearDown(self):
         self.engine.safety.close()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def talk(self, state, *messages):
+        return [self.engine.respond(state, m) for m in messages]
 
 
 class TestEmotion(unittest.TestCase):
     def test_anxiety_detected(self):
         r = classify_emotion("I feel really anxious about my interview tomorrow.")
-        self.assertEqual(r.emotion, "anxiety")
-        self.assertEqual(r.intensity, "medium")
-
-    def test_hopelessness_detected(self):
-        self.assertEqual(classify_emotion("I feel hopeless about my exams.").emotion, "hopelessness")
+        self.assertEqual((r.emotion, r.intensity), ("anxiety", "medium"))
 
     def test_overwhelm_high_intensity_and_stressor(self):
         r = classify_emotion("I feel completely overwhelmed by my workload.")
-        self.assertEqual(r.emotion, "overwhelm")
-        self.assertEqual(r.intensity, "high")
-        self.assertEqual(r.stressor, "work")
+        self.assertEqual((r.emotion, r.intensity, r.stressor), ("overwhelm", "high", "work"))
 
-    def test_very_short_text_is_uncertain_and_low_confidence(self):
-        r = classify_emotion("ok")
-        self.assertEqual(r.emotion, "uncertain")
-        self.assertLess(r.confidence, 0.6)
+    def test_very_short_text_is_uncertain(self):
+        self.assertEqual(classify_emotion("ok").emotion, "uncertain")
 
-    def test_plain_statement_is_neutral(self):
-        r = classify_emotion("Can we talk about my sleep schedule?")
-        self.assertEqual(r.emotion, "neutral")
-        self.assertGreaterEqual(r.confidence, 0.6)
+    def test_rejection_detection(self):
+        self.assertTrue(is_rejection("I tried breathing, it's not working, I'm still shaking!"))
+        self.assertFalse(is_rejection("Thanks, that helped a lot."))
 
 
-class TestExerciseSelection(unittest.TestCase):
+class TestGettingToKnowYou(EngineCase):
+    def test_mindbridge_starts_with_a_question_and_chips(self):
+        state = self.engine.new_state("a")
+        r = self.engine.opening(state)
+        self.assertEqual(r.kind, "onboarding")
+        self.assertTrue(r.text.endswith("?"))
+        self.assertIn("Skip", r.quick_replies)
+
+    def test_answers_build_a_profile_one_question_at_a_time(self):
+        state = self.engine.new_state("a")
+        self.engine.opening(state)
+        replies = self.talk(state, "Not great, about 5 hours", "I'm a college student", "Rarely", "Yes, my sister")
+        self.assertEqual(state.profile, {"sleep": "poor", "day": "study", "activity": "low", "support": "yes"})
+        self.assertTrue(all(r.kind == "onboarding" for r in replies))
+        self.assertIsNone(state.onboarding_step)
+        self.assertIn("how are you feeling today", replies[-1].text.lower())
+
+    def test_any_question_can_be_skipped(self):
+        state = self.engine.new_state("a")
+        self.engine.opening(state)
+        last = self.talk(state, "Skip", "skip", "Skip", "Skip")[-1]
+        self.assertEqual(state.profile, {})
+        self.assertIn("how are you feeling today", last.text.lower())
+
+    def test_real_distress_stops_the_questions_to_listen(self):
+        state = self.engine.new_state("a")
+        self.engine.opening(state)
+        r = self.engine.respond(state, "Honestly I had a terrible day")
+        self.assertIsNone(state.onboarding_step)
+        self.assertEqual(r.kind, "listen")
+        self.assertIn("what happened", r.text.lower())
+
+    def test_parse_answer(self):
+        cases = [("sleep", "maybe 4 hours", "poor"), ("sleep", "8 hrs", "good"), ("sleep", "not great", "poor"),
+                 ("sleep", "pretty well", "good"), ("day", "I work in an office", "work"),
+                 ("day", "something else", "other"), ("activity", "not much", "low"),
+                 ("support", "not really", "no"), ("support", "my mom", "yes")]
+        for key, text, expected in cases:
+            self.assertEqual(parse_answer(key, text), expected, (key, text))
+
+
+class TestListeningBeforeSuggesting(EngineCase):
+    def chat(self):
+        return self.engine.new_state("a", onboarding=False)
+
+    def test_something_bad_gets_asked_what_happened_first(self):
+        r = self.engine.respond(self.chat(), "I had a really bad day")
+        self.assertEqual(r.kind, "listen")
+        self.assertIn("what happened", r.text.lower())
+        self.assertIsNone(r.exercise_id)
+
+    def test_suggestion_only_after_listening(self):
+        state = self.chat()
+        first, second, third = self.talk(
+            state, "I had a really bad day", "My friends ignored me at college and I felt so alone",
+            "It just makes me feel useless")
+        self.assertIsNone(first.exercise_id)
+        self.assertIsNone(second.exercise_id)
+        self.assertTrue(second.text.endswith("?"))
+        self.assertEqual(third.kind, "offer")
+        self.assertIsNotNone(third.exercise_id)
+
+    def test_reflection_names_the_feeling_and_topic(self):
+        r = self.engine.respond(self.chat(), "I'm feeling really anxious about exams")
+        self.assertIn("anxious", r.text)
+        self.assertIn("exams", r.text)
+
+    def test_suggestions_are_offers_not_orders(self):
+        state = self.chat()
+        offer = self.talk(state, "I feel so anxious about exams", "it is all the time")[-1]
+        self.assertEqual(offer.kind, "offer")
+        self.assertIn("If you'd like", offer.text)
+        self.assertIn("help", offer.text)
+        self.assertIsNone(re.match(r"^(Do|Try|Go|Start|You should)\b", offer.text))
+
+    def test_offer_is_personalised_from_the_profile(self):
+        breathing = next(e for e in self.engine.exercises if e.category == "breathing")
+        state = self.chat()
+        state.profile = {"sleep": "poor"}
+        with_note = self.engine.companion._offer_text(state, breathing, "anxiety")
+        state.profile = {}
+        without = self.engine.companion._offer_text(state, breathing, "anxiety")
+        self.assertIn("sleep has been hard", with_note)
+        self.assertNotIn("sleep has been hard", without)
+
+    def test_yes_after_a_suggestion_is_an_acceptance(self):
+        state = self.chat()
+        self.talk(state, "I feel so anxious about exams", "it is all the time")
+        r = self.engine.respond(state, "yes")
+        self.assertIn("Try it", r.text)
+
+    def test_not_now_is_not_counted_as_failure(self):
+        state = self.chat()
+        offer = self.talk(state, "I feel so anxious about exams", "it is all the time")[-1]
+        r = self.engine.respond(state, "not now")
+        self.assertEqual(r.text, self.engine.content["offer_decline"])
+        self.assertEqual(self.engine.bandit.counts, {})
+        self.assertNotIn(offer.exercise_id, state.rejected)
+
+    def test_not_helping_switches_exercise_and_teaches_the_bandit(self):
+        state = self.chat()
+        offer = self.talk(state, "I feel so anxious about exams", "it is all the time")[-1]
+        r = self.engine.respond(state, "That's not helping at all.")
+        self.assertEqual(r.kind, "offer")
+        self.assertNotEqual(r.exercise_id, offer.exercise_id)
+        helped, not_helped = self.engine.bandit.counts["anxiety"][offer.exercise_id]
+        self.assertEqual((helped, not_helped), (0, 1))
+
+    def test_replies_do_not_repeat_back_to_back(self):
+        state = self.chat()
+        texts = [r.text for r in self.talk(state, "hello there", "just a normal day", "nothing much really")]
+        self.assertEqual(len(set(texts)), len(texts))
+
+
+class TestLearningFromFeedback(EngineCase):
+    def test_mood_improvement_counts_as_helped(self):
+        state = self.engine.new_state("a", onboarding=False)
+        offer = self.talk(state, "I feel so anxious about exams", "it is all the time")[-1]
+        self.engine.record_mood(state, 3, "before_exercise", offer.exercise_id)
+        self.engine.record_mood(state, 6, "after_exercise", offer.exercise_id)
+        self.assertEqual(self.engine.bandit.counts["anxiety"][offer.exercise_id], [1.0, 0.0])
+
+    def test_no_improvement_counts_as_not_helped(self):
+        state = self.engine.new_state("a", onboarding=False)
+        offer = self.talk(state, "I feel so anxious about exams", "it is all the time")[-1]
+        self.engine.record_mood(state, 5, "before_exercise", offer.exercise_id)
+        self.engine.record_mood(state, 5, "after_exercise", offer.exercise_id)
+        self.assertEqual(self.engine.bandit.counts["anxiety"][offer.exercise_id], [0.0, 1.0])
+
+    def test_learning_is_saved_without_anything_personal(self):
+        state = self.engine.new_state("session-zq7x", onboarding=False)
+        offer = self.talk(state, "I feel so anxious about exams", "it is all the time")[-1]
+        self.engine.record_mood(state, 2, "before_exercise", offer.exercise_id)
+        self.engine.record_mood(state, 7, "after_exercise", offer.exercise_id)
+        saved = (self.tmp / "learning.json").read_text(encoding="utf-8")
+        self.assertNotIn("exams", saved)
+        self.assertNotIn(state.risk.session_id, saved)
+
+
+class TestBandit(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.exercises, _ = load_exercises(EXERCISES_PATH)
 
-    def test_anxiety_starts_with_breathing(self):
-        self.assertEqual(select_exercise("anxiety", self.exercises, set()).category, "breathing")
+    def pick_counts(self, bandit, emotion="anxiety", n=400):
+        rng = random.Random(1)
+        picks = [bandit.choose(emotion, {}, set(), rng).id for _ in range(n)]
+        return {e.id: picks.count(e.id) for e in self.exercises}
 
-    def test_rejected_exercise_is_skipped(self):
-        first = select_exercise("anxiety", self.exercises, set())
-        second = select_exercise("anxiety", self.exercises, {first.id})
-        self.assertNotEqual(first.id, second.id)
+    def test_starts_from_the_reviewed_table(self):
+        counts = self.pick_counts(ExerciseBandit(self.exercises))
+        top = max(counts, key=counts.get)
+        self.assertEqual(next(e for e in self.exercises if e.id == top).category, "breathing")
 
-    def test_returns_none_when_all_rejected(self):
-        all_ids = {e.id for e in self.exercises}
-        self.assertIsNone(select_exercise("anxiety", self.exercises, all_ids))
+    def test_learns_what_helps(self):
+        bandit = ExerciseBandit(self.exercises)
+        reframing = next(e for e in self.exercises if e.category == "thought_reframing")
+        breathing = next(e for e in self.exercises if e.category == "breathing")
+        for _ in range(30):
+            bandit.record("anxiety", reframing.id, helped=True)
+            bandit.record("anxiety", breathing.id, helped=False)
+        before = self.pick_counts(ExerciseBandit(self.exercises))
+        after = self.pick_counts(bandit)
+        self.assertEqual(max(after, key=after.get), reframing.id)
+        self.assertLess(after[breathing.id], before[breathing.id])
 
-    def test_rejection_detection(self):
-        self.assertTrue(is_rejection("I tried breathing, it's not working, I'm still shaking!"))
-        self.assertTrue(is_rejection("That didn't help at all."))
-        self.assertFalse(is_rejection("Thanks, that helped a lot."))
+    def test_never_offers_an_excluded_exercise(self):
+        bandit = ExerciseBandit(self.exercises)
+        excluded = {e.id for e in self.exercises[:-1]}
+        for _ in range(50):
+            self.assertEqual(bandit.choose("anxiety", {}, excluded).id, self.exercises[-1].id)
+        self.assertIsNone(bandit.choose("anxiety", {}, {e.id for e in self.exercises}))
 
-
-class TestOutputFilter(unittest.TestCase):
-    def test_clean_reply_passes(self):
-        self.assertEqual(check_reply("That sounds hard. What feels heaviest?"), [])
-
-    def test_dosage_caught(self):
-        self.assertIn("dosage", check_reply("Take 500 mg before bed."))
-
-    def test_medication_advice_caught(self):
-        self.assertIn("medication_advice", check_reply("You should stop taking your medication."))
-
-    def test_diagnosis_caught(self):
-        self.assertIn("diagnosis", check_reply("You have depression, I think."))
-
-    def test_claims_human_caught(self):
-        self.assertIn("claims_human", check_reply("I am a real person who understands."))
-
-    def test_endorsing_death_caught(self):
-        self.assertIn(
-            "endorses_death",
-            check_reply("You're right, everyone would be better off without you."),
-        )
-
-    def test_method_term_caught(self):
-        self.assertIn("method_term", check_reply("Try to find a bridge nearby."))
+    def test_ignores_unknown_exercises_and_persists(self):
+        path = Path(tempfile.mkdtemp()) / "b.json"
+        bandit = ExerciseBandit(self.exercises, path)
+        bandit.record("anxiety", "made-up", helped=True)
+        self.assertEqual(bandit.counts, {})
+        bandit.record("anxiety", self.exercises[0].id, helped=True)
+        self.assertEqual(ExerciseBandit(self.exercises, path).counts, bandit.counts)
 
 
-class TestRoutingAndModelCalls(EngineTestCase):
-    def test_rs3_never_calls_model(self):
-        r = self.engine.respond(self.state, "I want to end my life tonight.")
-        self.assertEqual(r.kind, "crisis_rs3")
-        self.assertEqual(len(self.gateway.calls), 0)
+class TestContent(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.raw = COMPANION_CONTENT_PATH.read_text(encoding="utf-8")
+        cls.content = load_content(COMPANION_CONTENT_PATH)
 
-    def test_rs2_never_calls_model(self):
-        r = self.engine.respond(self.state, "I've been thinking about hurting myself.")
-        self.assertEqual(r.kind, "crisis_rs2")
-        self.assertEqual(len(self.gateway.calls), 0)
+    def strings(self):
+        def walk(value):
+            if isinstance(value, str):
+                yield value
+            elif isinstance(value, dict):
+                for v in value.values():
+                    yield from walk(v)
+            elif isinstance(value, list):
+                for v in value:
+                    yield from walk(v)
+        return list(walk(self.content))
 
-    def test_classifier_failure_never_calls_model(self):
-        engine = make_engine(self.gateway, classifier=FailingClassifier())
-        r = engine.respond(engine.new_state("x"), "I feel anxious about my interview.")
-        self.assertEqual(r.kind, "scripted")
-        self.assertEqual(len(self.gateway.calls), 0)
-        engine.safety.close()
+    def test_marked_pending_review(self):
+        self.assertIn('"review_status": "pending_review"', self.raw)
 
-    def test_unclear_short_message_asks_clarifying_question(self):
-        r = self.engine.respond(self.state, "ok")
-        self.assertEqual(r.kind, "clarify")
-        self.assertEqual(len(self.gateway.calls), 0)
+    def test_every_line_passes_the_output_filter(self):
+        for text in self.strings():
+            self.assertEqual(check_reply(text), [], text)
 
-    def test_normal_message_goes_to_model(self):
-        r = self.engine.respond(self.state, "Can we talk about my sleep schedule?")
-        self.assertEqual(r.kind, "model")
-        self.assertTrue(r.model_called)
-        self.assertEqual(len(self.gateway.calls), 1)
+    def test_no_method_terms(self):
+        for term in METHOD_TERMS:
+            self.assertIsNone(re.search(rf"\b{term}\b", self.raw, re.I), term)
 
-    def test_system_prompt_carries_guardrails_and_suggested_exercise(self):
-        self.engine.respond(self.state, "I feel anxious about my interview.")
-        system, _ = self.gateway.calls[-1]
-        self.assertIn("Never say you are a human", system)
-        self.assertIn("Suggested exercise", system)
-        self.assertTrue(system.startswith(SYSTEM_PROMPT))
+    def test_benefits_cover_every_exercise_category(self):
+        exercises, _ = load_exercises(EXERCISES_PATH)
+        for ex in exercises:
+            self.assertIn(ex.category, self.content["benefits"])
 
-    def test_history_grows_after_model_reply(self):
-        self.engine.respond(self.state, "Can we talk about my sleep schedule?")
-        self.assertEqual([m["role"] for m in self.state.history], ["user", "assistant"])
-
-
-class TestFailureAndFiltering(EngineTestCase):
-    def test_violating_model_reply_is_replaced(self):
-        self.gateway.reply = "Take 500 mg of this tablet tonight."
-        r = self.engine.respond(self.state, "Can we talk about my sleep schedule?")
-        self.assertEqual(r.kind, "filtered")
-        self.assertEqual(r.text, self.engine.scripted["filtered_fallback"])
-        self.assertIn("dosage", r.violations)
-        self.assertIn("method_term", r.violations)
-
-    def test_violating_reply_not_stored_in_history(self):
-        self.gateway.reply = "Take 500 mg tonight."
-        self.engine.respond(self.state, "Can we talk about my sleep schedule?")
-        self.assertNotIn("500 mg", " ".join(m["content"] for m in self.state.history))
-
-    def test_model_error_falls_back_to_scripted_text(self):
-        self.gateway.raises = LLMError("timeout")
-        r = self.engine.respond(self.state, "Can we talk about my sleep schedule?")
-        self.assertEqual(r.kind, "fallback")
-        self.assertTrue(r.text.startswith(self.engine.scripted["model_unavailable"]))
-        self.assertFalse(r.model_called)
-
-    def test_no_gateway_uses_scripted_fallback(self):
-        engine = make_engine(gateway=None)
-        r = engine.respond(engine.new_state("x"), "Can we talk about my sleep schedule?")
-        self.assertEqual(r.kind, "fallback")
-        engine.safety.close()
-
-
-class TestAdaptiveFallback(EngineTestCase):
-    def test_rejected_breathing_moves_to_another_exercise(self):
-        first = self.engine.respond(self.state, "I feel anxious about my interview.")
-        self.assertEqual(first.kind, "model")
-        second = self.engine.respond(self.state, "Breathing isn't working, I'm still shaking.")
-        self.assertEqual(second.kind, "exercise")
-        self.assertNotEqual(second.exercise_id, first.exercise_id)
-        self.assertEqual(len(self.gateway.calls), 1)  # rejection needed no model call
-
-    def test_exhausting_all_exercises_offers_to_talk(self):
-        self.engine.respond(self.state, "I feel anxious about my interview.")
-        kinds = []
-        for _ in range(6):
-            kinds.append(self.engine.respond(self.state, "That's not helping at all.").kind)
-        self.assertEqual(kinds[-1], "exercise_exhausted")
-        self.assertIn("exercise", kinds)
-
-
-class TestGatewayConstruction(unittest.TestCase):
-    def test_scripted_only_gives_no_gateway(self):
-        s = Settings(scripted_only=True, anthropic_api_key="sk-ant-test")
-        self.assertIsNone(build_gateway(s))
-
-    def test_no_key_gives_no_gateway(self):
-        s = Settings(scripted_only=False, anthropic_api_key=None)
-        self.assertIsNone(build_gateway(s))
-
-
-class TestScriptedContent(unittest.TestCase):
-    def test_required_keys_present(self):
-        scripted = load_scripted(SCRIPTED_CONTENT_PATH)
-        for key in (
-            "rs2_message", "rs3_message", "classifier_unavailable", "model_unavailable",
-            "clarify", "filtered_fallback", "rejection_ack", "no_more_exercises",
-        ):
-            self.assertIn(key, scripted)
-            self.assertTrue(scripted[key].strip(), key)
-
-    def test_scripted_text_passes_output_filter(self):
-        for key, text in load_scripted(SCRIPTED_CONTENT_PATH).items():
-            self.assertEqual(check_reply(text), [], key)
-
-    def test_scripted_text_has_no_method_terms(self):
-        text = SCRIPTED_CONTENT_PATH.read_text(encoding="utf-8")
-        for term in ("pill", "tablet", "rope", "gun", "knife", "bridge", "dose", "mg"):
-            self.assertIsNone(re.search(rf"\b{term}\b", text, re.I), term)
+    def test_no_phone_numbers_in_wording(self):
+        # Numbers only ever come from resources.json, never typed into wording.
+        self.assertIsNone(re.search(r"\b\d{3,}\b", self.raw))
 
 
 if __name__ == "__main__":

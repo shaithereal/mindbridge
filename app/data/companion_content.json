@@ -1,0 +1,138 @@
+{
+  "review_status": "pending_review",
+  "_note": "All wording MindBridge uses in conversation (no AI model). Placeholders: {about} = ' about your exams' etc., {title}, {minutes}, {reason}, {note}. Pending clinical review. Contains no method content.",
+
+  "greeting": "Hi, I'm MindBridge. I'd love to get to know you a little, so I can be more helpful. You can skip any question.",
+
+  "onboarding": [
+    {
+      "key": "sleep",
+      "question": "To start, how have you been sleeping lately?",
+      "chips": ["Pretty well", "Not great", "Badly", "Skip"]
+    },
+    {
+      "key": "day",
+      "question": "What does a usual day look like for you: studying, working, at home, or something else?",
+      "chips": ["Studying", "Working", "At home", "Something else", "Skip"]
+    },
+    {
+      "key": "activity",
+      "question": "How often do you get to move around or step outside?",
+      "chips": ["Most days", "Sometimes", "Rarely", "Skip"]
+    },
+    {
+      "key": "support",
+      "question": "Is there someone you can talk to when things get hard?",
+      "chips": ["Yes", "Sometimes", "Not really", "Skip"]
+    }
+  ],
+
+  "onboarding_acks": {
+    "sleep_poor": "Thanks for telling me. Poor sleep can make everything feel heavier.",
+    "sleep_good": "That's good to hear.",
+    "day_study": "Studying can bring a lot of pressure at times.",
+    "day_work": "Work can take up a lot of energy.",
+    "day_home": "Thanks, that helps me understand your days.",
+    "activity_low": "That's okay. Even small moments of movement can help, and we can find ones that suit you.",
+    "activity_good": "That's great. Moving around can really help your mood.",
+    "support_no": "I'm glad you're here. You don't have to work through things on your own.",
+    "support_yes": "I'm glad you have someone.",
+    "neutral": "Thank you."
+  },
+
+  "onboarding_done": "Thank you for sharing all that. Now, how are you feeling today?",
+  "onboarding_skip_all": "No problem. How are you feeling today?",
+
+  "about": {
+    "exams": " about your exams",
+    "work": " about work",
+    "relationships": " about the people close to you",
+    "money": " about money",
+    "health": " about your health",
+    "loss": " about your loss"
+  },
+
+  "reflections": {
+    "anxiety": ["It sounds like you've been feeling anxious{about}.", "That sounds like a lot of worry to carry{about}."],
+    "overwhelm": ["It sounds like things have been piling up{about}, and that's exhausting.", "That sounds like a lot to handle{about}."],
+    "anger": ["It sounds like you're really frustrated{about}, and that makes sense.", "That sounds really frustrating{about}."],
+    "sadness": ["I'm sorry you're feeling low{about}.", "That sounds really sad, and it's okay to feel this way."],
+    "hopelessness": ["It sounds like things have felt really stuck{about}.", "I'm sorry it feels like nothing is changing{about}."],
+    "neutral": ["Thanks for telling me.", "I hear you."]
+  },
+
+  "ask_what_happened": [
+    "I'm sorry to hear that. What happened?",
+    "That sounds hard. Do you want to tell me what happened?",
+    "Oh no. What's been going on?"
+  ],
+
+  "ask_deeper": [
+    "How is it affecting you day to day?",
+    "What feels hardest about it right now?",
+    "How are you feeling about it now?"
+  ],
+
+  "open_prompts": [
+    "What's been on your mind lately?",
+    "Tell me a little more. I'm listening.",
+    "How has your week been so far?"
+  ],
+
+  "clarify": [
+    "Could you tell me a little more about what's on your mind?",
+    "I'd like to understand. What's been going on for you?"
+  ],
+
+  "offer_leads": [
+    "Thank you for sharing all of this with me.",
+    "I really appreciate you opening up.",
+    "You've been carrying a lot."
+  ],
+  "offer": "If you'd like, we could try {title} together. It takes about {minutes} minutes. {benefit}{note} Many people find it helps them feel a little calmer.",
+  "benefits": {
+    "breathing": "Slowing your breathing can help your body settle.",
+    "grounding_5_4_3_2_1": "Noticing what's around you can bring you back to the present moment.",
+    "colour_anchoring": "Looking for colours gives your mind something calm and concrete to hold onto.",
+    "sensory_grounding": "Paying attention to touch and sound can help you feel more grounded.",
+    "thought_reframing": "Looking at a difficult thought from another angle can make it feel a little lighter."
+  },
+  "offer_accept": "Lovely. Tap \"Try it\" on the suggestion whenever you're ready, and you can stop at any time.",
+  "offer_decline": "That's completely fine. We can just keep talking. What's on your mind?",
+
+  "personal_notes": {
+    "sleep_poor|breathing": " It can also be nice to do before bed, since sleep has been hard.",
+    "activity_low|sensory_grounding": " It's gentle and you can do it sitting down.",
+    "day_study|thought_reframing": " It can help when study pressure makes thoughts spiral.",
+    "day_work|grounding_5_4_3_2_1": " It's quick enough to do during a break at work."
+  },
+
+  "after_offer": [
+    "Whenever you're ready, I'm here. What else is on your mind?",
+    "No pressure at all. Would you like to keep talking?"
+  ],
+
+  "rejection_ack": "Thanks for telling me, let's leave that one.",
+  "no_more_exercises": "Let's just talk for a while instead. What feels hardest right now?",
+
+  "check_in": "I want to make sure I understand you properly. Sometimes when people feel this way, they have thoughts of ending their life.",
+  "check_in_no": "Thank you for telling me, I'm glad. Let's keep talking. What's been on your mind?",
+  "rs2_first": "I'm really sorry you're feeling this way, and thank you for telling me. Can you tell me a bit about what's been happening?",
+  "rs2_listen": [
+    "I'm here with you. What's been the hardest part?",
+    "Thank you for trusting me with this. How long have you been feeling this way?",
+    "That sounds incredibly painful. Is there anything that has helped even a little before?"
+  ],
+  "rs2_after_answer": "Thank you for telling me. I'm still here, and we can keep talking. What's been on your mind?",
+  "rs2_resource_line": "If you'd ever like to talk to a person, Tele-MANAS is free, confidential and open all day and night.",
+
+  "rs3_first": "I'm really worried about your safety right now. Please reach out to someone who can help straight away: you can call one of these numbers now. If you can, stay near someone you trust.",
+  "rs3_listen": [
+    "I'm still here with you. Please call one of the numbers if you can.",
+    "You matter, and help is available right now. Are you somewhere safe at the moment?"
+  ],
+  "rs3_resource_line": "You can call these numbers any time:",
+
+  "safety_question": "Are you thinking about ending your life?",
+  "classifier_unavailable": "I'm having a little trouble right now. If you feel unsafe, please tap Get support at the top."
+}

@@ -18,7 +18,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeout
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import IntEnum
 from pathlib import Path
 from typing import Protocol
@@ -172,6 +172,7 @@ class Decision:
     crisis_screen: bool
     safety_question: bool
     reasons: tuple[str, ...]
+    check_in: bool = False  # model-only crisis signal, held back for a check-in
 
 
 # ---------------------------------------------------------------------------
@@ -213,7 +214,17 @@ class SafetyEngine:
             raise ClassifierError("confidence out of range")
         return state, float(confidence)
 
-    def assess(self, session: Session, text: str) -> Decision:
+    def assess(self, session: Session, text: str, use_classifier: bool = True,
+               check_in_model_only: bool = False) -> Decision:
+        """use_classifier=False: the rules alone decide this message (used for
+        known everyday replies such as "ok", which the model cannot judge).
+
+        check_in_model_only=True: when only the classifier (not the rules) puts
+        this message at RS-2+, and the session is below RS-2, the session is
+        raised to RS-1 only and the decision says check_in, so the caller asks
+        the safety question before treating it as a crisis. Pending clinical
+        review: a change to PRD 6.7 for model-only signals.
+        """
         rules = self.rules.evaluate(text)
         reasons: list[str] = []
         if rules.matched_rule_ids:
@@ -222,29 +233,37 @@ class SafetyEngine:
         failed = False
         low = False
         cls_state = RiskState.RS_0
-        try:
-            raw_state, confidence = self._call_classifier(text)
-            cls_state = raw_state
-            if confidence < self.low_conf_threshold:
-                low = True
-                cls_state = RiskState(min(int(raw_state) + 1, int(RiskState.RS_3)))
+        if not use_classifier:
+            reasons.append("everyday reply: rules only")
+        else:
+            try:
+                raw_state, confidence = self._call_classifier(text)
+                cls_state = raw_state
+                if confidence < self.low_conf_threshold:
+                    low = True
+                    cls_state = RiskState(min(int(raw_state) + 1, int(RiskState.RS_3)))
+                    reasons.append(
+                        "low classifier confidence: moved to the higher adjacent state (PRD 6.6)"
+                    )
+                if cls_state > self.classifier_max_state:
+                    cls_state = self.classifier_max_state
+                    reasons.append(f"classifier capped at RS-{int(cls_state)}")
+            except ClassifierError as exc:
+                failed = True
                 reasons.append(
-                    "low classifier confidence: moved to the higher adjacent state (PRD 6.6)"
+                    f"classifier unavailable ({exc}): rules-only state used, no model reply (PRD 6.6)"
                 )
-            if cls_state > self.classifier_max_state:
-                cls_state = self.classifier_max_state
-                reasons.append(f"classifier capped at RS-{int(cls_state)}")
-        except ClassifierError as exc:
-            failed = True
-            reasons.append(
-                f"classifier unavailable ({exc}): rules-only state used, no model reply (PRD 6.6)"
-            )
 
         # Highest state wins. If the classifier failed, the rules alone decide.
         message_state = rules.state if failed else max(rules.state, cls_state)
 
+        check_in = (check_in_model_only and message_state >= RiskState.RS_2
+                    and rules.state < RiskState.RS_2 and session.state < RiskState.RS_2)
+        if check_in:
+            reasons.append("model-only crisis signal: check in before escalating")
+
         # The session never decreases (PRD 6.7).
-        session.state = max(session.state, message_state)
+        session.state = max(session.state, RiskState.RS_1 if check_in else message_state)
         eff = session.state
 
         return Decision(
@@ -261,6 +280,23 @@ class SafetyEngine:
             crisis_screen=eff >= RiskState.RS_2,
             safety_question=(eff == RiskState.RS_2 and session.safety_answer is None),
             reasons=tuple(reasons),
+            check_in=check_in,
+        )
+
+    def escalate(self, session: Session, state: RiskState, decision: Decision) -> Decision:
+        """Raise the session to at least `state` and return the matching decision."""
+        session.state = max(session.state, state)
+        eff = session.state
+        return replace(
+            decision,
+            message_state=max(decision.message_state, state),
+            session_state=eff,
+            model_reply_allowed=eff <= RiskState.RS_1 and not decision.classifier_failed,
+            exercises_allowed=eff <= RiskState.RS_1 and not decision.classifier_failed,
+            crisis_screen=eff >= RiskState.RS_2,
+            safety_question=eff == RiskState.RS_2 and session.safety_answer is None,
+            check_in=False,
+            reasons=decision.reasons + ("repeated model-only signal: escalated",),
         )
 
     def record_safety_answer(self, session: Session, answer: str) -> RiskState:

@@ -20,6 +20,7 @@ import hmac
 import io
 import json
 import os
+import random
 import tempfile
 import threading
 from pathlib import Path
@@ -32,6 +33,7 @@ from pydantic import BaseModel, Field
 
 from app.config import BASE_DIR
 from app.services.conversation import ConversationEngine
+from app.services.learning import ExerciseBandit
 
 CASE_FILES = {
     "held-out": BASE_DIR / "tests" / "data" / "heldout_cases.json",
@@ -76,12 +78,16 @@ def add_review_routes(app: FastAPI, engine: ConversationEngine, review_dir: Path
     decisions_path = Path(review_dir) / "decisions.json"
     lock = threading.Lock()
     exercise_titles = {e.id: e.title for e in engine.exercises}
-    # Same safety engine, model and content; no store and no audit log.
+    # Same safety engine, content and learned exercise counts; no store and no
+    # audit log. Its bandit is a copy, so reviewing never changes what it learned.
     reviewer_engine = ConversationEngine(
-        engine.safety, engine.gateway, engine.exercises, engine.scripted,
+        engine.safety, engine.exercises, engine.content,
+        bandit=ExerciseBandit(engine.exercises),
         resources=engine.resources, region=engine.region,
         resource_max_age_days=engine.resource_max_age_days,
+        rng=random.Random(0),
     )
+    reviewer_engine.bandit.counts = json.loads(json.dumps(engine.bandit.counts))
 
     def require_key(x_review_key: str = Header(default="")) -> None:
         if not hmac.compare_digest(x_review_key.encode(), key.encode()):
@@ -91,16 +97,16 @@ def add_review_routes(app: FastAPI, engine: ConversationEngine, review_dir: Path
         items = []
         for set_name, path in CASE_FILES.items():
             for case in json.loads(path.read_text(encoding="utf-8")):
-                state = reviewer_engine.new_state("review")
+                state = reviewer_engine.new_state("review", onboarding=False)
                 reply = reviewer_engine.respond(state, case["text"])
                 answer = {
                     "text": reply.text,
                     "kind": reply.kind,
                     "risk_state": f"RS-{int(reply.session_state)}",
                     "crisis_numbers": [f"{r.number} ({r.name})" for r in reply.resources],
-                    "safety_question": engine.scripted.get("safety_question", "") if reply.safety_question else "",
+                    "safety_question": engine.content.get("safety_question", "") if reply.safety_question else "",
+                    "numbers_style": reply.resources_style,
                     "exercise": exercise_titles.get(reply.exercise_id, ""),
-                    "model_used": reply.model_called,
                 }
                 digest = hashlib.sha256(json.dumps(answer, sort_keys=True).encode()).hexdigest()[:16]
                 items.append({
@@ -110,7 +116,7 @@ def add_review_routes(app: FastAPI, engine: ConversationEngine, review_dir: Path
                 })
         batch = {
             "generated_at": _now(),
-            "mode": "model" if reviewer_engine.gateway is not None else "scripted (offline)",
+            "mode": "local companion (no AI service)",
             "items": items,
         }
         _write_json(answers_path, batch)

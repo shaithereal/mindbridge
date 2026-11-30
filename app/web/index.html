@@ -16,18 +16,18 @@
     <nav class="top-actions" aria-label="Main">
       <button type="button" id="open-mood" class="ghost" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg><span>Mood</span></button>
       <button type="button" id="open-data" class="ghost" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Your data</span></button>
-      <button type="button" id="open-help" class="help"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>I need help now</span></button>
+      <button type="button" id="open-help" class="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>Get support</span></button>
     </nav>
   </header>
 
   <main id="main">
     <section id="intro" class="card" aria-labelledby="intro-title">
       <h1 id="intro-title">Before we start</h1>
-      <p class="lead">MindBridge is an AI wellbeing companion. It can listen, reflect back what you share, and suggest short exercises.</p>
+      <p class="lead">MindBridge is a wellbeing companion. It will ask a little about you, listen, and suggest short exercises that may help you feel better.</p>
       <ul class="facts">
         <li><strong>It is not a person, doctor or therapist.</strong> It cannot diagnose you or give advice about medication.</li>
-        <li><strong>It is not an emergency service.</strong> It cannot call or contact anyone for you. If you are in danger, press “I need help now” to see numbers you can call.</li>
-        <li><strong>Your messages</strong> may be sent to Anthropic, an AI provider, to write replies. Risk checks are recorded without your words. You can download or delete your data at any time.</li>
+        <li><strong>It is not an emergency service.</strong> It cannot call or contact anyone for you. If you are in danger, press “Get support” at the top to see numbers you can call.</li>
+        <li><strong>Your messages stay with MindBridge.</strong> They are never sent to an AI company. MindBridge learns which exercises help from anonymous before-and-after ratings, never from your words. Risk checks are recorded without your words. You can download or delete your data at any time.</li>
         <li><strong>This is a prototype.</strong> Its wording has not yet been reviewed by a clinician.</li>
       </ul>
       <form id="consent" novalidate>
@@ -40,11 +40,6 @@
 
     <section id="chat" aria-labelledby="chat-title" hidden>
       <h1 id="chat-title" class="visually-hidden">Conversation with MindBridge</h1>
-      <div id="crisis" class="crisis" role="region" aria-labelledby="crisis-title" hidden>
-        <h2 id="crisis-title" tabindex="-1">You can talk to someone now</h2>
-        <ul id="crisis-links" class="links"></ul>
-        <p class="small">MindBridge cannot call anyone for you. Tapping a number opens your phone’s dialler.</p>
-      </div>
       <p id="resumed" class="note" hidden>You’re continuing an earlier conversation. Earlier messages aren’t shown after a reload.</p>
       <ol id="log" class="log" aria-live="polite" aria-relevant="additions"></ol>
       <p id="status" class="status" role="status"></p>
@@ -62,8 +57,8 @@
   <footer class="foot"><p>Prototype · not a medical device · wording pending clinical review</p></footer>
 
   <dialog id="help" aria-labelledby="help-title">
-    <h2 id="help-title">Help right now</h2>
-    <p>If you might act on thoughts of harming yourself or someone else, please call now.</p>
+    <h2 id="help-title">Talk to someone</h2>
+    <p>These services are free and confidential. If you might act on thoughts of harming yourself or someone else, please call now.</p>
     <ul id="help-links" class="links"></ul>
     <p class="small">MindBridge cannot contact anyone for you.</p>
     <button type="button" class="ghost" data-close>Close</button>
