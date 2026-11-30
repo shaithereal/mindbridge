@@ -76,7 +76,8 @@ FACTOR_PATTERNS = {
     "studies": r"\b(stud(y|ies|ying)|exams?|assignments?|college|school|semester|tuition|coaching|neet|jee|"
                r"marks|syllabus|homework|revision)\b",
     "work": r"\b(work(ing)?|job|boss|office|shifts?|deadlines?|manager|overtime)\b",
-    "food": r"\b(eat|ate|eating|meals?|food|hungry|breakfast|lunch|dinner|appetite)\b",
+    "food": r"\b(eat|ate|eating|meals?|food|hungry|breakfast|lunch|dinner|appetite|maggi|noodles|snacks?)\b"
+            r"|\b(living|surviving|existing) on\b",
     "no_me_time": r"\b(no time|don'?t (have|get) (any )?time|never (have|get) (any )?time|time for myself|"
                   r"time to myself|feel myself|for myself)\b",
     "low_mood": r"\b(depress\w*|sad|low|empty|hopeless|miserable|unhappy|crying)\b",
@@ -248,9 +249,8 @@ class Companion:
 
         now = find_factors(text)
         meaning = self.semantic.match(text) if self.semantic else {"factors": set(), "intents": set()}
-        for name in PRIORITY:  # meaning-based matches add to the keyword ones
-            if name in meaning["factors"]:
-                now.setdefault(name, "")
+        if not now:  # keyword hits are surer; meaning-based matches fill in only when there are none
+            now = {name: "" for name in PRIORITY if name in meaning["factors"]}
         self._note_factors(state, now)
         emotion = classify_emotion(text)
         if emotion.emotion not in ("neutral", "uncertain"):

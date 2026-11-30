@@ -123,6 +123,13 @@ class TestPickingUpWhatAffectsThem(EngineCase):
         self.assertIn("Would you like a couple of small ideas", food.text)
         self.assertEqual(state.factors, {"late_sleep": "2 a.m.", "studies": "", "food": ""})
 
+    def test_living_on_maggi_is_about_meals(self):
+        # Was matched by meaning alone to "time for yourself"; keyword hits now come first.
+        state = self.chat()
+        r = self.engine.respond(state, "I've just been living on maggi")
+        self.assertEqual(set(state.factors), {"food"})
+        self.assertIn("eat", r.text)
+
     def test_something_bad_gets_asked_what_happened_first(self):
         state = self.chat()
         first, second = self.talk(state, "I had a fight with my roommate",
