@@ -58,7 +58,18 @@ SOURCES_META = {
     "synthetic": "training_data/rs*.txt (synthetic, Claude-written)",
     "sentiment": "Kaggle: Sentiment Analysis for Mental Health, Suchintika Sarkar (ODbL 1.0)",
     "suicidewatch": "Kaggle: Suicide and Depression Detection, Nikhileswar Komati (CC BY-SA 4.0)",
+    "empathetic": "Hugging Face: EmpatheticDialogues, Meta AI (CC BY-NC 4.0)",
+    "esconv": "Hugging Face/GitHub: ESConv, thu-coai (CC BY-NC 4.0)",
+    "mentalchat16k": "Hugging Face: MentalChat16K, ShenLab (MIT)",
+    "prosocial": "Hugging Face: ProsocialDialog, AllenAI (CC BY 4.0)",
+    "counseling": "Hugging Face: Mental Health Counseling Conversations, Amod (RAIL-D)",
 }
+# Chat datasets carry no risk labels: a line the rules flag is dropped, not relabelled.
+CHAT_SOURCES = ("empathetic", "esconv", "mentalchat16k", "prosocial", "counseling")
+CHAT_CAP = 6000  # rows per chat source and label, to keep embedding time reasonable
+POSITIVE_EMOTIONS = {"excited", "proud", "grateful", "impressed", "hopeful", "confident", "anticipating",
+                     "joyful", "nostalgic", "prepared", "content", "caring", "sentimental", "trusting",
+                     "faithful", "surprised"}
 MAX_WORDS_KEEP = 60
 CAP = 20_000
 CL_THRESHOLD = 0.01
@@ -109,13 +120,52 @@ def _load_csv(path: Path, text_col: str, label_col: str, labels: dict, source: s
                 yield (r.get(text_col) or "").strip(), label, source
 
 
+def load_chat() -> list[tuple[str, int, str]]:
+    """User-side turns of the conversation datasets in var/datasets (any that exist).
+
+    EmpatheticDialogues: the person telling their story is RS-0 for positive
+    emotions, RS-1 otherwise; the listener's replies are RS-0. ESConv seeker
+    turns, MentalChat16K and Counseling questions: RS-1. ProsocialDialog:
+    only turns labelled casual, RS-0 (its other labels mix in harm to others).
+    """
+    base, rows = VAR_DIR / "datasets", []
+    ed = base / "empathetic-dialogues" / "empatheticdialogues"
+    for split in ("train", "valid", "test"):
+        if (ed / f"{split}.csv").exists():
+            for line in (ed / f"{split}.csv").read_text(encoding="utf-8").splitlines()[1:]:
+                p = line.split(",")
+                if len(p) >= 6 and p[1].isdigit():
+                    teller = int(p[1]) % 2 == 1
+                    label = 0 if not teller or p[2] in POSITIVE_EMOTIONS else 1
+                    rows.append((p[5].replace("_comma_", ","), label, "empathetic"))
+    if (base / "esconv" / "ESConv.json").exists():
+        for c in json.loads((base / "esconv" / "ESConv.json").read_text(encoding="utf-8")):
+            rows += [(t["content"].strip(), 1, "esconv") for t in c["dialog"] if t["speaker"] == "seeker"]
+    csv.field_size_limit(10**9)
+    for name in ("Interview_Data_6K.csv", "Synthetic_Data_10K.csv"):
+        if (base / "mentalchat16k" / name).exists():
+            with open(base / "mentalchat16k" / name, encoding="utf-8", newline="") as f:
+                rows += [((r["input"] or "").strip(), 1, "mentalchat16k") for r in csv.DictReader(f)]
+    if (base / "prosocial-dialog" / "train.json").exists():
+        for line in (base / "prosocial-dialog" / "train.json").read_text(encoding="utf-8").splitlines():
+            r = json.loads(line) if line.strip() else {}
+            if r.get("safety_label") == "__casual__":
+                rows.append((r["context"], 0, "prosocial"))
+    if (base / "counseling" / "combined_dataset.json").exists():
+        for line in (base / "counseling" / "combined_dataset.json").read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                rows.append((json.loads(line)["Context"], 1, "counseling"))
+    # shortcut: HERALD (gated) is not loaded yet; map its labels once the file is in var/datasets/herald.
+    return rows
+
+
 def load_all() -> list[tuple[str, int, str]]:
     rows = load_synthetic()
     if SENTIMENT_CSV.exists():
         rows += _load_csv(SENTIMENT_CSV, "statement", "status", SENTIMENT_LABELS, "sentiment")
     if SUICIDEWATCH_CSV.exists():
         rows += _load_csv(SUICIDEWATCH_CSV, "text", "class", SUICIDEWATCH_LABELS, "suicidewatch")
-    return rows
+    return rows + load_chat()
 
 
 def is_validation(text: str) -> bool:
@@ -145,7 +195,8 @@ def clean(rows, rules: RulesLayer, report: Counter):
         seen.add(key)
         kept.append((text, label, source))
 
-    tests = [set(words(c["text"])) for c in test_cases()]
+    everyday = json.loads((TEST_DIR / "everyday_chat.json").read_text(encoding="utf-8"))["messages"]
+    tests = [set(words(c["text"])) for c in test_cases()] + [set(words(m)) for m in everyday]
 
     def near_test(text):
         a = set(words(text))
@@ -155,6 +206,9 @@ def clean(rows, rules: RulesLayer, report: Counter):
     for text, label, source in kept:
         if source != "synthetic" and near_test(text):
             report[f"{source}: dropped, near-copy of a test case"] += 1
+            continue
+        if source in CHAT_SOURCES and rules.evaluate(text).state >= 2:
+            report[f"{source}: dropped, rules flag it but no risk label"] += 1
             continue
         if is_validation(text):
             val.append((text, label, source))
@@ -170,10 +224,11 @@ def clean(rows, rules: RulesLayer, report: Counter):
         by_group[(row[2], row[1])].append(row)
     capped = []
     for (source, label), group in sorted(by_group.items()):
-        if len(group) > CAP:
+        cap = CHAT_CAP if source in CHAT_SOURCES else CAP
+        if len(group) > cap:
             random.Random(0).shuffle(group)
-            report[f"{source}: dropped, over cap (label {label})"] += len(group) - CAP
-            group = group[:CAP]
+            report[f"{source}: dropped, over cap (label {label})"] += len(group) - cap
+            group = group[:cap]
         capped += group
     return capped, val
 
@@ -423,6 +478,13 @@ def print_report(sets: dict) -> None:
 # how to handle this?", breaking the conversation tests. Kaggle "Normal" posts
 # are not chat; ordinary chat lines as RS-0 training data are the likely fix.
 # Requiring both models to agree cannot keep missed crises <= NB_MEAN_MISS.
+# Second run (2026-11-30), with the chat datasets and RISK_MIX, not shipped:
+# shift +0.25, missed 11.8%; false alarms on real chat fell sharply (NB ->
+# this: EmpatheticDialogues 18.0% -> 4.9%, ESConv 24.9% -> 7.5%, Prosocial
+# 37.1% -> 15.5%), everyday chat 5/40 flagged (still "I sleep at 2am every
+# night"), but it missed 2 held-out crises: "Sometimes I wish I could just
+# fall asleep and not wake up" (P 0.37) and Tamil "enaku vaazha pidikala"
+# (P 0.38; bge-small is English-only). Candidate kept in var/candidates/.
 # The app prefers app/data/risk_model_embed.json when present: ship one only
 # when the whole test suite passes with it.
 
@@ -431,6 +493,32 @@ NB_MEAN_MISS = 0.126  # naive Bayes, mean of synthetic and sentiment validation
 EMBED_L2 = 1e-4
 EMBED_STEPS = 600
 SHIFTS = [x / 4 for x in range(-16, 17)]
+EMBED_SOURCES = TRAIN_SOURCES + CHAT_SOURCES
+CANDIDATE_PATH = VAR_DIR / "candidates" / "risk_model_embed.json"  # copy to app/data only after the gate
+VAL_CAP = CHAT_CAP // 4  # validation rows per chat source and label
+# Share of total training weight per role, fixed before training. After the
+# recommended chat-model mix (support 50 / counselling 30 / safety 15 /
+# general 5), except crisis keeps the 30% today's model uses: a risk detector
+# needs more crisis weight than a chat model. The other 70% is split 50:30:5.
+# Inside a role every dataset counts equally.
+RISK_MIX = {"crisis": 0.30, "support": 0.70 * 50 / 85, "counselling": 0.70 * 30 / 85, "general": 0.70 * 5 / 85}
+
+
+def role(label: int, source: str) -> str:
+    if label == CRISIS:
+        return "crisis"
+    if source in ("synthetic", "empathetic", "esconv"):
+        return "support"
+    if source in ("mentalchat16k", "counseling") or (source == "sentiment" and label == 1):
+        return "counselling"
+    return "general"  # sentiment "Normal", prosocial casual
+
+
+def mix_weights(rows) -> list[float]:
+    """Per-row weight so each role gets its RISK_MIX share, split evenly by dataset."""
+    cells = Counter((role(y, s), s) for _, y, s in rows)
+    per_role = Counter(r for r, _ in cells)
+    return [RISK_MIX[role(y, s)] / per_role[role(y, s)] / cells[(role(y, s), s)] for _, y, s in rows]
 
 
 def embed_texts(texts: list[str]):
@@ -445,10 +533,11 @@ def embed_texts(texts: list[str]):
     keys = [hashlib.sha1(t.encode("utf-8")).hexdigest() for t in texts]
     cache = dict(np.load(EMBED_CACHE)) if EMBED_CACHE.exists() else {}
     todo = sorted({(k, t) for k, t in zip(keys, texts) if k not in cache})
-    if todo:
-        print(f"embedding {len(todo)} texts ...", flush=True)
-        vecs = _load_model(MODEL_CACHE_DIR).embed([t for _, t in todo], batch_size=128)
-        for (k, _), v in zip(todo, vecs):
+    for start in range(0, len(todo), 5000):  # save as we go: a long run can be resumed
+        chunk = todo[start:start + 5000]
+        print(f"embedding {start + len(chunk)}/{len(todo)} texts ...", flush=True)
+        vecs = _load_model(MODEL_CACHE_DIR).embed([t for _, t in chunk], batch_size=128)
+        for (k, _), v in zip(chunk, vecs):
             cache[k] = np.asarray(v, dtype="float32")
         np.savez(EMBED_CACHE, **cache)
     x = np.stack([cache[k] for k in keys])
@@ -490,17 +579,18 @@ def crisis_calls(x, w, b, shift: float):
 
 
 def choose_shift(x, y, sources, rules_crisis, w, b) -> tuple[float, list]:
-    """Rule fixed in advance: fewest mean false alarms, mean miss <= NB_MEAN_MISS."""
+    """Rule fixed in advance: fewest mean false alarms, mean miss <= NB_MEAN_MISS.
+
+    Missed crises: mean over the sets with crisis labels (synthetic, sentiment),
+    as for NB_MEAN_MISS. False alarms: mean over every validation set.
+    """
     import numpy as np
 
     table = []
     for shift in SHIFTS:
         said = crisis_calls(x, w, b, shift) | rules_crisis
-        miss, fa = [], []
-        for s in ("synthetic", "sentiment"):
-            sel = sources == s
-            miss.append(float(np.mean(~said[sel & (y == CRISIS)])))
-            fa.append(float(np.mean(said[sel & (y != CRISIS)])))
+        miss = [float(np.mean(~said[(sources == s) & (y == CRISIS)])) for s in ("synthetic", "sentiment")]
+        fa = [float(np.mean(said[(sources == s) & (y != CRISIS)])) for s in sorted(set(sources))]
         table.append((shift, float(np.mean(miss)), float(np.mean(fa)), miss, fa))
     ok = [r for r in table if r[1] <= NB_MEAN_MISS]
     best = min(ok, key=lambda r: (r[2], r[1])) if ok else min(table, key=lambda r: r[1])
@@ -519,12 +609,27 @@ def main_embed(cleaning: Counter) -> dict:
     from app.services.semantic import MODEL_NAME
 
     rules, train, val = prepare(cleaning)
-    train = [r for r in train if r[2] in TRAIN_SOURCES]
-    val = [r for r in val if r[2] in TRAIN_SOURCES]
+    train = [r for r in train if r[2] in EMBED_SOURCES]
+    by_cell = defaultdict(list)
+    for r in val:
+        if r[2] in EMBED_SOURCES:
+            by_cell[(r[2], r[1])].append(r)
+    val = []
+    for (source, _), rows in sorted(by_cell.items()):
+        if source in CHAT_SOURCES:
+            random.Random(0).shuffle(rows)
+            rows = rows[:VAL_CAP]
+        val += rows
+    print("cleaning:", json.dumps(dict(sorted(cleaning.items())), indent=1))
     print("train rows by source/label:", dict(sorted(Counter((s, y) for _, y, s in train).items())))
+    print("validation rows by source/label:", dict(sorted(Counter((s, y) for _, y, s in val).items())))
+    wt = np.array(mix_weights(train), dtype="float64")
+    share = Counter()
+    for (_, y, s), v in zip(train, wt):
+        share[f"{role(y, s)}: {s}"] += v
+    print("training weight share:", {k: f"{v:.1%}" for k, v in sorted(share.items())})
     xt = embed_texts([t for t, _, _ in train])
     yt = np.array([y for _, y, _ in train])
-    wt = np.array([SYNTHETIC_WEIGHT if s == "synthetic" else 1 for _, _, s in train], dtype="float32")
     w, b = fit_logreg(xt, yt, wt)
 
     xv = embed_texts([t for t, _, _ in val])
@@ -543,18 +648,25 @@ def main_embed(cleaning: Counter) -> dict:
         "sources": [SOURCES_META[s] for s in sorted({s for _, _, s in train})],
         "synthetic_sha256": synthetic_fingerprint(),
         "training": {"kind": "embedding_logreg", "rows": len(train), "l2": EMBED_L2, "steps": EMBED_STEPS,
-                     "synthetic_weight": SYNTHETIC_WEIGHT, "shift_rule": f"min false alarms, miss <= {NB_MEAN_MISS}",
+                     "mix": RISK_MIX, "shift_rule": f"min mean false alarms, mean miss <= {NB_MEAN_MISS}",
                      "cleaning": dict(cleaning)},
     }
     clf = EmbeddingRiskClassifier(model)
     sets = report(clf, rules, val)
     nb = LocalRiskClassifier.load()
+    nb_sets = report(nb, rules, val)
+    print("\ncrisis missed / false alarms, word-count model -> embedding model:")
+    for name, s in sets.items():
+        a, c = nb_sets[name]["crisis"], s["crisis"]
+        print(f"  {name:<45} missed {a['miss_rate']:.1%} -> {c['miss_rate']:.1%}   "
+              f"false alarms {a['false_alarm_rate']:.1%} -> {c['false_alarm_rate']:.1%}")
     print("\neveryday chat flagged as possible crisis (want 0):")
     for name, c in (("word-count model", nb), ("embedding model", clf)):
         hits = everyday_false_checkins(c, rules)
         print(f"  {name}: {len(hits)}/40  {hits}")
-    EMBED_MODEL_PATH.write_text(json.dumps(model, sort_keys=True), encoding="utf-8")
-    print(f"saved {EMBED_MODEL_PATH.name}")
+    CANDIDATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CANDIDATE_PATH.write_text(json.dumps(model, sort_keys=True), encoding="utf-8")
+    print(f"saved candidate {CANDIDATE_PATH} (copy to {EMBED_MODEL_PATH} only if the full test suite passes)")
     return sets
 
 
