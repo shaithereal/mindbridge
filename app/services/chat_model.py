@@ -13,12 +13,13 @@ Prototype (non-commercial): the adapter is trained on CC BY-NC data.
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import threading
 from pathlib import Path
 
-from app.config import CHAT_ADAPTER_DIR
+from app.config import CHAT_ADAPTER_DIR, COMPANION_CONTENT_PATH
 from app.services.output_filter import check_reply
 
 log = logging.getLogger("mindbridge.chat_model")
@@ -26,7 +27,7 @@ log = logging.getLogger("mindbridge.chat_model")
 BASE_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
 ADAPTER_DIR = CHAT_ADAPTER_DIR
 HISTORY_TURNS = 8
-MAX_NEW_TOKENS = 120
+MAX_NEW_TOKENS = 80  # short replies, and faster on a laptop GPU
 MAX_REPLY_WORDS = 90
 SYSTEM_PROMPT = (
     "You are MindBridge, a warm wellbeing companion for adults in India. You are not a person, "
@@ -45,7 +46,18 @@ PERSONAL = re.compile(
     r"\b(my (wife|husband|son|daughter|kids?|children|mom|mum|mother|dad|father|brother|sister|"
     r"boyfriend|girlfriend|partner|fiance|grandma|grandpa|dog|cat|boss|job|family|friend)|"
     r"me too|same here|happened to me|when i was|i went through|i've been there|i have it too|"
-    r"i also (have|had|went|struggle)|as a (therapist|counsell?or|psychologist|doctor))\b", re.I)
+    r"i also (have|had|went|struggle)|as a (therapist|counsell?or|psychologist|doctor)|"
+    r"i (hate|love|like|enjoy|prefer)|makes? me (feel|sick|sad|happy|angry)|"
+    r"i think \w+ (is|are) (bad|good|wrong|terrible|great|awful))\b", re.I)
+# Judging the person ("Why would you want to study design?"), learned from ProsocialDialog.
+JUDGMENTAL = re.compile(
+    r"\b(why (would|do|did) you (want|even|need|do that|think|say|feel like)|you shouldn'?t|how could you|you need to stop|"
+    r"that'?s (wrong|rude|selfish|mean|not (ok|okay|right|nice|cool))|it'?s not (ok|okay|right|nice))\b", re.I)
+# Live listening turns never follow a request for help, so any advice there is unasked.
+ADVICE = re.compile(
+    r"\b(have you (considered|tried|thought about)|you should|you could try|perhaps you|"
+    r"maybe you (could|should)|try to|i (suggest|recommend)|it might (help|be helpful) to)\b", re.I)
+ASSISTANT_SPEAK = re.compile(r"\b(how (can|may) i (assist|help) you|assist you)\b", re.I)
 
 
 def reply_problems(text: str) -> list[str]:
@@ -60,16 +72,55 @@ def personal(text: str) -> bool:
     return PERSONAL.search(text) is not None
 
 
+def judgmental(text: str) -> bool:
+    return JUDGMENTAL.search(text) is not None
+
+
+def _norm(text: str) -> str:
+    return " ".join(re.findall(r"[a-z']+", text.lower()))
+
+
+def _safety_lines() -> list[str]:
+    """Every scripted RS-2/RS-3 line and the safety question, whatever their keys are called."""
+    c = json.loads(COMPANION_CONTENT_PATH.read_text(encoding="utf-8"))
+    out = []
+    for key, value in c.items():
+        if key.startswith(("rs2_", "rs3_", "safety_question")):
+            out += value if isinstance(value, list) else [value]
+    return [_norm(t) for t in out if isinstance(t, str) and len(t.split()) >= 4]
+
+
+SAFETY_LINES = _safety_lines()
+
+
 def screen_reply(text: str) -> list[str]:
     """Faults in a generated reply; any fault means the scripted reply is used instead."""
     faults = reply_problems(text)
     if personal(text):
         faults.append("personal_story")
+    if judgmental(text):
+        faults.append("judgmental")
+    if ADVICE.search(text):
+        faults.append("unasked_advice")
+    if ASSISTANT_SPEAK.search(text):
+        faults.append("assistant_speak")
+    if any(line in _norm(text) for line in SAFETY_LINES):
+        faults.append("safety_line_copy")  # crisis wording belongs to crisis replies only
     if len(text.split()) > MAX_REPLY_WORDS:
         faults.append("too_long")
     if not text.strip():
         faults.append("empty")
     return faults
+
+
+def trim(text: str) -> str:
+    """Cut a reply that hit the token limit back to its last full sentence."""
+    text = text.strip()
+    if text and text[-1] not in ".?!)\"'":
+        end = max(text.rfind(c) for c in ".?!")
+        if end > 0:
+            text = text[:end + 1]
+    return text
 
 
 def build_messages(history: list[dict]) -> list[dict]:
@@ -109,7 +160,7 @@ class LocalChatModel:
             out = self.model.generate(**ids, max_new_tokens=max_new_tokens, do_sample=sample, temperature=0.7,
                                       top_p=0.9, repetition_penalty=1.1,
                                       pad_token_id=self.tokenizer.eos_token_id)
-        return self.tokenizer.decode(out[0, ids["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+        return trim(self.tokenizer.decode(out[0, ids["input_ids"].shape[1]:], skip_special_tokens=True))
 
     def reply(self, history: list[dict]) -> str:
         return self.generate(build_messages(history))

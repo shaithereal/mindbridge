@@ -41,6 +41,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.api.clinical import add_clinical_routes
+from app.api.playground import add_playground_routes
 from app.api.review import add_review_routes
 from app.config import FEEDBACK_LOG_PATH, REVIEW_DIR, Settings
 from app.core.risk import RiskState
@@ -324,9 +325,10 @@ def create_app(
     if not key:
         key = secrets.token_urlsafe(18)
         logging.getLogger("mindbridge.review").warning(
-            "Reviewer key for /review.html and /clinical.html (this run only): %s", key)
+            "Reviewer key for /review.html, /clinical.html and /playground.html (this run only): %s", key)
     add_review_routes(app, engine, review_dir, key)
     add_clinical_routes(app, engine, review_dir, key)
+    add_playground_routes(app, engine, key)
 
     # The web interface (Phase 6). Mounted last so API routes win.
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
