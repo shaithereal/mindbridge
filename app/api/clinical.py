@@ -74,6 +74,17 @@ DECISIONS = [
                 "(risk never decreases) for model-only signals.",
     },
     {
+        "id": "decision:follow-up",
+        "title": "Borderline messages get a follow-up question",
+        "where": "Local risk model",
+        "text": "When the risk model's score is just under its crisis line and the rules see nothing, "
+                "MindBridge asks “Which is closest to what you meant?” with three answers: worn out or "
+                "stressed (carry on), thoughts of not wanting to be alive (sure crisis), not sure (sure "
+                "crisis). No numbers are shown unless the answer points to a crisis. Same limits as the "
+                "check-in: at most one every 5 replies, and a second signal while it is unanswered becomes "
+                "possible risk (RS-2). Only used with a risk model that has a follow-up band.",
+    },
+    {
         "id": "decision:model-cap",
         "title": "The risk model alone never sets acute risk",
         "where": "Local risk model",
@@ -160,7 +171,10 @@ WORDING_PLACES = {
     "rejection_ack": "When an exercise is not helping",
     "no_more_exercises": "When every exercise has been turned down",
     "check_in": "Check-in after a risk-model-only signal (before the safety question)",
-    "check_in_no": "When the person answers no to a check-in",
+    "check_in_no": "When the person answers no to a check-in or the follow-up question",
+    "follow_up": "Follow-up when the risk model's score is just under the crisis line",
+    "follow_up_question": "The follow-up question above its answer buttons",
+    "follow_up_options": "Follow-up answers: first = no (carry on), second = yes (sure crisis), third = not sure (sure crisis)",
     "rs2_first": "First reply at possible risk (RS-2)",
     "rs2_listen": "Later replies at possible risk when risk words appear",
     "rs2_after_answer": "After “no” or “rather not say” to the safety question at RS-2",

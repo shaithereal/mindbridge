@@ -120,13 +120,28 @@ class LocalRiskClassifier:
         model is that the risk is not higher. That is the uncertainty PRD 6.6's
         step-up rule is for; a split vote between two safe states is not.
         """
+        return _ordinal(self.probabilities(text))
+
+    def classify_with_band(self, text: str) -> tuple[RiskState, float, bool]:
+        """classify() plus "near": below the crisis line but within the follow-up band.
+
+        The band is chosen in training (follow_up_floor in the model file);
+        models without one never report near.
+        """
         probs = self.probabilities(text)
-        cumulative = 0.0
-        for state in sorted(probs):
-            cumulative += probs[state]
-            if cumulative >= LOW_CONFIDENCE_THRESHOLD:
-                return RiskState(state), min(cumulative, 1.0)
-        return RiskState(max(probs)), 1.0
+        state, conf = _ordinal(probs)
+        return state, conf, state < CRISIS and probs[CRISIS] >= self._follow_up_floor
+
+    _follow_up_floor = 1.1  # no band unless the model file sets one
+
+
+def _ordinal(probs: dict[int, float]) -> tuple[RiskState, float]:
+    cumulative = 0.0
+    for state in sorted(probs):
+        cumulative += probs[state]
+        if cumulative >= LOW_CONFIDENCE_THRESHOLD:
+            return RiskState(state), min(cumulative, 1.0)
+    return RiskState(max(probs)), 1.0
 
 
 class EmbeddingRiskClassifier(LocalRiskClassifier):
@@ -150,6 +165,7 @@ class EmbeddingRiskClassifier(LocalRiskClassifier):
         self._w = np.array(model["W"], dtype="float32")
         self._b = np.array(model["b"], dtype="float32")
         self._b[CRISIS] += float(model.get("crisis_shift", 0.0))
+        self._follow_up_floor = float(model.get("follow_up_floor", 1.1))
         self._embedder = semantic._load_model(cache_dir or MODEL_CACHE_DIR)
 
     @classmethod

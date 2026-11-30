@@ -93,6 +93,8 @@ class Reply:
     safety_question: bool = False
     safety_options: tuple[str, ...] = ()
     quick_replies: tuple[str, ...] = ()
+    safety_prompt: str = ""  # replaces the standard safety question text (follow-up question)
+    safety_labels: tuple[tuple[str, str], ...] = ()  # (answer, button label) for the follow-up
 
 
 def load_content(path: Path) -> dict:
@@ -210,6 +212,12 @@ class ConversationEngine:
             # Only the risk model (not the rules) saw risk: not a sure crisis.
             # Check in gently instead of switching the whole chat to crisis mode.
             state.pending_check = True
+            if decision.follow_up:  # just under the crisis line: ask what they meant, no numbers yet
+                state.resources_turn = state.turn
+                options = self.content["follow_up_options"]
+                return Reply(self.content["follow_up"], "follow_up", None, eff, safety_question=True,
+                             safety_options=tuple(options), safety_prompt=self.content["follow_up_question"],
+                             safety_labels=tuple(options.items()))
             return self._crisis(state, self.content["check_in"], "check_in", eff, "quiet",
                                 self.content["rs2_resource_line"], ask=True,
                                 links_for=RiskState.RS_2)

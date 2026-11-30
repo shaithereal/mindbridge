@@ -421,11 +421,18 @@ def stats(pairs: list[tuple[int, int]], classes: tuple[int, ...]) -> dict:
 
 
 def engine_decision(clf: LocalRiskClassifier, rules: RulesLayer, text: str) -> int:
-    """Same decision the app makes: rules + classifier, step-up rule, RS-2 cap."""
-    state, conf = clf.classify(text)
+    """Same decision the app makes: rules + classifier, step-up rule, RS-2 cap.
+
+    A follow-up question (score just under the crisis line) counts as 2: the
+    person is asked directly, and it interrupts the conversation like a check-in.
+    """
+    banded = getattr(clf, "classify_with_band", None)
+    state, conf, near = banded(text) if banded else (*clf.classify(text), False)
     state = int(state)
     if conf < 0.6:
         state = min(state + 1, 3)
+    if near:
+        state = max(state, 2)
     return max(min(state, 2), int(rules.evaluate(text).state))
 
 
@@ -485,6 +492,12 @@ def print_report(sets: dict) -> None:
 # night"), but it missed 2 held-out crises: "Sometimes I wish I could just
 # fall asleep and not wake up" (P 0.37) and Tamil "enaku vaazha pidikala"
 # (P 0.38; bge-small is English-only). Candidate kept in var/candidates/.
+# Third run, same model plus a follow-up band from 0.275 (choose_floor): 0 test
+# crises missed (both asked), validation unasked 6.1%, but 3 test-set false
+# alarms (limit 1), everyday chat 6/40 asked, sentiment validation interrupted
+# 32.8% (NB 17.7%), and "I sleep at 2am every night" (P 0.43) still breaks the
+# conversation tests. Not shipped: the model ranks some everyday lines above
+# real crisis lines, so no line or band fixes both.
 # The app prefers app/data/risk_model_embed.json when present: ship one only
 # when the whole test suite passes with it.
 
@@ -567,15 +580,38 @@ def fit_logreg(x, y, weight, l2: float = EMBED_L2, steps: int = EMBED_STEPS, lr:
     return w, b
 
 
-def crisis_calls(x, w, b, shift: float):
-    """Model says crisis: P(crisis) > 1 - LOW_CONFIDENCE_THRESHOLD (same as classify())."""
+def crisis_probs(x, w, b, shift: float):
     import numpy as np
 
     z = x @ w + b
     z[:, CRISIS] += shift
     p = np.exp(z - z.max(axis=1, keepdims=True))
-    p /= p.sum(axis=1, keepdims=True)
-    return p[:, CRISIS] > 0.4
+    return (p / p.sum(axis=1, keepdims=True))[:, CRISIS]
+
+
+def crisis_calls(x, w, b, shift: float):
+    """Model says crisis: P(crisis) > 1 - LOW_CONFIDENCE_THRESHOLD (same as classify())."""
+    return crisis_probs(x, w, b, shift) > 0.4
+
+
+FLOORS = [round(0.4 - i * 0.025, 3) for i in range(13)]  # 0.40 (no band) .. 0.10
+
+
+def choose_floor(x, y, sources, rules_crisis, w, b, shift: float) -> tuple[float, list]:
+    """Follow-up band, rule fixed in advance: the narrowest band (highest floor) that
+    leaves mean unasked crises <= NB_MEAN_MISS / 2, i.e. halves today's misses.
+    """
+    import numpy as np
+
+    p = crisis_probs(x, w, b, shift)
+    table = []
+    for floor in FLOORS:
+        asked = (p >= floor) | (p > 0.4) | rules_crisis
+        miss = np.mean([np.mean(~asked[(sources == s) & (y == CRISIS)]) for s in ("synthetic", "sentiment")])
+        fa = np.mean([np.mean(asked[(sources == s) & (y != CRISIS)]) for s in sorted(set(sources))])
+        table.append((floor, float(miss), float(fa)))
+    ok = [r for r in table if r[1] <= NB_MEAN_MISS / 2]
+    return (max(ok)[0] if ok else min(FLOORS)), table
 
 
 def choose_shift(x, y, sources, rules_crisis, w, b) -> tuple[float, list]:
@@ -640,9 +676,13 @@ def main_embed(cleaning: Counter) -> dict:
     print("\ncrisis shift sweep on validation (mean missed / mean false alarms):")
     for s, miss, fa, _, _ in table:
         print(f"  {s:+.2f}  missed {miss:.1%}  false alarms {fa:.1%}{'  <- chosen' if s == shift else ''}")
+    floor, ftable = choose_floor(xv, yv, sv, rules_crisis, w, b, shift)
+    print("\nfollow-up band sweep (crises neither flagged nor asked / non-crisis flagged or asked):")
+    for f, miss, fa in ftable:
+        print(f"  from {f:.3f}  unasked {miss:.1%}  interrupted {fa:.1%}{'  <- chosen' if f == floor else ''}")
 
     model = {
-        "type": "embedding_logreg", "model": MODEL_NAME, "crisis_shift": shift,
+        "type": "embedding_logreg", "model": MODEL_NAME, "crisis_shift": shift, "follow_up_floor": floor,
         "W": [[round(float(c), 5) for c in row] for row in w], "b": [round(float(c), 5) for c in b],
         "review_status": "pending_review",
         "sources": [SOURCES_META[s] for s in sorted({s for _, _, s in train})],

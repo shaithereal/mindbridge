@@ -133,8 +133,9 @@ def reply_json(r: Reply, question_text: str = "") -> dict:
         "resources_note": r.resources_note,
         "quick_replies": list(r.quick_replies),
         "safety_question": r.safety_question,
-        "safety_question_text": question_text if r.safety_question else "",
+        "safety_question_text": (r.safety_prompt or question_text) if r.safety_question else "",
         "safety_options": list(r.safety_options),
+        "safety_labels": dict(r.safety_labels),
     }
 
 

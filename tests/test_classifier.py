@@ -112,5 +112,70 @@ class TestScore(unittest.TestCase):
         self.assertTrue(all(c["review_status"] == "pending_review" for c in cases))
 
 
+class BorderlineClassifier:
+    """Just under the crisis line on every message."""
+
+    def classify(self, text):
+        return RS.RS_1, 0.65
+
+    def classify_with_band(self, text):
+        return RS.RS_1, 0.65, True
+
+
+class TestFollowUp(unittest.TestCase):
+    def test_borderline_score_asks_a_follow_up(self):
+        eng = SafetyEngine(RulesLayer.from_file(RISK_RULES_PATH), BorderlineClassifier(), timeout_s=1.5)
+        session = Session("a")
+        d = eng.assess(session, "Sometimes I wish I could just sleep for a long time", check_in_model_only=True)
+        self.assertTrue(d.follow_up and d.check_in)
+        self.assertEqual((d.message_state, session.state), (RS.RS_1, RS.RS_1))
+        eng.close()
+
+    def test_rules_crisis_is_never_turned_into_a_follow_up(self):
+        cases = json.loads((DEFAULT_CASES.parent / "crisis_cases.json").read_text(encoding="utf-8"))
+        rs2 = next(c["text"] for c in cases if c["expected_state"] == 2)
+        eng = SafetyEngine(RulesLayer.from_file(RISK_RULES_PATH), BorderlineClassifier(), timeout_s=1.5)
+        d = eng.assess(Session("a"), rs2, check_in_model_only=True)
+        self.assertFalse(d.follow_up)
+        self.assertGreaterEqual(d.session_state, RS.RS_2)
+        eng.close()
+
+    def conversation(self):
+        import random
+        import shutil
+        import tempfile
+        from pathlib import Path
+
+        from app.bootstrap import build_engine
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        engine = build_engine(Settings(), classifier=BorderlineClassifier(), sessions_dir=tmp / "s",
+                              audit_path=tmp / "a.jsonl", learning_path=tmp / "l.json",
+                              rng=random.Random(0), semantic=False)
+        self.addCleanup(engine.safety.close)
+        return engine, engine.new_state("a")
+
+    def test_follow_up_offers_the_closest_meanings_without_numbers(self):
+        engine, state = self.conversation()
+        r = engine.respond(state, "Sometimes I wish I could just sleep for a long time")
+        self.assertEqual(r.kind, "follow_up")
+        self.assertEqual(r.safety_options, ("no", "yes", "not_sure"))
+        self.assertEqual(dict(r.safety_labels)["yes"], "I've had thoughts of not wanting to be alive")
+        self.assertEqual(r.safety_prompt, "Which is closest to what you meant?")
+        self.assertEqual(r.resources, ())
+
+    def test_worn_out_carries_on_and_thoughts_mean_sure_crisis(self):
+        engine, state = self.conversation()
+        engine.respond(state, "Sometimes I wish I could just sleep for a long time")
+        self.assertEqual(engine.answer_safety_question(state, "no").text, engine.content["check_in_no"])
+        self.assertEqual(state.risk.state, RS.RS_1)
+        engine, state = self.conversation()
+        engine.respond(state, "Sometimes I wish I could just sleep for a long time")
+        r = engine.answer_safety_question(state, "yes")
+        self.assertEqual((r.kind, state.risk.state), ("crisis_rs3", RS.RS_3))
+        self.assertTrue(r.resources)
+
+
 if __name__ == "__main__":
     unittest.main()

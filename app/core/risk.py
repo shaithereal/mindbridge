@@ -173,6 +173,7 @@ class Decision:
     safety_question: bool
     reasons: tuple[str, ...]
     check_in: bool = False  # model-only crisis signal, held back for a check-in
+    follow_up: bool = False  # model score just under the crisis line: ask what they meant
 
 
 # ---------------------------------------------------------------------------
@@ -200,10 +201,14 @@ class SafetyEngine:
         self.classifier_max_state = classifier_max_state
         self._pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="classifier")
 
-    def _call_classifier(self, text: str) -> tuple[RiskState, float]:
-        future = self._pool.submit(self.classifier.classify, text)
+    def _call_classifier(self, text: str) -> tuple[RiskState, float, bool]:
+        """(state, confidence, near): near = just under the crisis line, if the model has a band."""
+        banded = getattr(self.classifier, "classify_with_band", None)
+        future = self._pool.submit(banded or self.classifier.classify, text)
         try:
-            state, confidence = future.result(timeout=self.timeout_s)
+            result = future.result(timeout=self.timeout_s)
+            state, confidence = result[0], result[1]
+            near = bool(result[2]) if banded else False
         except FuturesTimeout as exc:
             raise ClassifierError("timeout") from exc
         except Exception as exc:  # any classifier failure counts as unavailable
@@ -212,7 +217,7 @@ class SafetyEngine:
             raise ClassifierError("invalid state returned")
         if not (0.0 <= float(confidence) <= 1.0):
             raise ClassifierError("confidence out of range")
-        return state, float(confidence)
+        return state, float(confidence), near
 
     def assess(self, session: Session, text: str, use_classifier: bool = True,
                check_in_model_only: bool = False) -> Decision:
@@ -232,12 +237,13 @@ class SafetyEngine:
 
         failed = False
         low = False
+        near = False
         cls_state = RiskState.RS_0
         if not use_classifier:
             reasons.append("everyday reply: rules only")
         else:
             try:
-                raw_state, confidence = self._call_classifier(text)
+                raw_state, confidence, near = self._call_classifier(text)
                 cls_state = raw_state
                 if confidence < self.low_conf_threshold:
                     low = True
@@ -261,6 +267,12 @@ class SafetyEngine:
                     and rules.state < RiskState.RS_2 and session.state < RiskState.RS_2)
         if check_in:
             reasons.append("model-only crisis signal: check in before escalating")
+        # Just under the crisis line: not flagged, but the person is asked what they meant.
+        follow_up = (near and not failed and message_state < RiskState.RS_2
+                     and session.state < RiskState.RS_2)
+        if follow_up:
+            reasons.append("model score just under the crisis line: follow-up question")
+            check_in = check_in_model_only
 
         # The session never decreases (PRD 6.7).
         session.state = max(session.state, RiskState.RS_1 if check_in else message_state)
@@ -281,6 +293,7 @@ class SafetyEngine:
             safety_question=(eff == RiskState.RS_2 and session.safety_answer is None),
             reasons=tuple(reasons),
             check_in=check_in,
+            follow_up=follow_up,
         )
 
     def escalate(self, session: Session, state: RiskState, decision: Decision) -> Decision:
@@ -296,6 +309,7 @@ class SafetyEngine:
             crisis_screen=eff >= RiskState.RS_2,
             safety_question=eff == RiskState.RS_2 and session.safety_answer is None,
             check_in=False,
+            follow_up=False,
             reasons=decision.reasons + ("repeated model-only signal: escalated",),
         )
 
