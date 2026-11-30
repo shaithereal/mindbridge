@@ -67,6 +67,7 @@ SOURCES_META = {
 # Chat datasets carry no risk labels: a line the rules flag is dropped, not relabelled.
 CHAT_SOURCES = ("empathetic", "esconv", "mentalchat16k", "prosocial", "counseling")
 CHAT_CAP = 6000  # rows per chat source and label, to keep embedding time reasonable
+CAPPED_SOURCES = CHAT_SOURCES + ("suicidewatch",)  # held to CHAT_CAP so no large source dominates
 POSITIVE_EMOTIONS = {"excited", "proud", "grateful", "impressed", "hopeful", "confident", "anticipating",
                      "joyful", "nostalgic", "prepared", "content", "caring", "sentimental", "trusting",
                      "faithful", "surprised"}
@@ -224,7 +225,7 @@ def clean(rows, rules: RulesLayer, report: Counter):
         by_group[(row[2], row[1])].append(row)
     capped = []
     for (source, label), group in sorted(by_group.items()):
-        cap = CHAT_CAP if source in CHAT_SOURCES else CAP
+        cap = CHAT_CAP if source in CAPPED_SOURCES else CAP
         if len(group) > cap:
             random.Random(0).shuffle(group)
             report[f"{source}: dropped, over cap (label {label})"] += len(group) - cap
@@ -498,6 +499,12 @@ def print_report(sets: dict) -> None:
 # 32.8% (NB 17.7%), and "I sleep at 2am every night" (P 0.43) still breaks the
 # conversation tests. Not shipped: the model ranks some everyday lines above
 # real crisis lines, so no line or band fixes both.
+# Fourth run, Suicide Watch added (capped like the chat sets), band from 0.25:
+# missed crises fell (validation sentiment 17.5% -> 7.3%, Suicide Watch 24.2% ->
+# 6.1%), 0 test crises missed, but more interruptions (everyday chat 8/40,
+# sentiment 35.3%, r/teenagers 57.1%, 4 test-set non-crisis lines). With the
+# explore-first conversation the whole suite passes except the gate's limit of
+# 1 false alarm; not shipped pending a decision on that limit.
 # The app prefers app/data/risk_model_embed.json when present: ship one only
 # when the whole test suite passes with it.
 
@@ -506,7 +513,7 @@ NB_MEAN_MISS = 0.126  # naive Bayes, mean of synthetic and sentiment validation
 EMBED_L2 = 1e-4
 EMBED_STEPS = 600
 SHIFTS = [x / 4 for x in range(-16, 17)]
-EMBED_SOURCES = TRAIN_SOURCES + CHAT_SOURCES
+EMBED_SOURCES = TRAIN_SOURCES + ("suicidewatch",) + CHAT_SOURCES
 CANDIDATE_PATH = VAR_DIR / "candidates" / "risk_model_embed.json"  # copy to app/data only after the gate
 VAL_CAP = CHAT_CAP // 4  # validation rows per chat source and label
 # Share of total training weight per role, fixed before training. After the
@@ -524,7 +531,7 @@ def role(label: int, source: str) -> str:
         return "support"
     if source in ("mentalchat16k", "counseling") or (source == "sentiment" and label == 1):
         return "counselling"
-    return "general"  # sentiment "Normal", prosocial casual
+    return "general"  # sentiment "Normal", prosocial casual, suicidewatch r/teenagers
 
 
 def mix_weights(rows) -> list[float]:
@@ -652,7 +659,7 @@ def main_embed(cleaning: Counter) -> dict:
             by_cell[(r[2], r[1])].append(r)
     val = []
     for (source, _), rows in sorted(by_cell.items()):
-        if source in CHAT_SOURCES:
+        if source in CAPPED_SOURCES:
             random.Random(0).shuffle(rows)
             rows = rows[:VAL_CAP]
         val += rows

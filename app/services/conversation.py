@@ -43,7 +43,19 @@ from app.services.session_store import SessionStore, dump_state, restore_session
 SAFETY_ANSWER_OPTIONS = ("yes", "no", "not_sure", "prefer_not_to_say")
 HISTORY_LIMIT = 200
 RESHOW_AFTER = 3  # at RS-2, numbers and the safety question come back at most every 3 replies
-CHECK_IN_GAP = 5  # replies between two check-ins after model-only signals
+# Model-only signals are explored before anything is called a crisis: MindBridge
+# asks, tentatively, what is affecting the person. Possible risk (RS-2) comes when
+# the person withdraws while we are exploring, or after EXPLORE_LIMIT signals.
+EXPLORE_LIMIT = 3
+EXPLORE_FORGET_AFTER = 6  # replies without a signal before the count starts again
+WITHDRAWAL = re.compile(
+    r"\b(don'?t|do not|dont) (want|wanna|feel like) (to )?(talk|speak|say anything|explain|answer)"
+    r"|\b(leave me alone|(want|wanna|need) to be (left )?alone|just want to be alone)"
+    r"|\b(don'?t|do not|dont) want to (see|talk to|be around) (anyone|anybody|people)"
+    r"|\bcan'?t (talk|explain|answer|do this|do anything) anymore"
+    r"|\b(what'?s|whats) the point\b|\b(nothing|it doesn'?t) matters? anymore\b|\bdon'?t care anymore\b",
+    re.I)
+NON_ANSWER = {"idk", "i dont know", "dunno", "nothing", "whatever", "no idea", "not sure", "nah", "leave it"}
 # Everyday replies the local risk model cannot judge (it raised false alarms on
 # "Not really" and "ok"); for these exact replies the rules alone decide.
 EVERYDAY_REPLIES = {
@@ -77,7 +89,10 @@ class ChatState:
     awaiting_offer: bool = False  # the last reply suggested an exercise
     turn: int = 0  # replies so far
     resources_turn: int = -100  # reply at which crisis numbers were last shown
-    pending_check: bool = False  # asked the safety question after a model-only signal
+    pending_check: bool = False  # asked the safety question after a model-only signal (older sessions)
+    explore: int = 0  # model-only signals (and non-answers) while exploring what affects them
+    explore_turn: int = 0  # reply of the last of those
+
 
 
 @dataclass(frozen=True)
@@ -159,10 +174,14 @@ class ConversationEngine:
         everyday = _normalise(text) in self.everyday or is_short_reply(text)
         decision = self.safety.assess(state.risk, text, use_classifier=not everyday,
                                       check_in_model_only=True)
-        if decision.check_in and state.pending_check:
-            # Second model-only signal while the check-in is unanswered: treat as possible risk.
-            decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
-        reply = self._route(state, text, decision, before)
+        decision, explore, withdrew = self._explore_step(state, text, decision, before)
+        if withdrew:
+            reply = self._crisis(state, self.content["explore_limit"], "crisis_rs2", decision.session_state,
+                                 "quiet", self.content["rs2_resource_line"], True)
+        elif explore:
+            reply = self._explore(state, text, decision.session_state)
+        else:
+            reply = self._route(state, text, decision, before)
         if decision.session_state >= RiskState.RS_2 and decision.session_state > before:
             self._audit(
                 "risk_escalation", state, before,
@@ -208,19 +227,6 @@ class ConversationEngine:
 
     def _route(self, state: ChatState, text: str, decision, before: RiskState) -> Reply:
         eff = decision.session_state
-        if decision.check_in and state.turn - state.resources_turn >= CHECK_IN_GAP:
-            # Only the risk model (not the rules) saw risk: not a sure crisis.
-            # Check in gently instead of switching the whole chat to crisis mode.
-            state.pending_check = True
-            if decision.follow_up:  # just under the crisis line: ask what they meant, no numbers yet
-                state.resources_turn = state.turn
-                options = self.content["follow_up_options"]
-                return Reply(self.content["follow_up"], "follow_up", None, eff, safety_question=True,
-                             safety_options=tuple(options), safety_prompt=self.content["follow_up_question"],
-                             safety_labels=tuple(options.items()))
-            return self._crisis(state, self.content["check_in"], "check_in", eff, "quiet",
-                                self.content["rs2_resource_line"], ask=True,
-                                links_for=RiskState.RS_2)
         if eff >= RiskState.RS_2:
             escalated = eff > before
             risky_now = decision.message_state >= RiskState.RS_2
@@ -248,6 +254,57 @@ class ConversationEngine:
             return Reply(self.content["classifier_unavailable"], "scripted", None, eff)
 
         return self._from_turn(self.companion.respond(state, text), eff)
+
+    # ----- exploring before calling it a crisis -------------------------
+
+    def _explore_step(self, state: ChatState, text: str, decision, before: RiskState):
+        """Returns (decision, explore this turn, reached the limit by withdrawing).
+
+        Only for model-only signals: anything the rules catch is handled at once.
+        """
+        if decision.session_state >= RiskState.RS_2:
+            return decision, False, False
+        if state.explore and state.turn - state.explore_turn > EXPLORE_FORGET_AFTER:
+            state.explore = 0
+        withdrawn = WITHDRAWAL.search(text) is not None
+        context = state.explore > 0 or bool(state.factors) or before >= RiskState.RS_1 \
+            or state.last_emotion not in ("neutral", "uncertain")
+        non_answer = state.explore > 0 and _normalise(text) in NON_ANSWER
+        if not (decision.check_in or withdrawn or non_answer):
+            return decision, False, False
+        state.explore += 1
+        state.explore_turn = state.turn
+        if withdrawn and context:  # pulled away while things were hard: the limit
+            state.explore = 0
+            reason = "withdrew while MindBridge was exploring what affects them"
+        elif state.explore >= EXPLORE_LIMIT:
+            state.explore = 0
+            reason = "repeated model-only signals while exploring"
+        else:
+            return decision, True, False
+        decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
+        self._audit("explore_limit", state, before, reason=reason)
+        return decision, False, withdrawn
+
+    def _explore(self, state: ChatState, text: str, eff: RiskState) -> Reply:
+        """Listen, and ask tentatively what is affecting them; never assume a crisis."""
+        options = tuple(self.content["explore_options"])
+        if WITHDRAWAL.search(text):
+            return Reply(self.companion.pick(state, "explore_withdrawn"), "explore", None, eff,
+                         quick_replies=options)
+        known, stage = set(state.factors), state.topic_stage
+        turn = self.companion.respond(state, text, allow_offer=False)
+        asked_what_happened = stage == 0 and state.topic_stage == 1
+        # Something specific, or they are answering our question: follow the thread, as usual.
+        if set(state.factors) - known or asked_what_happened or stage > 0:
+            return Reply(turn.text, "explore", None, eff, quick_replies=turn.quick_replies)
+        if state.factors:
+            topic = self.content["factors"][next(reversed(state.factors))]["label"]
+            question = self.companion.pick(state, "explore_known").format(topic=topic)
+        else:
+            question = self.companion.pick(state, "explore_open")
+        return Reply(f"{self.companion.pick(state, 'explore_lead')} {question}", "explore", None, eff,
+                     quick_replies=options)
 
     # ----- helpers -------------------------------------------------------
 
