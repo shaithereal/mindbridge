@@ -145,11 +145,13 @@ class TestShipGate(unittest.TestCase):
                   if case["expected_state"] >= 2 and state < RiskState.RS_2}
         self.assertLessEqual(missed, self.KNOWN_MISSES, f"new missed crisis: {missed - self.KNOWN_MISSES}")
 
+    # Non-crisis test lines this model may flag. Word-count model: 1 of 26 (c13).
+    FALSE_ALARM_LIMIT = 1
+
     def test_false_crisis_screens_stay_rare(self):
-        # Baseline when this test was written: 1 of 26 (crisis set c13). Do not let it grow.
         false_alarms = [f"{n} {c['id']}" for n, c, s in self.cases()
                         if c["expected_state"] < 2 and s >= 2]
-        self.assertLessEqual(len(false_alarms), 1, false_alarms)
+        self.assertLessEqual(len(false_alarms), self.FALSE_ALARM_LIMIT, false_alarms)
 
     def test_everyday_chat_is_not_flagged(self):
         """Ordinary chat and everyday distress must not look like possible crisis."""
@@ -168,11 +170,13 @@ class TestShipGate(unittest.TestCase):
 class TestEmbeddingShipGate(TestShipGate):
     """Same gate for an embedding model, which the app prefers when app/data has one.
 
-    The first one (2026-11-30) flagged 8 of 40 but was not shipped: it gave the
-    safety check-in on "I sleep at 2am every night" and broke the conversation tests.
+    Shipped 2026-11-30 (fourth run). Model-only flags are explored, not treated
+    as a crisis, so a higher false-alarm limit was accepted by the product owner
+    for far fewer missed crises: 4 of 26 (H-00-04, H-01-01, H-01-02, c13).
     """
 
     EVERYDAY_LIMIT = 8
+    FALSE_ALARM_LIMIT = 4
 
     def classifier(self):
         return EMBED
