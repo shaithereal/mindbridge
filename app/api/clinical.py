@@ -126,8 +126,21 @@ DECISIONS = [
                 "external service, and compares what the person writes with example sentences "
                 "(semantic_examples.json) to spot topics, small talk, requests for help and something bad "
                 "happening, even when the keywords differ. On 46 validation sentences: topics 72% precision, "
-                "82% recall. It is never used for risk detection, and if the model is missing MindBridge "
-                "falls back to keywords.",
+                "82% recall. This matching is never used for risk detection, and if the model is missing "
+                "MindBridge falls back to keywords.",
+    },
+    {
+        "id": "decision:embedding-risk-model",
+        "title": "Risk model reads meaning (sentence embeddings), with more false alarms accepted",
+        "where": "Local risk model",
+        "text": "The local risk model is a small classifier on the same sentence embeddings, trained on "
+                "MindBridge's synthetic lines, Kaggle mental-health posts, Suicide Watch posts and the "
+                "EmpatheticDialogues, ESConv, MentalChat16K and ProsocialDialog chat datasets. On "
+                "validation it misses far fewer crises than the old word-count model (Kaggle posts 7.3% "
+                "vs 17.5%, Suicide Watch 6.1% vs 24.2%) and misses none of the 69 test cases, but flags "
+                "more ordinary messages (4 of 26 non-crisis test lines vs 1; about half of everyday teen "
+                "posts). Accepted because a model-only flag now leads to gentle exploring, not crisis "
+                "mode. If the embedding model cannot load, the word-count model is used.",
     },
     {
         "id": "decision:learning",
