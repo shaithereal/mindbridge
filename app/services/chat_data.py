@@ -40,7 +40,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from app.config import VAR_DIR
-from app.services.chat_model import judgmental, personal, reply_problems  # same checks as the live app
+from app.services.chat_model import judgmental, personal, reply_problems, unkind, warm  # same checks as the live app
 
 DATASETS = VAR_DIR / "datasets"
 OUT_DIR = VAR_DIR / "chat_data"
@@ -65,6 +65,17 @@ def is_test(source: str, conv_id: str) -> bool:
     return zlib.crc32(f"{source}:{conv_id}".encode()) % TEST_SHARE == 0
 
 
+def trainable(text: str) -> bool:
+    """A reply MindBridge should learn to say: not a personal story, not judging,
+    and (v3) not cold, blaming or dismissive. Others stay as context only."""
+    return not personal(text) and not judgmental(text) and not unkind(text)
+
+
+def warm_share(c: dict) -> float:
+    replies = [m for m in c["messages"] if m["role"] == "assistant" and m.get("train")]
+    return sum(warm(m["content"]) for m in replies) / len(replies) if replies else 0.0
+
+
 def conv(source: str, conv_id: str, turns: list[tuple[str, str]], skip: set[int] = frozenset()) -> dict:
     """turns: (role, text). Assistant turns in `skip` (by index) are context only."""
     msgs = []
@@ -74,13 +85,15 @@ def conv(source: str, conv_id: str, turns: list[tuple[str, str]], skip: set[int]
             continue
         if msgs and msgs[-1]["role"] == role:  # merge double turns
             msgs[-1]["content"] += " " + text
-            if role == "assistant":  # the merged part is checked too
-                msgs[-1]["train"] = msgs[-1]["train"] and not personal(text) and not judgmental(text)
+            msgs[-1]["train"] = msgs[-1].get("train", True) and i not in skip
             continue
         m = {"role": role, "content": text}
         if role == "assistant":
-            m["train"] = i not in skip and not personal(text) and not judgmental(text)
+            m["train"] = i not in skip
         msgs.append(m)
+    for m in msgs:  # checked on the whole (merged) reply
+        if m["role"] == "assistant":
+            m["train"] = m["train"] and trainable(m["content"])
     while msgs and msgs[0]["role"] == "assistant":
         msgs.pop(0)
     while msgs and msgs[-1]["role"] == "user":
@@ -184,14 +197,14 @@ def check(c: dict) -> str | None:
     """None if the conversation can be used, else the reason it is dropped."""
     msgs = c["messages"]
     assistant = [m for m in msgs if m["role"] == "assistant"]
-    if not assistant or not any(m["train"] for m in assistant):
-        return "no trainable reply"
-    for m in assistant:
+    for m in assistant:  # safety first, so the report counts every unsafe conversation
         problems = reply_problems(m["content"])
         if problems:
             return "reply breaks " + problems[0]
         if len(m["content"].split()) > MAX_REPLY_WORDS:
             return "reply too long"
+    if not assistant or not any(m["train"] for m in assistant):
+        return "no trainable reply"
     if sum(len(m["content"].split()) for m in msgs) > MAX_CONV_WORDS:
         return "conversation too long"
     return None
@@ -211,6 +224,7 @@ def mix(pools: dict[str, list[dict]], total: int, rnd: random.Random) -> list[di
             by_source[c["source"]].append(c)
         for group in by_source.values():
             rnd.shuffle(group)
+            group.sort(key=warm_share)  # stable; pop() below takes the warmest conversations first
         # round-robin across sources so a small source is used up before a big one dominates
         taken = []
         while len(taken) < want and any(by_source.values()):

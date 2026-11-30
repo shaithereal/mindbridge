@@ -139,9 +139,30 @@ class TestScreen(unittest.TestCase):
         }
         for reply, fault in cases.items():
             self.assertIn(fault, screen_reply(reply), reply)
-        for good in ("Oh no! I'm sorry to hear that. How did it go?", "What is making you feel tired?",
-                     "That sounds really hard. What happened after the exam?"):
+        for good in ("Oh no! I'm sorry to hear that. How did it go?",
+                     "That sounds really hard. What happened after the exam?",
+                     "Being tired all the time can be exhausting. What has your sleep been like lately?"):
             self.assertEqual(screen_reply(good), [], good)
+
+    def test_cold_or_blaming_replies_are_caught(self):
+        """Real v2 replies (2026-11-30) that read as curt or hurtful."""
+        cases = {
+            "What happened?": "curt",
+            "What is making you feel tired?": "curt",
+            "Why do you sleep so late?": "blunt_why",
+            "Why is he doing that?": "blunt_why",
+            "That's terrible! What can you do?": "dismissive",
+            "I hope everything goes well!": "dismissive",
+        }
+        for reply, fault in cases.items():
+            self.assertIn(fault, screen_reply(reply), reply)
+
+    def test_best_of_picks_the_warmest_clean_reply(self):
+        from app.services.chat_model import best_of
+
+        picked = best_of(["Why do you sleep so late?", "What happened?",
+                          "Studying until 2 a.m. sounds exhausting. How are you feeling during the day?"])
+        self.assertTrue(picked.startswith("Studying until 2 a.m."))
 
     def test_trim_cuts_to_the_last_full_sentence(self):
         from app.services.chat_model import trim

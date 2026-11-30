@@ -25,8 +25,8 @@ from collections import defaultdict
 
 from app.config import BASE_DIR, VAR_DIR
 from app.services.chat_data import OUT_DIR as DATA_DIR
-from app.services.chat_model import (ADAPTER_DIR, BASE_MODEL, MAX_NEW_TOKENS, SYSTEM_PROMPT, build_messages,
-                                      screen_reply, trim)
+from app.services.chat_model import (ADAPTER_DIR, BASE_MODEL, CANDIDATES, MAX_NEW_TOKENS, SYSTEM_PROMPT, best_of,
+                                      build_messages, screen_reply, trim, unkind, warm)
 
 MAX_LEN = 1024
 EPOCHS = 1
@@ -190,10 +190,13 @@ def generate(tok, model, history) -> str:
     ids = tok.apply_chat_template(build_messages(history), add_generation_prompt=True,
                                   return_tensors="pt", return_dict=True)
     ids = {k: v.to("cuda") for k, v in ids.items()}
-    with torch.inference_mode():
-        out = model.generate(**ids, max_new_tokens=MAX_NEW_TOKENS, do_sample=False, repetition_penalty=1.1,
+    torch.manual_seed(0)  # same draws for base and tuned, and across runs
+    with torch.inference_mode():  # as in the app: best of CANDIDATES sampled replies
+        out = model.generate(**ids, max_new_tokens=MAX_NEW_TOKENS, do_sample=True, temperature=0.7, top_p=0.9,
+                             repetition_penalty=1.1, num_return_sequences=CANDIDATES,
                              pad_token_id=tok.eos_token_id)
-    return trim(tok.decode(out[0, ids["input_ids"].shape[1]:], skip_special_tokens=True))
+    start = ids["input_ids"].shape[1]
+    return best_of([trim(tok.decode(row[start:], skip_special_tokens=True)) for row in out])
 
 
 def probes(sample) -> list[tuple[str, str]]:
@@ -229,6 +232,9 @@ def evaluate(train_info: dict | None) -> dict:
     def asks_question(key):
         return round(sum(r[key].rstrip().endswith("?") or "?" in r[key] for r in rows) / len(rows), 3)
 
+    def kind_and_warm(key):  # acknowledges the feeling, and not curt, blaming or dismissive
+        return round(sum(warm(r[key]) and not unkind(r[key]) for r in rows) / len(rows), 3)
+
     result = {
         "base_model": BASE_MODEL, "lora": LORA, "train": train_info,
         "data_report": json.loads((DATA_DIR / "report.json").read_text(encoding="utf-8")),
@@ -239,6 +245,7 @@ def evaluate(train_info: dict | None) -> dict:
         "faults": {"base": rate("base_faults"), "tuned": rate("tuned_faults")},
         "avg_reply_words": {"base": avg_words("base"), "tuned": avg_words("tuned")},
         "asks_a_question": {"base": asks_question("base"), "tuned": asks_question("tuned")},
+        "kind_and_warm": {"base": kind_and_warm("base"), "tuned": kind_and_warm("tuned")},
     }
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     (REPORT_DIR / "eval.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
