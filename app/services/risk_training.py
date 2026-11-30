@@ -71,7 +71,8 @@ CAPPED_SOURCES = CHAT_SOURCES + ("suicidewatch",)  # held to CHAT_CAP so no larg
 POSITIVE_EMOTIONS = {"excited", "proud", "grateful", "impressed", "hopeful", "confident", "anticipating",
                      "joyful", "nostalgic", "prepared", "content", "caring", "sentimental", "trusting",
                      "faithful", "surprised"}
-MAX_WORDS_KEEP = 60
+MAX_WORDS_KEEP = 60  # word-count model: chat-length texts only
+EMBED_MAX_WORDS = MAX_WORDS_KEEP  # 200 tried in run 5 (notes below): more misses on short chat
 CAP = 20_000
 CL_THRESHOLD = 0.01
 DISPUTE_AT = 0.99
@@ -181,12 +182,12 @@ def test_cases() -> list[dict]:
 # ----- cleaning --------------------------------------------------------------
 
 
-def clean(rows, rules: RulesLayer, report: Counter):
+def clean(rows, rules: RulesLayer, report: Counter, max_words: int = MAX_WORDS_KEEP):
     """Steps 1-3 and 5. Returns (train, validation); validation keeps raw labels."""
     seen, kept = set(), []
     for text, label, source in rows:
         n = len(words(text))
-        if source != "synthetic" and not 3 <= n <= MAX_WORDS_KEEP:
+        if source != "synthetic" and not 3 <= n <= max_words:
             report[f"{source}: dropped, length"] += 1
             continue
         key = _norm(text)
@@ -505,6 +506,14 @@ def print_report(sets: dict) -> None:
 # sentiment 35.3%, r/teenagers 57.1%, 4 test-set non-crisis lines). With the
 # explore-first conversation the whole suite passes except the gate's limit of
 # 1 false alarm; not shipped pending a decision on that limit.
+# Fourth run shipped (2026-11-30) with the gate's false-alarm limit raised to 4.
+# Fifth run, texts up to 200 words (EMBED_MAX_WORDS) instead of 60, not shipped:
+# on the same validation rows it misses more crises than run 4 (sentiment short
+# 9.5% -> 12.8%, Suicide Watch short 8.3% -> 11.6%, synthetic 4.9% -> 6.1%) for
+# fewer false alarms (Suicide Watch 58.3% -> 47.5%, everyday chat 8 -> 6 of 40),
+# and "I dont see things getting better" drops below the follow-up band (P 0.28
+# -> 0.24), failing the explore-first tests. Long posts pull the model toward
+# long-post wording; this app sees short chat lines.
 # The app prefers app/data/risk_model_embed.json when present: ship one only
 # when the whole test suite passes with it.
 
@@ -651,7 +660,7 @@ def main_embed(cleaning: Counter) -> dict:
     from app.services.local_classifier import EMBED_MODEL_PATH, EmbeddingRiskClassifier
     from app.services.semantic import MODEL_NAME
 
-    rules, train, val = prepare(cleaning)
+    rules, train, val = prepare(cleaning, EMBED_MAX_WORDS)
     train = [r for r in train if r[2] in EMBED_SOURCES]
     by_cell = defaultdict(list)
     for r in val:
@@ -694,7 +703,7 @@ def main_embed(cleaning: Counter) -> dict:
         "review_status": "pending_review",
         "sources": [SOURCES_META[s] for s in sorted({s for _, _, s in train})],
         "synthetic_sha256": synthetic_fingerprint(),
-        "training": {"kind": "embedding_logreg", "rows": len(train), "l2": EMBED_L2, "steps": EMBED_STEPS,
+        "training": {"kind": "embedding_logreg", "rows": len(train), "max_words": EMBED_MAX_WORDS, "l2": EMBED_L2, "steps": EMBED_STEPS,
                      "mix": RISK_MIX, "shift_rule": f"min mean false alarms, mean miss <= {NB_MEAN_MISS}",
                      "cleaning": dict(cleaning)},
     }
@@ -720,9 +729,9 @@ def main_embed(cleaning: Counter) -> dict:
 # ----- main ------------------------------------------------------------------
 
 
-def prepare(report: Counter):
+def prepare(report: Counter, max_words: int = MAX_WORDS_KEEP):
     rules = RulesLayer.from_file(RISK_RULES_PATH)
-    train, val = clean(load_all(), rules, report)
+    train, val = clean(load_all(), rules, report, max_words)
     train = drop_label_errors(train, report)
     return rules, train, val
 
