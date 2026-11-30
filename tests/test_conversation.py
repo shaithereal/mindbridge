@@ -87,7 +87,7 @@ class TestGettingToKnowYou(EngineCase):
     def test_real_distress_stops_the_questions_to_listen(self):
         state = self.engine.new_state("a")
         self.engine.opening(state)
-        r = self.engine.respond(state, "Honestly I had a terrible day")
+        r = self.engine.respond(state, "My exam went terribly today")
         self.assertIsNone(state.onboarding_step)
         self.assertEqual(r.kind, "listen")
         self.assertIn("what happened", r.text.lower())

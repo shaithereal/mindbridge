@@ -25,7 +25,7 @@ EMOTION_PATTERNS = {
         r"\b(anxious|anxiety|worr(y|ied|ying)|nervous|panick\w*|shaking|scared)\b", re.I
     ),
     "anger": re.compile(r"\b(angry|furious|annoyed|frustrat\w*|irritated)\b", re.I),
-    "sadness": re.compile(r"\b(sad|down|lonely|miserable|unhappy|cry\w*)\b", re.I),
+    "sadness": re.compile(r"\b(sad|down|lonely|alone|isolated|useless|worthless|miserable|unhappy|cry\w*)\b", re.I),
 }
 
 INTENSITY_HIGH = re.compile(

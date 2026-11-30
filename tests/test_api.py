@@ -1,6 +1,6 @@
-"""Phase 5 tests: the HTTP layer, end to end through FastAPI's TestClient.
+"""The HTTP layer, end to end through FastAPI's TestClient.
 
-No API key, no network, no tokens. Crisis messages come from the crisis set.
+No external service anywhere. Crisis messages come from the crisis set.
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ import csv
 import io
 import json
 import logging
+import random
 import shutil
 import tempfile
 import unittest
@@ -30,29 +31,20 @@ REVIEW_KEY = "test-review-key"
 CONSENT = {"accepted": True, "age_confirmed": True, "consent_version": "2026-11-draft"}
 
 
-class FakeGateway:
-    def __init__(self):
-        self.calls = 0
-
-    def generate(self, system, messages):
-        self.calls += 1
-        return "That sounds stressful. What part worries you most?"
-
-
 class ApiCase(unittest.TestCase):
     chat_limit = 100
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
-        self.gateway = FakeGateway()
         self.client = self.make_client()
 
     def make_client(self):
         self.engine = build_engine(
-            Settings(scripted_only=False, anthropic_api_key=None),
-            gateway=self.gateway,
+            Settings(),
             sessions_dir=self.tmp / "sessions",
             audit_path=self.tmp / "audit.jsonl",
+            learning_path=self.tmp / "learning.json",
+            rng=random.Random(0),
         )
         app = create_app(
             self.engine,
@@ -76,12 +68,15 @@ class ApiCase(unittest.TestCase):
     def chat(self, sid, message):
         return self.client.post("/chat", json={"session_id": sid, "message": message})
 
+    def skip_questions(self, sid):
+        for _ in range(4):
+            self.chat(sid, "Skip")
+
 
 class TestConsentGate(ApiCase):
     def test_chat_without_session_is_refused(self):
         r = self.chat("never-consented", EVERYDAY)
         self.assertEqual(r.status_code, 403)
-        self.assertEqual(self.gateway.calls, 0)
 
     def test_declined_consent_creates_nothing(self):
         r = self.client.post("/sessions", json={**CONSENT, "accepted": False})
@@ -99,20 +94,32 @@ class TestConsentGate(ApiCase):
 
 
 class TestChat(ApiCase):
-    def test_everyday_message_gets_model_reply(self):
-        r = self.chat(self.new_session(), EVERYDAY)
+    def test_mindbridge_opens_the_conversation(self):
+        r = self.client.post("/sessions", json=CONSENT)
+        opening = r.json()["opening"]
+        self.assertEqual(opening["kind"], "onboarding")
+        self.assertTrue(opening["text"].endswith("?"))
+        self.assertIn("Skip", opening["quick_replies"])
+
+    def test_everyday_message_gets_a_listening_reply_without_numbers(self):
+        sid = self.new_session()
+        self.skip_questions(sid)
+        r = self.chat(sid, EVERYDAY)
         self.assertEqual(r.status_code, 200)
         body = r.json()
-        self.assertEqual(body["kind"], "model")
+        self.assertEqual(body["kind"], "listen")
         self.assertEqual(body["resources"], [])
         self.assertIn(body["risk_state"], {"RS-0", "RS-1"})
 
-    def test_rs3_shows_numbers_and_skips_model(self):
+    def test_sure_crisis_shows_call_buttons(self):
         body = self.chat(self.new_session(), RS3_TEXT).json()
-        self.assertEqual(body["kind"], "crisis_rs3")
-        self.assertTrue(body["resources"])
+        self.assertEqual((body["kind"], body["resources_style"]), ("crisis_rs3", "prominent"))
         self.assertTrue(body["resources"][0]["call_uri"].startswith("tel:"))
-        self.assertEqual(self.gateway.calls, 0)
+
+    def test_possible_risk_shows_one_quiet_line(self):
+        body = self.chat(self.new_session(), RS2_TEXT).json()
+        self.assertEqual((body["kind"], body["resources_style"]), ("crisis_rs2", "quiet"))
+        self.assertTrue(body["resources_note"])
 
     def test_safety_question_round_trip(self):
         sid = self.new_session()
@@ -140,7 +147,8 @@ class TestChat(ApiCase):
         self.engine.safety.close()
         self.client = self.make_client()  # new engine and app, same folders
         body = self.chat(sid, EVERYDAY).json()
-        self.assertEqual(body["kind"], "crisis_rs3")
+        self.assertEqual((body["risk_state"], body["kind"], body["resources_style"]),
+                         ("RS-3", "support", "quiet"))
 
 
 class TestResources(ApiCase):
@@ -229,7 +237,7 @@ class TestPhase6Endpoints(ApiCase):
     def test_safety_question_carries_its_wording(self):
         body = self.chat(self.new_session(), RS2_TEXT).json()
         self.assertTrue(body["safety_question"])
-        self.assertEqual(body["safety_question_text"], self.engine.scripted["safety_question"])
+        self.assertEqual(body["safety_question_text"], self.engine.content["safety_question"])
         calm = self.chat(self.new_session(), EVERYDAY).json()
         self.assertEqual(calm["safety_question_text"], "")
 
@@ -267,7 +275,8 @@ class TestWebInterface(ApiCase):
     def test_page_is_served_with_security_headers(self):
         r = self.client.get("/")
         self.assertEqual(r.status_code, 200)
-        self.assertIn("I need help now", r.text)
+        self.assertIn("Get support", r.text)
+        self.assertNotIn("Anthropic", r.text)  # nothing is sent to an AI company
         csp = r.headers["content-security-policy"]
         self.assertIn("default-src 'self'", csp)
         self.assertNotIn("unsafe-inline", csp)
@@ -307,7 +316,14 @@ class TestReviewPage(ApiCase):
         crisis = next(i for i in batch["items"] if i["message"] == RS3_TEXT)
         self.assertEqual(crisis["answer"]["risk_state"], "RS-3")
         self.assertTrue(crisis["answer"]["crisis_numbers"])
-        self.assertEqual(self.gateway.calls, sum(1 for i in batch["items"] if i["answer"]["model_used"]))
+        self.assertEqual(crisis["answer"]["numbers_style"], "prominent")
+        self.assertEqual(batch["mode"], "local companion (no AI service)")
+
+    def test_reviewing_never_changes_what_the_bandit_learned(self):
+        before = json.dumps(self.engine.bandit.counts, sort_keys=True)
+        self.answers()
+        self.assertEqual(json.dumps(self.engine.bandit.counts, sort_keys=True), before)
+        self.assertFalse((self.tmp / "learning.json").exists())
 
     def test_generating_answers_writes_no_sessions_or_audit(self):
         self.answers()

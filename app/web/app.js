@@ -97,7 +97,8 @@ function numbersBlock(reply) {
   const line = el("p", { class: "quiet-help" }, reply.resources_note, " ");
   reply.resources.forEach((r, i) => {
     if (i) line.append(" · ");
-    line.append(el("a", { href: r.call_uri }, `${r.name.split(" ")[0]} ${r.number}`));
+    const label = r.type === "emergency" ? "Emergency" : r.name.split(" ")[0];
+    line.append(el("a", { href: r.call_uri }, `${label} ${r.number}`));
   });
   return line;
 }

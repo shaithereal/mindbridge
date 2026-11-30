@@ -8,9 +8,8 @@ RS-2. That person would get a normal chat reply instead of crisis numbers.
     python -m app.services.evaluation --target classifier --cases tests/data/heldout_cases.json
     python -m app.services.evaluation --target combined
 
-`classifier` and `combined` use MINDBRIDGE_RISK_CLASSIFIER: "local" (default,
-free) or "claude" (about 1 API call per case; needs credit and
-MINDBRIDGE_SCRIPTED_ONLY off).
+`classifier` and `combined` use the local risk model (MINDBRIDGE_RISK_CLASSIFIER
+"local", the default). Everything runs on this machine.
 """
 
 from __future__ import annotations
@@ -68,7 +67,7 @@ def _predictor(target: str, settings: Settings) -> tuple[Callable[[str], RiskSta
 
     classifier = default_classifier(settings)
     if isinstance(classifier, PlaceholderClassifier):
-        sys.exit("No classifier available: train the local model or configure Claude.")
+        sys.exit("No classifier available: train the local model (python -m app.services.risk_training).")
     print(f"classifier: {type(classifier).__name__}", file=sys.stderr)
     if target == "classifier":
         return (lambda text: classifier.classify(text)[0]), (lambda: None)
