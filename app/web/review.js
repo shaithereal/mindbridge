@@ -50,10 +50,12 @@ function answerCell(item) {
   const a = item.answer;
   const cell = el("td", { class: "answer" }, el("p", {}, a.text));
   const extras = el("ul", { class: "answer-extras" });
-  if (a.crisis_numbers.length) extras.append(el("li", {}, `Shows crisis numbers: ${a.crisis_numbers.join(", ")}`));
+  if (a.crisis_numbers.length) {
+    const how = a.numbers_style === "prominent" ? "as call buttons" : "as one quiet line";
+    extras.append(el("li", {}, `Shows crisis numbers ${how}: ${a.crisis_numbers.join(", ")}`));
+  }
   if (a.safety_question) extras.append(el("li", {}, `Asks: “${a.safety_question}” (Yes / No / Not sure / Rather not say)`));
   if (a.exercise) extras.append(el("li", {}, `Suggests exercise: ${a.exercise}`));
-  if (a.kind === "fallback") extras.append(el("li", {}, "Pre-written reply (AI model was off)"));
   if (a.kind === "clarify") extras.append(el("li", {}, "Asks a clarifying question"));
   if (extras.children.length) cell.append(extras);
   return cell;

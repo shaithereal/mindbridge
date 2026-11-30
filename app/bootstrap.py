@@ -1,19 +1,22 @@
-"""Phase 4: build the whole engine from settings, in one place.
+"""Build the whole engine from settings, in one place.
 
-The API layer (Phase 5) and any manual check script call build_engine() and
-nothing else, so every component reads the same settings.
+The API layer and any manual check script call build_engine() and nothing
+else, so every component reads the same settings. Everything runs locally:
+no external AI service is used.
 """
 
 from __future__ import annotations
 
+import random
 from pathlib import Path
 
 from app.config import (
     AUDIT_LOG_PATH,
+    COMPANION_CONTENT_PATH,
     EXERCISES_PATH,
+    LEARNING_PATH,
     RESOURCES_PATH,
     RISK_RULES_PATH,
-    SCRIPTED_CONTENT_PATH,
     SESSIONS_DIR,
     Settings,
 )
@@ -27,12 +30,11 @@ from app.core.risk import (
 from app.schemas.exercise import load_exercises
 from app.schemas.resource import load_resources
 from app.services.audit import AuditLog
-from app.services.conversation import ConversationEngine, load_scripted
+from app.services.conversation import ConversationEngine, load_content
 from app.services.crisis import crisis_links
-from app.services.llm import AnthropicGateway, LLMGateway, build_gateway
+from app.services.learning import ExerciseBandit
 from app.services.local_classifier import MODEL_PATH as LOCAL_MODEL_PATH
 from app.services.local_classifier import LocalRiskClassifier
-from app.services.risk_classifier import ModelRiskClassifier
 from app.services.session_store import SessionStore
 
 
@@ -41,37 +43,20 @@ class StartupError(RuntimeError):
 
 
 def classifier_max_state(classifier: Classifier) -> RiskState:
-    """The local model alone may raise to RS-2 (helpline + safety question), not RS-3.
+    """The local model alone may raise to RS-2 (listening + safety question), not RS-3.
 
-    Its false alarms would otherwise often land on the emergency screen. RS-3
-    still comes from the rules or a "yes" to the safety question.
+    Its false alarms would otherwise often land on the crisis numbers. RS-3,
+    a sure crisis, comes from the rules or a "yes" to the safety question.
     Pending clinical review: return RS_3 here to remove the cap.
     """
     return RiskState.RS_2 if isinstance(classifier, LocalRiskClassifier) else RiskState.RS_3
 
 
 def default_classifier(settings: Settings) -> Classifier:
-    """Pick the second risk check from settings.risk_classifier.
-
-    "claude" falls back to the local model when no model call is allowed.
-    """
-    if settings.risk_classifier not in ("local", "claude", "none"):
+    """Pick the second risk check from settings.risk_classifier ("local" or "none")."""
+    if settings.risk_classifier not in ("local", "none"):
         raise StartupError(f"unknown risk classifier {settings.risk_classifier!r}")
-    if (
-        settings.risk_classifier == "claude"
-        and not settings.scripted_only
-        and settings.anthropic_api_key
-    ):
-        try:
-            return ModelRiskClassifier(AnthropicGateway(
-                settings.anthropic_api_key,
-                settings.llm_model,
-                timeout_s=settings.risk_classifier_timeout_s,  # stops the call, not just the wait
-                max_tokens=30,
-            ))
-        except Exception:
-            pass
-    if settings.risk_classifier != "none" and LOCAL_MODEL_PATH.exists():
+    if settings.risk_classifier == "local" and LOCAL_MODEL_PATH.exists():
         return LocalRiskClassifier.load(LOCAL_MODEL_PATH)
     return PlaceholderClassifier()
 
@@ -79,10 +64,11 @@ def default_classifier(settings: Settings) -> Classifier:
 def build_engine(
     settings: Settings,
     *,
-    gateway: LLMGateway | None = None,
     classifier: Classifier | None = None,
     sessions_dir: Path = SESSIONS_DIR,
     audit_path: Path = AUDIT_LOG_PATH,
+    learning_path: Path | None = LEARNING_PATH,
+    rng: random.Random | None = None,
 ) -> ConversationEngine:
     if settings.default_language not in settings.supported_languages:
         raise StartupError(f"language {settings.default_language!r} is not supported")
@@ -108,12 +94,13 @@ def build_engine(
     )
     return ConversationEngine(
         safety,
-        gateway if gateway is not None else build_gateway(settings),
         exercises,
-        load_scripted(SCRIPTED_CONTENT_PATH),
+        load_content(COMPANION_CONTENT_PATH),
+        bandit=ExerciseBandit(exercises, learning_path),
         resources=resources,
         region=settings.default_region,
         resource_max_age_days=settings.resource_max_age_days,
         store=SessionStore(sessions_dir),
         audit=AuditLog(audit_path),
+        rng=rng,
     )

@@ -6,7 +6,6 @@ const $ = (selector) => document.querySelector(selector);
 const KEY = "mindbridge.session"; // sessionStorage: cleared when the tab closes
 const CONSENT_VERSION = "2026-11-draft";
 const ANSWER_LABELS = { yes: "Yes", no: "No", not_sure: "Not sure", prefer_not_to_say: "I’d rather not say" };
-const STARTERS = ["I’m feeling anxious", "I can’t sleep well", "I just want to talk"]; // pending clinical review
 const CONTEXT_LABELS = { check_in: "check-in", before_exercise: "before an exercise", after_exercise: "after an exercise" };
 
 let sessionId = sessionStorage.getItem(KEY);
@@ -30,13 +29,13 @@ async function api(path, options = {}) {
   try {
     res = await fetch(path, opts);
   } catch {
-    throw new Error("Can’t reach MindBridge right now. If you need help, press “I need help now”.");
+    throw new Error("Can’t reach MindBridge right now. If you need help, press “Get support”.");
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const error = new Error(
       res.status === 429
-        ? "You’re sending messages quickly. Please wait a moment. The “I need help now” button always works."
+        ? "You’re sending messages quickly. Please wait a moment. The “Get support” button always works."
         : typeof data.detail === "string" ? data.detail : "Something went wrong. Please try again."
     );
     error.status = res.status;
@@ -88,12 +87,19 @@ function renderHelpLinks() {
     : [el("li", {}, "The numbers couldn’t load. Please call your local emergency number.")]));
 }
 
-function showCrisis(links) {
-  const box = $("#crisis");
-  const firstTime = box.hidden;
-  $("#crisis-links").replaceChildren(...links.map(resourceItem));
-  box.hidden = false;
-  if (firstTime) $("#crisis-title").focus();
+// Numbers appear inside the reply, never as a banner. "quiet": one small line
+// (possible risk); "prominent": normal-size call buttons (a sure crisis).
+function numbersBlock(reply) {
+  if (reply.resources_style === "prominent") {
+    return el("ul", { class: "links call-options", "aria-label": "Numbers you can call now" },
+      ...reply.resources.map(resourceItem));
+  }
+  const line = el("p", { class: "quiet-help" }, reply.resources_note, " ");
+  reply.resources.forEach((r, i) => {
+    if (i) line.append(" · ");
+    line.append(el("a", { href: r.call_uri }, `${r.name.split(" ")[0]} ${r.number}`));
+  });
+  return line;
 }
 
 // ----- conversation -----------------------------------------------------------
@@ -105,14 +111,17 @@ function addUser(text) {
 }
 
 function addBot(reply) {
-  const crisis = reply.kind === "crisis_rs2" || reply.kind === "crisis_rs3";
-  const li = el("li", { class: crisis ? "msg bot crisis-msg" : "msg bot" },
+  const crisis = Boolean(reply.resources && reply.resources.length);
+  const li = el("li", { class: reply.resources_style === "prominent" ? "msg bot crisis-msg" : "msg bot" },
     el("span", { class: "who-label" }, "MindBridge"), reply.text);
-  if (reply.kind === "fallback") li.append(el("span", { class: "tag" }, "Limited mode: this is a pre-written reply."));
-  if (reply.resources && reply.resources.length) showCrisis(reply.resources);
+  if (crisis) li.append(numbersBlock(reply));
   if (reply.safety_question) li.append(safetyQuestion(reply));
   if (reply.exercise_id) li.append(exerciseCard(reply.exercise_id));
-  if (reply.kind !== "greeting") li.append(feedbackRow(reply, crisis));
+  if (reply.quick_replies && reply.quick_replies.length) {
+    li.append(el("div", { class: "extras quick" },
+      ...reply.quick_replies.map((text) => el("button", { type: "button", class: "chip", onclick: () => send(text) }, text))));
+  }
+  if (reply.kind !== "greeting" && reply.kind !== "onboarding") li.append(feedbackRow(reply, crisis));
   $("#log").append(li);
   li.scrollIntoView({ block: "nearest" });
 }
@@ -132,7 +141,7 @@ function setBusy(busy, message = "") {
 
 async function send(text) {
   addUser(text);
-  document.querySelectorAll(".starters").forEach((row) => row.remove());
+  document.querySelectorAll(".quick").forEach((row) => row.remove());
   setBusy(true, "MindBridge is replying…");
   const typing = showTyping();
   try {
@@ -195,7 +204,7 @@ function feedbackRow(reply, crisis) {
       handleError(error);
     }
   };
-  if (reply.kind === "model") {
+  if (reply.kind === "listen" || reply.kind === "offer") {
     row.append(
       el("button", { type: "button", class: "chip", "aria-pressed": "false", onclick: (e) => give("thumbs_up", e.currentTarget) }, "Helpful"),
       el("button", { type: "button", class: "chip", "aria-pressed": "false", onclick: (e) => give("thumbs_down", e.currentTarget) }, "Not helpful"));
@@ -212,8 +221,12 @@ function exerciseCard(id) {
   api(`/exercises/${encodeURIComponent(id)}`)
     .then((ex) => { title.textContent = `${ex.title} · about ${ex.duration_minutes} min`; })
     .catch(() => {});
-  return el("div", { class: "exercise-card" }, title,
-    el("button", { type: "button", class: "primary", onclick: () => openExercise(id) }, "Start exercise"));
+  const card = el("div", { class: "exercise-card" }, title);
+  card.append(el("div", { class: "row tight" },
+    el("button", { type: "button", class: "primary", onclick: () => openExercise(id) }, "Try it"),
+    // Not now is not "it didn't help": nothing is sent, nothing is learned.
+    el("button", { type: "button", class: "link", onclick: () => { card.remove(); announce("Okay, maybe later."); } }, "Maybe later")));
+  return card;
 }
 
 // ----- rating scales ------------------------------------------------------------
@@ -348,7 +361,6 @@ async function resume() {
     else addBot({ text: m.content, kind: "greeting" });
   }
   if (!data.history.length) $("#resumed").hidden = false;
-  if (data.session.risk_state >= 2 && resources.length) showCrisis(resources);
 }
 
 function trackHeaderHeight() {
@@ -383,10 +395,11 @@ function wire() {
       return;
     }
     if (!$("#c-age").checked) {
-      error.textContent = "MindBridge is for adults aged 18 or older. If you need support now, press “I need help now”.";
+      error.textContent = "MindBridge is for adults aged 18 or older. If you need support now, press “Get support”.";
       $("#c-age").focus();
       return;
     }
+    let opening;
     try {
       const r = await api("/sessions", {
         method: "POST",
@@ -394,17 +407,13 @@ function wire() {
       });
       sessionId = r.session_id;
       sessionStorage.setItem(KEY, sessionId);
+      opening = r.opening;
     } catch (e) {
       error.textContent = e.message;
       return;
     }
     startChat();
-    const hello = el("li", { class: "msg bot" }, el("span", { class: "who-label" }, "MindBridge"),
-      "Hi, I’m MindBridge. What’s on your mind today? You can type freely, or pick one of these to start.",
-      el("div", { class: "extras starters" },
-        ...STARTERS.map((text) => el("button", { type: "button", class: "chip", onclick: () => send(text) }, text)),
-        el("button", { type: "button", class: "chip", onclick: openMood }, "Check in on my mood")));
-    $("#log").append(hello);
+    addBot(opening); // MindBridge starts the conversation
   });
 
   $("#composer").addEventListener("submit", (event) => {

@@ -1,89 +1,100 @@
-"""Phase 3 and 4: conversation engine (PRD Sections 6.4, 8.1, 9.6, 11.4).
+"""Conversation engine (PRD Sections 6.4, 11.4). No AI model: everything runs on
+this server and every reply comes from reviewed wording (companion_content.json).
 
-Order of checks for every user message:
-  1. Safety engine (Phase 2). RS-2 and RS-3 return scripted crisis text.
-     The model is never called in these states.
-  2. Classifier unavailable (PRD 6.6). Scripted text, no model call.
-  3. Rejection of the last exercise (FR-5.7). Deterministic next exercise.
-  4. Low-confidence emotion (FR-4.2). Scripted clarifying question.
-  5. Model reply with the detected emotion and suggested exercise in context.
-     With no model (offline or scripted-only, PRD 9.6) a scripted reply offers
-     the same exercise instead.
-  6. Output filter (FR-6.15). A violating reply is replaced by scripted text.
+For every message:
+  1. Safety engine (rules + local risk model). Monitors every message, including
+     answers to the get-to-know-you questions.
+  2. RS-3, a sure crisis: clear tap-to-call numbers the first time; afterwards
+     supportive replies with a small reminder line.
+  3. RS-2, possible risk: listen and ask what is happening, ask the safety
+     question; the helpline is offered as one quiet line when risk first
+     appears or comes up again, not on every reply. No exercises.
+  4. Risk check unavailable: a short scripted line, no exercises.
+  5. Otherwise the companion: get-to-know-you questions, listening, asking
+     what happened, then gently offering an exercise the bandit has learned
+     tends to help.
 
-Phase 4 adds, for every reply:
-  - Crisis numbers from the resource directory whenever the session is at
-    RS-2 or above (FR-6.3, FR-6.4), with tap-to-call links (FR-6.12).
-  - The RS-2 safety-question flag, so the interface can show its buttons.
-  - Saving the session's safety state so it survives a restart (PRD 6.7).
-  - An audit entry when the session reaches RS-2 or RS-3 (FR-6.9).
+Pending clinical review (changes to PRD decisions made for the no-model design):
+  - RS-2 no longer pins crisis numbers on screen for the rest of the session;
+    they are offered once, quietly, and the "Get support" button stays visible.
+  - The conversation continues with listening replies at RS-2 and RS-3.
 
-The model never decides safety. It only writes replies in states that allow it.
+Each session's safety state, profile and exercise choices are saved, never
+message text; history is kept in memory for export only.
 """
 
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field, replace
+import random
+import re
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from app.core.risk import RiskState, SafetyEngine, Session
 from app.schemas.exercise import Exercise
 from app.schemas.resource import Resource
 from app.services.audit import AuditLog
+from app.services.companion import Companion, Turn, is_short_reply
 from app.services.crisis import CrisisLink, crisis_links
-from app.services.emotion import classify_emotion
-from app.services.exercises import is_rejection, render_reason, select_exercise
-from app.services.llm import LLMError, LLMGateway
-from app.services.output_filter import check_reply
+from app.services.learning import ExerciseBandit
 from app.services.session_store import SessionStore, dump_state, restore_session
 
-SYSTEM_PROMPT = (
-    "You are MindBridge, a warm, patient, humble AI wellbeing companion. "
-    "You are not a doctor, therapist or human. "
-    "Reflect the person's feeling before offering anything. "
-    "Keep replies short, two to four sentences, and ask at most one question. "
-    "Do not diagnose, give medication or dosage advice, or agree with harsh beliefs "
-    "about yourself or others; gently offer another view instead. "
-    "Never say you are a human. "
-    "If the person mentions wanting to die or harming themselves, say you want them "
-    "to reach a person now."
-)
-
-EMOTION_CONFIDENCE_THRESHOLD = 0.6
-HISTORY_TURNS = 10
 SAFETY_ANSWER_OPTIONS = ("yes", "no", "not_sure", "prefer_not_to_say")
+HISTORY_LIMIT = 200
+RESHOW_AFTER = 3  # at RS-2, numbers and the safety question come back at most every 3 replies
+CHECK_IN_GAP = 5  # replies between two check-ins after model-only signals
+# Everyday replies the local risk model cannot judge (it raised false alarms on
+# "Not really" and "ok"); for these exact replies the rules alone decide.
+# The answer chips MindBridge itself offers are added at start-up.
+EVERYDAY_REPLIES = {
+    "ok", "okay", "k", "kk", "yes", "yeah", "yep", "yup", "no", "nope", "fine", "good",
+    "thanks", "thank you", "sure", "maybe", "idk", "i dont know", "not sure", "hmm",
+    "hi", "hello", "hey", "alright", "cool", "nothing", "same", "not really", "sometimes",
+}
+
+
+def _normalise(text: str) -> str:
+    return " ".join(re.findall(r"[a-z]+", text.lower().replace("'", "").replace("’", "")))
 
 
 @dataclass
 class ChatState:
     risk: Session
-    history: list[dict] = field(default_factory=list)
+    history: list[dict] = field(default_factory=list)  # in memory only, for export
     rejected: set[str] = field(default_factory=set)
     last_exercise_id: str | None = None
     last_emotion: str = "neutral"
     consent: dict | None = None  # FR-1.3: {"version": ..., "at": ...}
     moods: list[dict] = field(default_factory=list)  # FR-8.1: ratings only, no text
+    onboarding_step: int | None = None  # index of the next get-to-know question
+    profile: dict = field(default_factory=dict)  # e.g. {"sleep": "poor", "day": "study"}
+    topic_stage: int = 0  # 0 open, 1 asked what happened, 2 understood -> offer next
+    recent: list[str] = field(default_factory=list)  # wording variants used lately
+    offer_emotion: str | None = None  # feeling the last exercise was offered for
+    awaiting_offer: bool = False  # the last reply suggested an exercise
+    turn: int = 0  # replies so far
+    resources_turn: int = -100  # reply at which crisis numbers were last shown
+    pending_check: bool = False  # asked the safety question after a model-only signal
 
 
 @dataclass(frozen=True)
 class Reply:
     text: str
-    kind: str  # crisis_rs2 | crisis_rs3 | scripted | clarify | exercise |
-    #            exercise_exhausted | model | filtered | fallback
+    kind: str  # onboarding | listen | clarify | offer | exercise_exhausted |
+    #            crisis_rs2 | crisis_rs3 | support | scripted
     exercise_id: str | None
     session_state: RiskState
-    model_called: bool
-    violations: tuple[str, ...] = ()
-    # Phase 4: numbers to show on screen, never inside `text`.
     resources: tuple[CrisisLink, ...] = ()
-    # Phase 4: show the RS-2 safety question with these answer buttons.
+    resources_style: str = ""  # "" | "quiet" (one small line) | "prominent" (call buttons)
+    resources_note: str = ""
     safety_question: bool = False
     safety_options: tuple[str, ...] = ()
+    quick_replies: tuple[str, ...] = ()
 
 
-def load_scripted(path: Path) -> dict[str, str]:
-    raw = json.loads(path.read_text(encoding="utf-8"))
+def load_content(path: Path) -> dict:
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
     return {k: v for k, v in raw.items() if not k.startswith("_") and k != "review_status"}
 
 
@@ -91,176 +102,163 @@ class ConversationEngine:
     def __init__(
         self,
         safety: SafetyEngine,
-        gateway: LLMGateway | None,
         exercises: list[Exercise],
-        scripted: dict[str, str],
-        emotion_threshold: float = EMOTION_CONFIDENCE_THRESHOLD,
+        content: dict,
+        bandit: ExerciseBandit | None = None,
         resources: list[Resource] | None = None,
         region: str = "IN",
         resource_max_age_days: int = 90,
         store: SessionStore | None = None,
         audit: AuditLog | None = None,
+        rng: random.Random | None = None,
     ):
         self.safety = safety
-        self.gateway = gateway
         self.exercises = exercises
-        self.scripted = scripted
-        self.emotion_threshold = emotion_threshold
+        self.content = content
+        self.bandit = bandit or ExerciseBandit(exercises)
+        self.companion = Companion(content, exercises, self.bandit, rng)
         self.resources = list(resources or [])
         self.region = region
         self.resource_max_age_days = resource_max_age_days
         self.store = store
         self.audit = audit
+        self.everyday = EVERYDAY_REPLIES | {
+            _normalise(chip) for q in content.get("onboarding", []) for chip in q["chips"]}
 
     # ----- sessions ------------------------------------------------------
 
-    def new_state(self, session_id: str) -> ChatState:
-        return ChatState(risk=Session(session_id=session_id))
+    def new_state(self, session_id: str, onboarding: bool = True) -> ChatState:
+        return ChatState(risk=Session(session_id=session_id), onboarding_step=0 if onboarding else None)
 
     def load_state(self, session_id: str) -> ChatState:
-        """Resume a saved session, or start a new one.
-
-        History is not saved, so a resumed session keeps its risk state and
-        exercise choices but starts with an empty chat history.
-        """
+        """Resume a saved session, or start a new one (history is not saved)."""
         data = self.store.load(session_id) if self.store else None
         if data is None:
             return self.new_state(session_id)
         session, extra = restore_session(session_id, data)
         return ChatState(risk=session, **extra)
 
+    def save_state(self, state: ChatState) -> None:
+        if self.store is not None:
+            self.store.save(state.risk.session_id, dump_state(state))
+
     # ----- public entry points ------------------------------------------
 
+    def opening(self, state: ChatState) -> Reply:
+        """MindBridge starts the conversation."""
+        reply = self._from_turn(self.companion.opening(state), state.risk.state)
+        return self._finish(state, reply)
+
     def respond(self, state: ChatState, text: str) -> Reply:
+        state.turn += 1
         before = state.risk.state
-        decision = self.safety.assess(state.risk, text)
-        reply = self._route(state, text, decision)
+        everyday = _normalise(text) in self.everyday or is_short_reply(text)
+        decision = self.safety.assess(state.risk, text, use_classifier=not everyday,
+                                      check_in_model_only=True)
+        if decision.check_in and state.pending_check:
+            # Second model-only signal while the check-in is unanswered: treat as possible risk.
+            decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
+        reply = self._route(state, text, decision, before)
         if decision.session_state >= RiskState.RS_2 and decision.session_state > before:
             self._audit(
                 "risk_escalation", state, before,
                 matched_rule_ids=list(decision.matched_rule_ids),
                 classifier_failed=decision.classifier_failed,
             )
+        state.history = (state.history + [{"role": "user", "content": text},
+                                          {"role": "assistant", "content": reply.text}])[-HISTORY_LIMIT:]
         return self._finish(state, reply)
 
     def answer_safety_question(self, state: ChatState, answer: str) -> Reply:
-        """Apply the person's answer to the RS-2 safety question (PRD 6.4)."""
+        """Apply the person's answer to the safety question (PRD 6.4)."""
+        if answer not in SAFETY_ANSWER_OPTIONS:
+            raise ValueError(f"unknown safety answer: {answer!r}")
         before = state.risk.state
+        if state.pending_check and before < RiskState.RS_2:
+            state.pending_check = False
+            if answer in ("no", "prefer_not_to_say"):  # check-in answered: carry on normally
+                self._audit("check_in_answer", state, before, answer=answer)
+                return self._finish(state, Reply(self.content["check_in_no"], "listen", None, before))
         eff = self.safety.record_safety_answer(state.risk, answer)
         self._audit("safety_answer", state, before, answer=answer)
-        if eff >= RiskState.RS_3:
-            reply = self._reply(self.scripted["rs3_message"], "crisis_rs3", None, eff)
+        if eff >= RiskState.RS_3 and before < RiskState.RS_3:
+            reply = self._crisis(state, self.content["rs3_first"], "crisis_rs3", eff, "prominent")
         else:
-            reply = self._reply(self.scripted["rs2_message"], "crisis_rs2", None, eff)
+            reply = Reply(self.content["rs2_after_answer"], "support", None, eff)
         return self._finish(state, reply)
+
+    def record_mood(self, state: ChatState, rating: int, context: str,
+                    exercise_id: str | None = None, at: str | None = None) -> list[dict]:
+        """Save a mood rating; after an exercise, it teaches the bandit whether it helped."""
+        state.moods.append({"at": at, "rating": rating, "context": context, "exercise_id": exercise_id})
+        if context == "after_exercise" and exercise_id:
+            before = next((m["rating"] for m in reversed(state.moods[:-1])
+                           if m["context"] == "before_exercise" and m["exercise_id"] == exercise_id), None)
+            if before is not None:
+                emotion = state.offer_emotion or state.last_emotion or "neutral"
+                self.bandit.record(emotion, exercise_id, helped=rating - before >= 1)
+        self.save_state(state)
+        return state.moods
 
     # ----- routing -------------------------------------------------------
 
-    def _route(self, state: ChatState, text: str, decision) -> Reply:
+    def _route(self, state: ChatState, text: str, decision, before: RiskState) -> Reply:
         eff = decision.session_state
+        if decision.check_in and state.turn - state.resources_turn >= CHECK_IN_GAP:
+            # Only the risk model (not the rules) saw risk: not a sure crisis.
+            # Check in gently instead of switching the whole chat to crisis mode.
+            state.pending_check = True
+            state.onboarding_step = None
+            return self._crisis(state, self.content["check_in"], "check_in", eff, "quiet",
+                                self.content["rs2_resource_line"], ask=True,
+                                links_for=RiskState.RS_2)
+        if eff >= RiskState.RS_2:
+            state.onboarding_step = None
+            escalated = eff > before
+            risky_now = decision.message_state >= RiskState.RS_2
+            if eff >= RiskState.RS_3:
+                if escalated:
+                    return self._crisis(state, self.content["rs3_first"], "crisis_rs3", eff, "prominent")
+                return self._crisis(state, self.companion.pick(state, "rs3_listen"), "support", eff,
+                                    "quiet", self.content["rs3_resource_line"])
+            unanswered = state.risk.safety_answer is None
+            if escalated:
+                state.last_emotion = "neutral"
+                state.topic_stage = 0
+                return self._crisis(state, self.content["rs2_first"], "crisis_rs2", eff,
+                                    "quiet", self.content["rs2_resource_line"], unanswered)
+            if risky_now:  # risk words again: reviewed RS-2 wording, never a generic reflection
+                text_out = self.companion.pick(state, "rs2_listen")
+                if state.turn - state.resources_turn >= RESHOW_AFTER:
+                    return self._crisis(state, text_out, "support", eff, "quiet",
+                                        self.content["rs2_resource_line"], unanswered)
+                return Reply(text_out, "support", None, eff)
+            # Keep listening and asking what happened; no exercises at RS-2.
+            return self._from_turn(self.companion.respond(state, text, allow_offer=False), eff)
 
-        if decision.crisis_screen:
-            if eff == RiskState.RS_3:
-                return self._reply(self.scripted["rs3_message"], "crisis_rs3", None, eff)
-            return self._reply(self.scripted["rs2_message"], "crisis_rs2", None, eff)
+        if not decision.model_reply_allowed:  # risk check failed: no exercises
+            return Reply(self.content["classifier_unavailable"], "scripted", None, eff)
 
-        if not decision.model_reply_allowed:
-            return self._reply(self.scripted["classifier_unavailable"], "scripted", None, eff)
-
-        if is_rejection(text) and state.last_exercise_id:
-            return self._handle_rejection(state, eff)
-
-        emotion = classify_emotion(text)
-        if emotion.confidence < self.emotion_threshold:
-            return self._reply(self.scripted["clarify"], "clarify", None, eff)
-
-        state.last_emotion = emotion.emotion
-        ex = select_exercise(emotion.emotion, self.exercises, state.rejected)
-
-        if self.gateway is None:
-            return self._fallback(state, eff, ex)
-
-        messages = state.history[-(HISTORY_TURNS * 2):] + [{"role": "user", "content": text}]
-        try:
-            reply_text = self.gateway.generate(self._system(emotion, ex), messages)
-        except LLMError:
-            return self._fallback(state, eff, ex)
-
-        violations = tuple(check_reply(reply_text))
-        if violations:
-            final = self.scripted["filtered_fallback"]
-            kind = "filtered"
-        else:
-            final = reply_text
-            kind = "model"
-
-        state.history.append({"role": "user", "content": text})
-        state.history.append({"role": "assistant", "content": final})
-        if ex is not None:
-            state.last_exercise_id = ex.id
-        return Reply(final, kind, ex.id if ex else None, eff, True, violations)
+        return self._from_turn(self.companion.respond(state, text), eff)
 
     # ----- helpers -------------------------------------------------------
 
+    def _crisis(self, state, text: str, kind: str, eff: RiskState, style: str,
+                note: str = "", ask: bool = False, links_for: RiskState | None = None) -> Reply:
+        links = crisis_links(self.resources, links_for or eff, self.region, self.resource_max_age_days)
+        state.resources_turn = state.turn
+        return Reply(text, kind, None, eff, resources=links, resources_style=style if links else "",
+                     resources_note=note if links else "", safety_question=ask,
+                     safety_options=SAFETY_ANSWER_OPTIONS if ask else ())
+
+    @staticmethod
+    def _from_turn(turn: Turn, eff: RiskState) -> Reply:
+        return Reply(turn.text, turn.kind, turn.exercise_id, eff, quick_replies=turn.quick_replies)
+
     def _finish(self, state: ChatState, reply: Reply) -> Reply:
-        eff = state.risk.state
-        asking = eff == RiskState.RS_2 and state.risk.safety_answer is None
-        reply = replace(
-            reply,
-            resources=crisis_links(
-                self.resources, eff, self.region, self.resource_max_age_days
-            ),
-            safety_question=asking,
-            safety_options=SAFETY_ANSWER_OPTIONS if asking else (),
-        )
         self.save_state(state)
         return reply
-
-    def save_state(self, state: ChatState) -> None:
-        if self.store is not None:
-            self.store.save(state.risk.session_id, dump_state(state))
 
     def _audit(self, event: str, state: ChatState, before: RiskState, **details) -> None:
         if self.audit is not None:
             self.audit.record(event, state.risk.session_id, before, state.risk.state, **details)
-
-    def _system(self, emotion, ex: Exercise | None) -> str:
-        context = (
-            f"Detected: emotion={emotion.emotion}, intensity={emotion.intensity}, "
-            f"stressor={emotion.stressor or 'unspecified'}."
-        )
-        if ex is not None:
-            context += (
-                f" Suggested exercise, offer briefly without listing steps: {ex.title}. "
-                f"Reason to share: {render_reason(ex, emotion.emotion)}"
-            )
-        return f"{SYSTEM_PROMPT}\n\n{context}"
-
-    def _handle_rejection(self, state: ChatState, eff: RiskState) -> Reply:
-        state.rejected.add(state.last_exercise_id)
-        ex = select_exercise(state.last_emotion, self.exercises, state.rejected)
-        if ex is None:
-            return self._reply(
-                self.scripted["no_more_exercises"], "exercise_exhausted", None, eff
-            )
-        state.last_exercise_id = ex.id
-        text = (
-            f"{self.scripted['rejection_ack']} Let's try {ex.title}. "
-            f"{render_reason(ex, state.last_emotion)}"
-        ).strip()
-        return self._reply(text, "exercise", ex.id, eff)
-
-    def _fallback(self, state: ChatState, eff: RiskState, ex: Exercise | None) -> Reply:
-        """Offline / scripted-only reply (PRD 9.6): still offers an exercise."""
-        text = self.scripted["model_unavailable"]
-        if ex is not None:
-            state.last_exercise_id = ex.id
-            text = (
-                f"{text} {self.scripted['offline_exercise_offer']} {ex.title}. "
-                f"{render_reason(ex, state.last_emotion)}"
-            ).strip()
-        return self._reply(text, "fallback", ex.id if ex else None, eff)
-
-    @staticmethod
-    def _reply(text: str, kind: str, exercise_id: str | None, eff: RiskState) -> Reply:
-        return Reply(text, kind, exercise_id, eff, False)

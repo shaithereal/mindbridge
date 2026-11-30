@@ -128,6 +128,9 @@ def reply_json(r: Reply, question_text: str = "") -> dict:
         "exercise_id": r.exercise_id,
         "risk_state": f"RS-{int(r.session_state)}",
         "resources": [asdict(link) for link in r.resources],
+        "resources_style": r.resources_style,
+        "resources_note": r.resources_note,
+        "quick_replies": list(r.quick_replies),
         "safety_question": r.safety_question,
         "safety_question_text": question_text if r.safety_question else "",
         "safety_options": list(r.safety_options),
@@ -172,7 +175,7 @@ def create_app(
     session_limit = RateLimiter(session_limit_per_min)
     feedback_path = Path(feedback_path)
     feedback_path.parent.mkdir(parents=True, exist_ok=True)
-    question = engine.scripted.get("safety_question", "")
+    question = engine.content.get("safety_question", "")
     exercises = {e.id: e for e in engine.exercises}
 
     @app.middleware("http")
@@ -199,7 +202,7 @@ def create_app(
     def limit(limiter: RateLimiter, request: Request) -> None:
         if not limiter.allow(client_key(request)):
             raise HTTPException(
-                429, "Too many requests. Crisis numbers stay available at GET /resources."
+                429, "Too many requests. The Get support numbers stay available at GET /resources."
             )
 
     def consented_state(session_id: str) -> ChatState:
@@ -221,10 +224,11 @@ def create_app(
             raise HTTPException(403, "MindBridge is for adults only.")
         state = engine.new_state(uuid.uuid4().hex)
         state.consent = {"version": body.consent_version, "at": _now()}
-        engine.save_state(state)
         with cache_lock:
             chats[state.risk.session_id] = state
-        return {"session_id": state.risk.session_id, "current_consent_version": CONSENT_VERSION}
+        opening = engine.opening(state)  # MindBridge starts the conversation (also saves)
+        return {"session_id": state.risk.session_id, "current_consent_version": CONSENT_VERSION,
+                "opening": reply_json(opening, question)}
 
     @app.post("/chat")
     def chat(body: ChatIn, request: Request):
@@ -238,7 +242,7 @@ def create_app(
         limit(chat_limit, request)
         state = consented_state(body.session_id)
         with session_locks[body.session_id]:
-            if state.risk.state < RiskState.RS_2:
+            if state.risk.state < RiskState.RS_2 and not state.pending_check:
                 raise HTTPException(409, "No safety question is open for this session.")
             return reply_json(engine.answer_safety_question(state, body.answer), question)
 
@@ -265,10 +269,8 @@ def create_app(
     def mood(body: MoodIn):
         state = consented_state(body.session_id)
         with session_locks[body.session_id]:
-            state.moods.append({"at": _now(), "rating": body.rating, "context": body.context,
-                                "exercise_id": body.exercise_id})
-            engine.save_state(state)
-            return {"moods": state.moods}
+            moods = engine.record_mood(state, body.rating, body.context, body.exercise_id, at=_now())
+            return {"moods": moods}
 
     @app.get("/sessions/{session_id}/moods")
     def moods(session_id: str = PathParam(pattern=SESSION_ID)):

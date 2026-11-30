@@ -146,9 +146,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .primary.wide { min-width: 10rem; }
 .ghost { background: transparent; color: var(--heading); border-color: var(--border-strong); }
 .ghost:hover:not(:disabled) { background: var(--primary-soft); border-color: var(--primary); }
-.help, .danger, .stop { background: var(--help); color: #fff; }
-.help:hover, .danger:hover:not(:disabled), .stop:hover { background: var(--help-hover); }
-.help { box-shadow: 0 2px 8px rgb(180 35 24 / .25); }
+.danger, .stop { background: var(--help); color: #fff; }
+.danger:hover:not(:disabled), .stop:hover { background: var(--help-hover); }
+/* Always there, but calm: it only shows numbers when tapped. */
+.support { background: var(--help-soft); color: var(--help-text); border-color: color-mix(in srgb, var(--help) 45%, transparent); }
+.support:hover { background: color-mix(in srgb, var(--help-soft) 70%, var(--help) 12%); }
+.row.tight { margin-top: 0; gap: .3rem; align-items: center; }
 .link {
   background: none; border: none; padding: .25rem .4rem; min-height: 32px; font-weight: 500;
   color: var(--muted); text-decoration: underline; text-underline-offset: 2px; font-size: .85rem; border-radius: 6px;
@@ -162,17 +165,10 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .chip[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); }
 
 /* ----- crisis + help numbers ----- */
-/* Stays on screen for the rest of the session once shown (PRD: resources stay visible). */
-.crisis {
-  position: sticky; top: var(--header-h, 3.6rem); z-index: 4;
-  background: var(--help-soft); border: 2px solid var(--help); border-radius: var(--radius);
-  padding: .7rem .9rem; margin-bottom: 1rem; box-shadow: var(--shadow);
-}
-.crisis h2 { color: var(--help-text); font-size: 1.05rem; margin-bottom: .35rem; }
-.crisis h2:focus { outline: none; }
-.crisis .links { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin: .35rem 0; }
-.crisis .links a { padding: .45rem .8rem; }
-.crisis .small { margin: 0; }
+/* Numbers appear inside a reply, never as a banner. */
+.quiet-help { margin: .6rem 0 0; font-size: .85rem; color: var(--muted); white-space: normal; }
+.quiet-help a { color: var(--help-text); font-weight: 600; text-underline-offset: 2px; }
+.call-options { margin-top: .7rem; white-space: normal; }
 .links { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .5rem; }
 .links a {
   display: grid; grid-template-columns: auto 1fr; column-gap: .7rem; align-items: center;
@@ -196,7 +192,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   align-self: flex-start; background: var(--surface); border: 1px solid var(--border);
   border-bottom-left-radius: 6px; box-shadow: var(--shadow);
 }
-.msg.bot.crisis-msg { border: 2px solid var(--help); }
+.msg.bot.crisis-msg { border: 1.5px solid color-mix(in srgb, var(--help) 55%, var(--border)); }
 .who-label { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; margin-bottom: .25rem; opacity: .8; }
 .msg .tag { display: block; margin-top: .45rem; font-size: .8rem; color: var(--muted); }
 .extras { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; white-space: normal; }
@@ -351,14 +347,6 @@ code { font-size: .9em; background: var(--surface-2); padding: .05rem .35rem; bo
   .top-actions button { padding: .3rem .6rem; font-size: .8rem; min-height: 40px; white-space: nowrap; gap: .3rem; }
   .top-actions .ghost .icon { display: none; }
   main { padding: .8rem .6rem; }
-  .crisis { padding: .5rem .6rem; }
-  .crisis h2 { font-size: .95rem; }
-  .crisis .links { grid-template-columns: 1fr 1fr; gap: .4rem; }
-  .crisis .links a { padding: .35rem .5rem; grid-template-columns: 1fr; }
-  .crisis .links a .icon { display: none; }
-  .crisis .num { font-size: 1.1rem; }
-  .crisis .who { font-size: .72rem; line-height: 1.3; }
-  .crisis .small { font-size: .72rem; }
   .send span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 
