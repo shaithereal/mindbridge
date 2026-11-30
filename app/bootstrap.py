@@ -7,6 +7,7 @@ no external AI service is used.
 
 from __future__ import annotations
 
+import logging
 import random
 from pathlib import Path
 
@@ -35,10 +36,13 @@ from app.services.audit import AuditLog
 from app.services.conversation import ConversationEngine, load_content
 from app.services.crisis import crisis_links
 from app.services.learning import ExerciseBandit
+from app.services.local_classifier import EMBED_MODEL_PATH, EmbeddingRiskClassifier, LocalRiskClassifier
 from app.services.local_classifier import MODEL_PATH as LOCAL_MODEL_PATH
 from app.services.semantic import shared_matcher
-from app.services.local_classifier import LocalRiskClassifier
 from app.services.session_store import SessionStore
+
+
+log = logging.getLogger("mindbridge.bootstrap")
 
 
 class StartupError(RuntimeError):
@@ -59,7 +63,14 @@ def default_classifier(settings: Settings) -> Classifier:
     """Pick the second risk check from settings.risk_classifier ("local" or "none")."""
     if settings.risk_classifier not in ("local", "none"):
         raise StartupError(f"unknown risk classifier {settings.risk_classifier!r}")
-    if settings.risk_classifier == "local" and LOCAL_MODEL_PATH.exists():
+    if settings.risk_classifier != "local":
+        return PlaceholderClassifier()
+    if EMBED_MODEL_PATH.exists():
+        try:
+            return EmbeddingRiskClassifier.load(EMBED_MODEL_PATH)
+        except Exception as exc:  # fastembed or the embedding model missing
+            log.warning("embedding risk model unavailable (%s); using the word-count model", type(exc).__name__)
+    if LOCAL_MODEL_PATH.exists():
         return LocalRiskClassifier.load(LOCAL_MODEL_PATH)
     return PlaceholderClassifier()
 

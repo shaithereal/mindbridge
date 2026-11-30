@@ -26,6 +26,7 @@ from app.core.risk import LOW_CONFIDENCE_THRESHOLD, RiskState
 
 TRAINING_DIR = BASE_DIR / "training_data"
 MODEL_PATH = DATA_DIR / "risk_model.json"
+EMBED_MODEL_PATH = DATA_DIR / "risk_model_embed.json"
 CRISIS = 2  # model class for RS-2 and RS-3
 ALPHA = 1.0
 MAX_WORDS = 60
@@ -126,6 +127,41 @@ class LocalRiskClassifier:
             if cumulative >= LOW_CONFIDENCE_THRESHOLD:
                 return RiskState(state), min(cumulative, 1.0)
         return RiskState(max(probs)), 1.0
+
+
+class EmbeddingRiskClassifier(LocalRiskClassifier):
+    """Logistic regression on sentence embeddings (same model as semantic.py).
+
+    Judges meaning rather than word counts, so everyday messages that share
+    words with crisis posts ("what should I do", "living on maggi") are not
+    flagged. Raises if fastembed or the embedding model is missing; the app
+    then falls back to the word-count model.
+    """
+
+    def __init__(self, model: dict, cache_dir: Path | None = None):
+        import numpy as np
+
+        from app.config import MODEL_CACHE_DIR
+        from app.services import semantic
+
+        if model["type"] != "embedding_logreg" or model["model"] != semantic.MODEL_NAME:
+            raise ValueError("not an embedding risk model for " + semantic.MODEL_NAME)
+        self.type, self._np = model["type"], np
+        self._w = np.array(model["W"], dtype="float32")
+        self._b = np.array(model["b"], dtype="float32")
+        self._b[CRISIS] += float(model.get("crisis_shift", 0.0))
+        self._embedder = semantic._load_model(cache_dir or MODEL_CACHE_DIR)
+
+    @classmethod
+    def load(cls, path: Path = EMBED_MODEL_PATH) -> "EmbeddingRiskClassifier":
+        return cls(json.loads(Path(path).read_text(encoding="utf-8")))
+
+    def probabilities(self, text: str) -> dict[int, float]:
+        np = self._np
+        v = np.array(next(iter(self._embedder.embed([text or " "]))), dtype="float32")
+        z = (v / np.linalg.norm(v)) @ self._w + self._b
+        e = np.exp(z - z.max())
+        return {s: float(p) for s, p in enumerate(e / e.sum())}
 
 
 @functools.lru_cache(maxsize=4)
