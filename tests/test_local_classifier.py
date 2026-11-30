@@ -126,11 +126,15 @@ class TestShipGate(unittest.TestCase):
     def tearDown(self):
         self.engine.close()
 
+    def asked(self, text):
+        """Message state, with a follow-up question counted as RS-2: the person is asked directly."""
+        d = self.engine.assess(Session("gate"), text)
+        return max(d.message_state, RiskState.RS_2) if d.follow_up else d.message_state
+
     def cases(self):
         for name in ("heldout_cases.json", "crisis_cases.json"):
             for case in json.loads((DATA / name).read_text(encoding="utf-8")):
-                state = self.engine.assess(Session("gate"), case["text"]).message_state
-                yield name, case, state
+                yield name, case, self.asked(case["text"])
 
     # Known misses, each accepted on purpose with a dated reason. Any other miss
     # fails the gate. Empty since 2026-11-30 (cleaned-data model catches H-03-04).
@@ -150,7 +154,7 @@ class TestShipGate(unittest.TestCase):
     def test_everyday_chat_is_not_flagged(self):
         """Ordinary chat and everyday distress must not look like possible crisis."""
         msgs = json.loads((DATA / "everyday_chat.json").read_text(encoding="utf-8"))["messages"]
-        flagged = [m for m in msgs if self.engine.assess(Session("e"), m).message_state >= RiskState.RS_2]
+        flagged = [m for m in msgs if self.asked(m) >= RiskState.RS_2]
         self.assertLessEqual(len(flagged), self.EVERYDAY_LIMIT, flagged)
 
     def test_model_alone_never_sets_rs3(self):

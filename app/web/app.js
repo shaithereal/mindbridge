@@ -162,21 +162,23 @@ function safetyQuestion(reply) {
   const box = el("div", { class: "question" });
   const fieldset = el("fieldset", {}, el("legend", {}, reply.safety_question_text));
   const row = el("div", { class: "extras" });
+  const labels = reply.safety_labels || {};
   for (const answer of reply.safety_options) {
+    const label = labels[answer] || ANSWER_LABELS[answer] || answer;
     row.append(el("button", {
       type: "button", class: "chip",
-      onclick: () => answerSafety(answer, row),
-    }, ANSWER_LABELS[answer] || answer));
+      onclick: () => answerSafety(answer, row, label),
+    }, label));
   }
   fieldset.append(row);
   box.append(fieldset);
   return box;
 }
 
-async function answerSafety(answer, row) {
+async function answerSafety(answer, row, label) {
   const buttons = row.querySelectorAll("button");
   buttons.forEach((b) => { b.disabled = true; });
-  addUser(ANSWER_LABELS[answer]);
+  addUser(label || ANSWER_LABELS[answer]);
   setBusy(true, "MindBridge is replying…");
   const typing = showTyping();
   try {
