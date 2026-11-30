@@ -54,7 +54,7 @@ class TempEngineCase(unittest.TestCase):
         )
 
     def chat(self, session_id="a"):
-        return self.engine.new_state(session_id, onboarding=False)
+        return self.engine.new_state(session_id)
 
     def tearDown(self):
         self.engine.safety.close()
@@ -115,9 +115,9 @@ class TestCrisisNumbers(TempEngineCase):
         self.assertLess(r.session_state, RS.RS_2)
 
     def test_everyday_short_replies_never_raise_risk(self):
-        state = self.engine.new_state("a")  # with get-to-know-you questions
+        state = self.engine.new_state("a")
         self.engine.opening(state)
-        for text in ("Badly", "Studying", "Rarely", "Not really", "ok", "not now", "yes"):
+        for text in ("hi", "not great honestly", "meh", "Not really", "ok", "not now", "yes", "thanks", "bye"):
             r = self.engine.respond(state, text)
             self.assertLess(r.session_state, RS.RS_2, text)
 
@@ -228,8 +228,8 @@ class TestCheckIn(TempEngineCase):
         r = self.engine.answer_safety_question(state, "no")
         self.assertEqual((r.session_state, r.resources), (RS.RS_1, ()))
         self.engine.respond(state, "I feel really anxious about exams")
-        offer = self.engine.respond(state, "it is all the time")
-        self.assertEqual(offer.kind, "offer")
+        offer = self.engine.respond(state, "can you suggest something?")
+        self.assertEqual(offer.kind, "offer")  # not locked into crisis mode
 
     def test_yes_or_not_sure_is_a_sure_crisis(self):
         for answer in ("yes", "not_sure"):
@@ -269,15 +269,15 @@ class TestSessionPersistence(TempEngineCase):
         self.assertEqual(resumed.risk.state, RS.RS_3)
         self.assertEqual(self.engine.respond(resumed, EVERYDAY).kind, "support")
 
-    def test_profile_and_question_step_survive_restart(self):
+    def test_what_affects_them_survives_restart(self):
         state = self.engine.load_state("s1")
-        self.engine.opening(state)
-        self.engine.respond(state, "Badly")
+        self.engine.respond(state, "I sleep at 2am every night")
         self.engine.safety.close()
         self.engine = self.build()
         resumed = self.engine.load_state("s1")
+        self.assertEqual(resumed.factors, {"late_sleep": "2 a.m."})
         self.assertEqual(resumed.profile, {"sleep": "poor"})
-        self.assertEqual(resumed.onboarding_step, 1)
+        self.assertIn("ask:late_sleep:0", resumed.asked)
 
     def test_safety_answer_survives_restart(self):
         state = self.engine.load_state("s1")
@@ -289,21 +289,20 @@ class TestSessionPersistence(TempEngineCase):
 
     def test_saved_file_holds_no_message_text(self):
         state = self.engine.load_state("s1")
-        state.onboarding_step = None
         secret = "my sister Priya and the exam on Tuesday make me anxious"
         self.engine.respond(state, secret)
         saved = (self.tmp / "sessions" / "s1.json").read_text(encoding="utf-8")
         for word in ("Priya", "Tuesday", "exam"):
             self.assertNotIn(word, saved)
 
-    def test_unknown_session_starts_at_rs0_with_questions(self):
+    def test_unknown_session_starts_fresh(self):
         state = self.engine.load_state("new")
-        self.assertEqual((state.risk.state, state.onboarding_step), (RS.RS_0, 0))
+        self.assertEqual((state.risk.state, state.factors), (RS.RS_0, {}))
 
     def test_unsafe_session_id_is_refused(self):
         for bad in ("../escape", "a/b", "", "x" * 65):
             with self.assertRaises(ValueError):
-                self.engine.respond(self.engine.new_state(bad, onboarding=False), EVERYDAY)
+                self.engine.respond(self.engine.new_state(bad), EVERYDAY)
 
 
 # --------------------------------------------------------------------------
@@ -359,13 +358,11 @@ class TestWorksWithoutNetwork(TempEngineCase):
     @mock.patch.object(socket.socket, "connect", _no_network)
     def test_full_journey_with_network_off(self):
         state = self.engine.load_state("off")
-        self.assertEqual(self.engine.opening(state).kind, "onboarding")
-        for answer in ("Not great", "Working", "Sometimes", "Yes"):
-            self.engine.respond(state, answer)
-        self.assertEqual(state.profile, {"sleep": "poor", "day": "work", "activity": "some", "support": "yes"})
-        self.engine.respond(state, "I had a terrible day")
-        self.engine.respond(state, "My exam went really badly and I feel so anxious")
-        offer = self.engine.respond(state, "It keeps going round in my head")
+        self.assertEqual(self.engine.opening(state).kind, "small_talk")
+        for text in ("hi", "not great honestly", "I sleep at 2am every night",
+                     "because of my studies, exams are next month", "I barely eat, maybe just maggi at night"):
+            self.engine.respond(state, text)
+        offer = self.engine.respond(state, "yes")
         self.assertEqual(offer.kind, "offer")
         self.assertIsNotNone(offer.exercise_id)
         crisis = self.engine.respond(state, case_text(3))

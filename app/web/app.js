@@ -122,7 +122,7 @@ function addBot(reply) {
     li.append(el("div", { class: "extras quick" },
       ...reply.quick_replies.map((text) => el("button", { type: "button", class: "chip", onclick: () => send(text) }, text))));
   }
-  if (reply.kind !== "greeting" && reply.kind !== "onboarding") li.append(feedbackRow(reply, crisis));
+  if (reply.kind !== "greeting" && reply.kind !== "small_talk") li.append(feedbackRow(reply, crisis));
   $("#log").append(li);
   li.scrollIntoView({ block: "nearest" });
 }

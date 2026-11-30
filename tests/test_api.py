@@ -68,9 +68,6 @@ class ApiCase(unittest.TestCase):
     def chat(self, sid, message):
         return self.client.post("/chat", json={"session_id": sid, "message": message})
 
-    def skip_questions(self, sid):
-        for _ in range(4):
-            self.chat(sid, "Skip")
 
 
 class TestConsentGate(ApiCase):
@@ -97,13 +94,12 @@ class TestChat(ApiCase):
     def test_mindbridge_opens_the_conversation(self):
         r = self.client.post("/sessions", json=CONSENT)
         opening = r.json()["opening"]
-        self.assertEqual(opening["kind"], "onboarding")
+        self.assertEqual(opening["kind"], "small_talk")
         self.assertTrue(opening["text"].endswith("?"))
-        self.assertIn("Skip", opening["quick_replies"])
+        self.assertEqual(opening["quick_replies"], [])
 
     def test_everyday_message_gets_a_listening_reply_without_numbers(self):
         sid = self.new_session()
-        self.skip_questions(sid)
         r = self.chat(sid, EVERYDAY)
         self.assertEqual(r.status_code, 200)
         body = r.json()
@@ -413,8 +409,6 @@ class TestClinicalReview(ApiCase):
                     yield from strings(v)
         listed = " | ".join(i["text"] for i in self.sections()["wording"]["items"])
         for key, value in self.engine.content.items():
-            if key == "onboarding":
-                continue  # chips are joined into one line per question
             for text in strings(value):
                 self.assertIn(text, listed, key)
 
