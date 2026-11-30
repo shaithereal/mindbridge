@@ -26,6 +26,10 @@ RESOURCES_PATH = DATA_DIR / "resources.json"
 EXERCISES_PATH = DATA_DIR / "exercises.json"
 RISK_RULES_PATH = DATA_DIR / "risk_rules.json"
 COMPANION_CONTENT_PATH = DATA_DIR / "companion_content.json"
+SEMANTIC_EXAMPLES_PATH = DATA_DIR / "semantic_examples.json"
+# Sentence-embedding model files (downloaded once; git-ignored). Fixed path so
+# every run and test reuses the same download.
+MODEL_CACHE_DIR = Path(os.environ.get("MINDBRIDGE_MODEL_DIR", BASE_DIR / "var" / "models"))
 
 # Phase 4 runtime data (git-ignored). Holds no message text.
 VAR_DIR = Path(os.environ.get("MINDBRIDGE_VAR_DIR", BASE_DIR / "var"))

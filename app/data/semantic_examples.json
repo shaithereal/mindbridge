@@ -1,0 +1,211 @@
+{
+  "review_status": "pending_review",
+  "_note": "Example sentences for meaning-based matching (sentence embeddings, on device). A message part that means roughly the same as an example gets that label. Conversation only: never used for risk detection. \"none\" holds ordinary sentences: a label must beat these to count. Validation sentences live separately in tests/data/semantic_validation.json.",
+  "factors": {
+    "late_sleep": [
+      "I sleep very late every night",
+      "I go to bed after midnight most days",
+      "I stay up till really late",
+      "I've been pulling all-nighters",
+      "my sleep schedule is completely messed up",
+      "I only get a few hours of sleep",
+      "I lie awake for hours at night",
+      "I can't fall asleep at night"
+    ],
+    "studies": [
+      "I have so much to study",
+      "my exams are coming up",
+      "I'm stressed about my college assignments",
+      "I've been cramming for my tests",
+      "my grades are falling",
+      "the syllabus is too much to finish",
+      "I'm preparing for entrance exams",
+      "my teachers keep giving us homework"
+    ],
+    "work": [
+      "my job is really stressful",
+      "my boss keeps giving me more tasks",
+      "I'm working overtime every day",
+      "the office is so hectic these days",
+      "I have too many deadlines at work",
+      "my manager is always on my back",
+      "I can't switch off after work",
+      "my shifts are really long"
+    ],
+    "food": [
+      "I haven't eaten properly today",
+      "I keep skipping meals",
+      "I just ate instant noodles",
+      "I don't feel like eating",
+      "I've been eating a lot of junk food",
+      "I forgot to have lunch",
+      "I barely have time to eat",
+      "my appetite is gone"
+    ],
+    "no_me_time": [
+      "I never get time for myself",
+      "I'm busy from morning to night",
+      "I don't have a moment to relax",
+      "my whole day goes in work and chores",
+      "I can't remember the last time I did something I enjoy",
+      "there's no time left for my hobbies",
+      "everyone needs something from me all the time",
+      "I just want some time alone to breathe"
+    ],
+    "low_mood": [
+      "I feel really low",
+      "I've been feeling depressed",
+      "nothing makes me happy anymore",
+      "I feel empty inside",
+      "I've lost interest in everything",
+      "I feel sad most of the time",
+      "I just feel down these days",
+      "everything feels grey and dull"
+    ],
+    "tired": [
+      "I'm exhausted all the time",
+      "I have no energy",
+      "I feel drained",
+      "my head keeps hurting",
+      "I'm so worn out",
+      "I feel sleepy the whole day",
+      "I'm burnt out",
+      "my body feels heavy and tired"
+    ],
+    "lonely": [
+      "I feel so lonely",
+      "I don't have anyone to talk to",
+      "my friends don't really care about me",
+      "I feel left out",
+      "I eat lunch by myself every day",
+      "nobody understands me",
+      "I moved to a new city and I don't know anyone",
+      "I feel disconnected from everyone"
+    ],
+    "family": [
+      "my parents keep pressuring me",
+      "there's a lot of fighting at home",
+      "my family doesn't understand me",
+      "my dad always compares me to my cousins",
+      "things at home are really tense",
+      "my mom keeps scolding me",
+      "my in-laws make things difficult",
+      "my parents want me to choose a career I don't like"
+    ],
+    "money": [
+      "I'm worried about money",
+      "I can't pay my rent",
+      "my college fees are too high",
+      "I have a loan to repay",
+      "my salary isn't enough",
+      "we're struggling financially",
+      "I'm in debt",
+      "I can't afford the things I need"
+    ],
+    "screen": [
+      "I keep scrolling on my phone at night",
+      "I spend hours on Instagram",
+      "I can't stop watching reels",
+      "I game until late",
+      "I'm on my phone all the time",
+      "I binge watch shows every night",
+      "social media makes me feel worse",
+      "I check my phone first thing in the morning"
+    ]
+  },
+  "intents": {
+    "greeting": [
+      "hi there",
+      "hello",
+      "hey, how's it going",
+      "good morning",
+      "hiii",
+      "namaste"
+    ],
+    "how_are_you": [
+      "how are you",
+      "how are you doing today",
+      "what's up with you",
+      "how have you been"
+    ],
+    "doing_well": [
+      "I'm doing good",
+      "I'm fine thanks",
+      "all good here",
+      "pretty good actually",
+      "doing great"
+    ],
+    "not_great": [
+      "not so good today",
+      "could be better",
+      "it's been a rough day",
+      "meh, not great",
+      "not my best day"
+    ],
+    "thanks": [
+      "thank you",
+      "thanks a lot",
+      "that's helpful, thanks",
+      "I appreciate it"
+    ],
+    "bye": [
+      "bye",
+      "see you later",
+      "good night",
+      "I have to go now",
+      "talk to you later"
+    ],
+    "who_are_you": [
+      "who are you",
+      "are you a real person",
+      "are you a bot",
+      "what is this app"
+    ],
+    "what_can_you_do": [
+      "what can you do",
+      "how can you help me",
+      "what is this for",
+      "how does this work"
+    ],
+    "help_request": [
+      "what should I do",
+      "can you give me some tips",
+      "how do I deal with this",
+      "any advice for me",
+      "please suggest something",
+      "how can I fix this"
+    ],
+    "bad_event": [
+      "something bad happened today",
+      "I had a fight with my friend",
+      "I failed my exam",
+      "my boss shouted at me",
+      "I got rejected",
+      "I had an argument with my parents",
+      "someone insulted me",
+      "I lost something important"
+    ]
+  },
+  "none": [
+    "I watched a movie last night",
+    "I went to the market",
+    "it's raining outside",
+    "I had chai with my friends",
+    "my brother got a new bike",
+    "I'm learning to play guitar",
+    "we went to the temple",
+    "I cleaned my room",
+    "I'm reading a good book",
+    "the match was exciting",
+    "I tried a new recipe",
+    "I went for a drive",
+    "my phone battery is low",
+    "we're going on holiday next week",
+    "I visited my grandparents",
+    "I like listening to music",
+    "my birthday is coming up",
+    "I'm painting my room",
+    "I got a haircut",
+    "we ordered pizza"
+  ]
+}

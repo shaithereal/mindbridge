@@ -114,6 +114,17 @@ DECISIONS = [
                 "permission before sharing ideas, unless the person asks for tips.",
     },
     {
+        "id": "decision:semantic-matching",
+        "title": "Meaning-based understanding of everyday messages",
+        "where": "Conversation only",
+        "text": "A small sentence-embedding model (BAAI/bge-small-en-v1.5) runs on the server, with no "
+                "external service, and compares what the person writes with example sentences "
+                "(semantic_examples.json) to spot topics, small talk, requests for help and something bad "
+                "happening, even when the keywords differ. On 46 validation sentences: topics 72% precision, "
+                "82% recall. It is never used for risk detection, and if the model is missing MindBridge "
+                "falls back to keywords.",
+    },
+    {
         "id": "decision:learning",
         "title": "Exercise choice learns from anonymous ratings",
         "where": "Exercise suggestions",

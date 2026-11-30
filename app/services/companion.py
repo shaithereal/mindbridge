@@ -139,8 +139,9 @@ def small_talk_kind(text: str) -> str | None:
 
 class Companion:
     def __init__(self, content: dict, exercises: list[Exercise], bandit: ExerciseBandit,
-                 rng: random.Random | None = None):
+                 rng: random.Random | None = None, semantic=None):
         self.content = content
+        self.semantic = semantic if semantic is not None and semantic.available else None
         self.exercises = {e.id: e for e in exercises}
         self.bandit = bandit
         self.rng = rng or random.Random()
@@ -176,7 +177,10 @@ class Companion:
             cause = next((c for c in CAUSES if c in now), None)
             if cause:
                 return f["because"].replace("{time}", time).replace("{cause}", self._factor(cause)["label"])
-        return self._choose(state, f"factors.{main}.empathy", f["empathy"]).replace("{time}", time)
+        options = f["empathy"]
+        if time == "that late":  # no time given: skip lines that need one
+            options = [o for o in options if "{time}" not in o] or options
+        return self._choose(state, f"factors.{main}.empathy", options).replace("{time}", time)
 
     def _question(self, state, main: str, now: dict[str, str]) -> str:
         """A question about this factor, or about one that often goes with it."""
@@ -243,21 +247,26 @@ class Companion:
             return self._rejection(state)
 
         now = find_factors(text)
+        meaning = self.semantic.match(text) if self.semantic else {"factors": set(), "intents": set()}
+        for name in PRIORITY:  # meaning-based matches add to the keyword ones
+            if name in meaning["factors"]:
+                now.setdefault(name, "")
         self._note_factors(state, now)
         emotion = classify_emotion(text)
         if emotion.emotion not in ("neutral", "uncertain"):
             state.last_emotion = emotion.emotion
-        event = NEGATIVE_EVENT.search(text) is not None
+        event = NEGATIVE_EVENT.search(text) is not None or "bad_event" in meaning["intents"]
         distressed = bool(now) or event or emotion.emotion not in ("neutral", "uncertain") \
             or STRUGGLE.search(text) is not None
 
-        if HELP_REQUEST.search(text):
+        if HELP_REQUEST.search(text) or "help_request" in meaning["intents"]:
             if allow_offer and (state.factors or distressed):
                 return self._suggest(state)
             if not distressed:
                 return Turn(self.content["help_without_context"], "listen")
 
-        chat = small_talk_kind(text)
+        chat = small_talk_kind(text) or next(
+            (i for i in meaning["intents"] if i in self.content["small_talk"]), None)
         if chat and not distressed:
             return Turn(self._choose(state, f"small_talk.{chat}", self.content["small_talk"][chat]), "small_talk")
 

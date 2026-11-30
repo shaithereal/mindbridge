@@ -2,6 +2,7 @@
 fastapi>=0.110
 uvicorn>=0.29
 python-dotenv>=1.0
+fastembed>=0.9  # on-device sentence embeddings for the conversation
 
 # Development / testing
 pytest>=8.0
