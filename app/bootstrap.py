@@ -15,8 +15,10 @@ from app.config import (
     COMPANION_CONTENT_PATH,
     EXERCISES_PATH,
     LEARNING_PATH,
+    MODEL_CACHE_DIR,
     RESOURCES_PATH,
     RISK_RULES_PATH,
+    SEMANTIC_EXAMPLES_PATH,
     SESSIONS_DIR,
     Settings,
 )
@@ -34,6 +36,7 @@ from app.services.conversation import ConversationEngine, load_content
 from app.services.crisis import crisis_links
 from app.services.learning import ExerciseBandit
 from app.services.local_classifier import MODEL_PATH as LOCAL_MODEL_PATH
+from app.services.semantic import shared_matcher
 from app.services.local_classifier import LocalRiskClassifier
 from app.services.session_store import SessionStore
 
@@ -69,6 +72,7 @@ def build_engine(
     audit_path: Path = AUDIT_LOG_PATH,
     learning_path: Path | None = LEARNING_PATH,
     rng: random.Random | None = None,
+    semantic: bool = True,
 ) -> ConversationEngine:
     if settings.default_language not in settings.supported_languages:
         raise StartupError(f"language {settings.default_language!r} is not supported")
@@ -103,4 +107,5 @@ def build_engine(
         store=SessionStore(sessions_dir),
         audit=AuditLog(audit_path),
         rng=rng,
+        semantic=shared_matcher(SEMANTIC_EXAMPLES_PATH, MODEL_CACHE_DIR) if semantic else None,
     )

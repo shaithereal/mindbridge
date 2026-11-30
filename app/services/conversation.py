@@ -113,12 +113,13 @@ class ConversationEngine:
         store: SessionStore | None = None,
         audit: AuditLog | None = None,
         rng: random.Random | None = None,
+        semantic=None,
     ):
         self.safety = safety
         self.exercises = exercises
         self.content = content
         self.bandit = bandit or ExerciseBandit(exercises)
-        self.companion = Companion(content, exercises, self.bandit, rng)
+        self.companion = Companion(content, exercises, self.bandit, rng, semantic)
         self.resources = list(resources or [])
         self.region = region
         self.resource_max_age_days = resource_max_age_days
