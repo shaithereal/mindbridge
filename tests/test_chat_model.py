@@ -63,6 +63,18 @@ class TestChatModelInEngine(ChatCase):
         self.assertGreaterEqual(r.session_state, RiskState.RS_2)
         self.assertEqual(chat.calls, [])
 
+    def test_flow_turns_are_never_reworded(self):
+        """Tips, permission questions and exercise steps keep their scripted wording."""
+        from app.services.companion import Turn
+
+        chat = self.use("Some model text?")
+        state = self.engine.new_state("a")
+        for turn in (Turn("Would you like a couple of ideas?", "listen"),  # permission question
+                     Turn("Here are a couple of small things", "listen"),  # tips
+                     Turn("Let's try it", "offer", "box_breathing")):
+            self.assertIs(self.engine._model_words(state, "hi", turn), turn)
+        self.assertEqual(chat.calls, [])
+
     def test_model_failure_keeps_the_scripted_reply(self):
         chat = self.use("")
         chat.reply = lambda history: (_ for _ in ()).throw(RuntimeError("out of memory"))

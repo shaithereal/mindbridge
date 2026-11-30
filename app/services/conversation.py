@@ -264,11 +264,9 @@ class ConversationEngine:
 
         return self._from_turn(self._model_words(state, text, self.companion.respond(state, text)), eff)
 
-    MODEL_KINDS = ("listen", "small_talk", "clarify")
-
     def _model_words(self, state: ChatState, text: str, turn: Turn) -> Turn:
         """Let the local chat model word a plain listening reply; keep the scripted one if it fails a check."""
-        if self.chat is None or turn.kind not in self.MODEL_KINDS or turn.exercise_id or turn.quick_replies:
+        if self.chat is None or not turn.free or turn.exercise_id or turn.quick_replies:
             return turn
         try:
             out = self.chat.reply(state.history + [{"role": "user", "content": text}])

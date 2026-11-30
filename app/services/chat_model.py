@@ -18,13 +18,13 @@ import re
 import threading
 from pathlib import Path
 
-from app.config import VAR_DIR
+from app.config import CHAT_ADAPTER_DIR
 from app.services.output_filter import check_reply
 
 log = logging.getLogger("mindbridge.chat_model")
 
 BASE_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
-ADAPTER_DIR = VAR_DIR / "chat_model" / "adapter"
+ADAPTER_DIR = CHAT_ADAPTER_DIR
 HISTORY_TURNS = 8
 MAX_NEW_TOKENS = 120
 MAX_REPLY_WORDS = 90

@@ -113,6 +113,9 @@ class Turn:
     kind: str  # listen | small_talk | clarify | offer | exercise_exhausted
     exercise_id: str | None = None
     quick_replies: tuple[str, ...] = ()
+    # The local chat model may reword this turn: plain conversation only, never
+    # tips, permission questions or exercise steps the flow depends on.
+    free: bool = False
 
 
 def is_short_reply(text: str) -> bool:
@@ -268,7 +271,7 @@ class Companion:
         chat = small_talk_kind(text) or next(
             (i for i in meaning["intents"] if i in self.content["small_talk"]), None)
         if chat and not distressed:
-            return Turn(self._choose(state, f"small_talk.{chat}", self.content["small_talk"][chat]), "small_talk")
+            return Turn(self._choose(state, f"small_talk.{chat}", self.content["small_talk"][chat]), "small_talk", free=True)
 
         if not distressed:
             if state.topic_stage == 1:  # the answer to "what happened?"
@@ -276,12 +279,12 @@ class Companion:
             if state.topic_stage:  # answering one of our questions: keep the thread going
                 return self._next_on_topic(state, "", self.pick(state, "follow_ups"), allow_offer)
             if emotion.confidence < EMOTION_CONFIDENCE_THRESHOLD:
-                return Turn(self.pick(state, "clarify"), "clarify")
-            return Turn(self.pick(state, "open_prompts"), "listen")
+                return Turn(self.pick(state, "clarify"), "clarify", free=True)
+            return Turn(self.pick(state, "open_prompts"), "listen", free=True)
 
         if event and not now and state.topic_stage == 0 and len(text.split()) < DETAILED_WORDS:
             state.topic_stage = 1
-            return Turn(self.pick(state, "ask_what_happened"), "listen")
+            return Turn(self.pick(state, "ask_what_happened"), "listen", free=True)
 
         if now:
             main = next(n for n in PRIORITY if n in now)
@@ -305,7 +308,7 @@ class Companion:
             state.awaiting_permission = True
             return Turn(f"{empathy} {self.pick(state, 'ask_permission')}".strip(), "listen")
         q = question() if callable(question) else question
-        return Turn(f"{empathy} {q}".strip(), "listen")
+        return Turn(f"{empathy} {q}".strip(), "listen", free=True)
 
     def _rejection(self, state) -> Turn:
         emotion = state.offer_emotion or state.last_emotion or "neutral"
