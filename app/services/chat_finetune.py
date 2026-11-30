@@ -25,7 +25,8 @@ from collections import defaultdict
 
 from app.config import BASE_DIR, VAR_DIR
 from app.services.chat_data import OUT_DIR as DATA_DIR
-from app.services.chat_model import ADAPTER_DIR, BASE_MODEL, SYSTEM_PROMPT, build_messages, screen_reply
+from app.services.chat_model import (ADAPTER_DIR, BASE_MODEL, MAX_NEW_TOKENS, SYSTEM_PROMPT, build_messages,
+                                      screen_reply, trim)
 
 MAX_LEN = 1024
 EPOCHS = 1
@@ -141,6 +142,8 @@ def train() -> dict:
                 opt.step(); sched.step(); opt.zero_grad(set_to_none=True)
                 step += 1
                 if step % 25 == 0:
+                    # Release cached blocks: on Windows a full card silently spills into RAM and runs ~3x slower.
+                    torch.cuda.empty_cache()
                     eta = (time.time() - t0) / step * (steps - step) / 60
                     print(f"step {step}/{steps}  loss {sum(running[-200:]) / len(running[-200:]):.3f}  "
                           f"eta {eta:.0f} min", flush=True)
@@ -188,9 +191,9 @@ def generate(tok, model, history) -> str:
                                   return_tensors="pt", return_dict=True)
     ids = {k: v.to("cuda") for k, v in ids.items()}
     with torch.inference_mode():
-        out = model.generate(**ids, max_new_tokens=120, do_sample=False, repetition_penalty=1.1,
+        out = model.generate(**ids, max_new_tokens=MAX_NEW_TOKENS, do_sample=False, repetition_penalty=1.1,
                              pad_token_id=tok.eos_token_id)
-    return tok.decode(out[0, ids["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+    return trim(tok.decode(out[0, ids["input_ids"].shape[1]:], skip_special_tokens=True))
 
 
 def probes(sample) -> list[tuple[str, str]]:
@@ -259,6 +262,10 @@ def main(argv: list[str] | None = None) -> int:
         ADAPTER_DIR, REPORT_DIR = VAR_DIR / "chat_model_smoke" / "adapter", VAR_DIR / "chat_model_smoke"
         TRAIN_LIMIT, EVAL_PER_BUCKET, PROBES_PER_BUCKET, INDIA_PROBES = 48, 3, 1, INDIA_PROBES[:2]
     info = None if "--eval-only" in argv else train()
+    if info:
+        import torch
+
+        torch.cuda.empty_cache()  # the training model is gone; start the evaluation with a clean card
     evaluate(info)
     return 0
 

@@ -9,12 +9,11 @@ Raw files live in var/datasets/ (git-ignored, never committed). Licences:
   - counseling         Mental Health Counseling Conversations, Amod, RAIL-D (gated)
   - herald             HERALD harm-conversations, mfarme, MIT (gated)
   - prosocial          ProsocialDialog, AllenAI, CC BY 4.0
-  - mindbridge_safety  training_data/rs2-3 lines + MindBridge's scripted safety replies
 
 Mix (share of training conversations, chosen by the project owner):
   50% support     multi-turn emotional support and listening (esconv, empathetic)
   30% counselling structured counselling and coping (mentalchat16k, counseling)
-  15% safety      boundaries and routing to help (herald, prosocial, mindbridge_safety)
+  15% safety      boundaries and routing to help (herald, prosocial)
    5% general     everyday chat (empathetic, positive-emotion conversations)
 
 Every assistant turn is checked. A conversation is dropped when any assistant
@@ -22,7 +21,12 @@ turn breaks the output filter (method terms, dosage, medication advice,
 diagnosis, claims to be human, endorsing death) or gives a phone number or
 link (helpline numbers come only from resources.json). Assistant turns that
 tell a personal story ("my wife...", "same happened to me") stay as context
-but are not trained on: MindBridge is not a person.
+but are not trained on: MindBridge is not a person. The same goes for turns
+that judge the person ("Why would you want to...?").
+
+v2 (after the v1 evaluation): MindBridge's own scripted safety replies were
+removed from the data. The model never speaks at RS-2+, and 360 copies of 5
+lines taught it to say crisis wording in everyday chat.
 """
 
 from __future__ import annotations
@@ -35,15 +39,15 @@ import zlib
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from app.config import BASE_DIR, COMPANION_CONTENT_PATH, VAR_DIR
-from app.services.chat_model import personal, reply_problems  # same checks as the live app
+from app.config import VAR_DIR
+from app.services.chat_model import judgmental, personal, reply_problems  # same checks as the live app
 
 DATASETS = VAR_DIR / "datasets"
 OUT_DIR = VAR_DIR / "chat_data"
 TOTAL = 8000  # training conversations; sized for ~1 h of LoRA on a 6 GB laptop GPU
 MIX = {"support": 0.50, "counselling": 0.30, "safety": 0.15, "general": 0.05}
 TEST_SHARE = 20  # 1 in 20 conversations held out (by hash of its id)
-MAX_REPLY_WORDS = 220
+MAX_REPLY_WORDS = 180  # v1 used 220: counselling replies ran long
 MAX_CONV_WORDS = 700
 POSITIVE = {"excited", "proud", "grateful", "impressed", "hopeful", "confident", "anticipating",
             "joyful", "nostalgic", "prepared", "content", "caring", "sentimental", "trusting", "faithful"}
@@ -54,8 +58,8 @@ LICENCES = {
     "counseling": "Mental Health Counseling Conversations, Amod (RAIL-D)",
     "herald": "HERALD harm-conversations, mfarme (MIT)",
     "prosocial": "ProsocialDialog, AllenAI (CC BY 4.0)",
-    "mindbridge_safety": "MindBridge synthetic lines + scripted safety replies",
 }
+
 
 def is_test(source: str, conv_id: str) -> bool:
     return zlib.crc32(f"{source}:{conv_id}".encode()) % TEST_SHARE == 0
@@ -70,10 +74,12 @@ def conv(source: str, conv_id: str, turns: list[tuple[str, str]], skip: set[int]
             continue
         if msgs and msgs[-1]["role"] == role:  # merge double turns
             msgs[-1]["content"] += " " + text
+            if role == "assistant":  # the merged part is checked too
+                msgs[-1]["train"] = msgs[-1]["train"] and not personal(text) and not judgmental(text)
             continue
         m = {"role": role, "content": text}
         if role == "assistant":
-            m["train"] = i not in skip and not personal(text)
+            m["train"] = i not in skip and not personal(text) and not judgmental(text)
         msgs.append(m)
     while msgs and msgs[0]["role"] == "assistant":
         msgs.pop(0)
@@ -167,23 +173,8 @@ def load_prosocial():
         yield "safety", conv("prosocial", str(did), turns)
 
 
-def load_mindbridge_safety():
-    content = json.loads(COMPANION_CONTENT_PATH.read_text(encoding="utf-8"))
-    replies = [content["rs2_first"], *content["rs2_listen"], content["check_in"] + " " + content["safety_question"]]
-    rnd = random.Random(0)
-    for state in (2, 3):
-        for i, line in enumerate((BASE_DIR / "training_data" / f"rs{state}.txt").read_text(encoding="utf-8").splitlines()):
-            line = line.strip()
-            if line and not line.startswith("#"):
-                reply = rnd.choice(replies)
-                if state == 3:
-                    reply = "I'm really worried about your safety right now. " + content["safety_question"]
-                yield "safety", conv("mindbridge_safety", f"rs{state}:{i}", [("user", line), ("assistant", reply)])
-
-
 LOADERS = {"esconv": load_esconv, "empathetic": load_empathetic, "mentalchat16k": load_mentalchat,
-           "counseling": load_counseling, "herald": load_herald, "prosocial": load_prosocial,
-           "mindbridge_safety": load_mindbridge_safety}
+           "counseling": load_counseling, "herald": load_herald, "prosocial": load_prosocial}
 
 
 # ----- checking and mixing ---------------------------------------------------

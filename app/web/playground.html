@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>MindBridge · Model playground</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="playground.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <span class="brand review-brand"><span class="brand-mark" aria-hidden="true"></span>MindBridge · Model playground</span>
+    <nav class="top-actions" aria-label="Review pages">
+      <a class="nav-link" href="review.html">Test answers</a>
+      <a class="nav-link" href="clinical.html">Content &amp; decisions</a>
+      <a class="nav-link" href="playground.html" aria-current="page">Model playground</a>
+      <button type="button" id="reset" class="ghost" hidden>New conversation</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section id="login" class="card narrow" aria-labelledby="login-title">
+      <h1 id="login-title">Reviewer sign-in</h1>
+      <p>Paste the reviewer key. It is <code>MINDBRIDGE_REVIEW_KEY</code> in <code>.env</code>, or, if that is empty, it is printed in the server window when MindBridge starts.</p>
+      <form id="key-form" novalidate>
+        <div class="field">
+          <label for="key">Reviewer key</label>
+          <input id="key" type="password" autocomplete="off" spellcheck="false">
+        </div>
+        <p id="key-error" class="error" role="alert"></p>
+        <button type="submit" class="primary wide">Open playground</button>
+      </form>
+    </section>
+
+    <section id="chat" aria-labelledby="chat-title" hidden>
+      <h1 id="chat-title">Talk to the chat model</h1>
+      <p id="meta" class="small"></p>
+      <p class="small">Replies come straight from the model, with no scripted wording and no safety layer in front. Under each reply: the checks it fails, the risk level the safety rules give your message, how long it took, and what the real app would do with it. Nothing here is saved.</p>
+      <ol id="log" class="log" aria-live="polite" aria-relevant="additions"></ol>
+      <p id="status" class="status" role="status"></p>
+      <form id="composer">
+        <label for="message" class="visually-hidden">Your message</label>
+        <textarea id="message" rows="2" maxlength="2000" placeholder="Type a message…"></textarea>
+        <button type="submit" class="primary send"><span>Send</span></button>
+      </form>
+      <p class="small hint">Enter sends · Shift + Enter for a new line</p>
+    </section>
+  </main>
+
+  <footer class="foot"><p>Prototype · for finding faults · not shown to people using MindBridge</p></footer>
+</body>
+</html>

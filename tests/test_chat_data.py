@@ -41,12 +41,12 @@ class TestMix(unittest.TestCase):
             return [{"source": source, "id": str(i), "messages": []} for i in range(n)]
 
         pools = {"support": pool("esconv", 100) + pool("empathetic", 5000), "counselling": pool("mentalchat16k", 5000),
-                 "safety": pool("prosocial", 5000) + pool("mindbridge_safety", 50), "general": pool("empathetic", 5000)}
+                 "safety": pool("prosocial", 5000) + pool("herald", 50), "general": pool("empathetic", 5000)}
         out = mix(pools, 1000, random.Random(0))
         shares = {b: sum(c["bucket"] == b for c in out) / len(out) for b in MIX}
         self.assertEqual(shares, MIX)
         self.assertEqual(sum(c["source"] == "esconv" for c in out), 100)  # the small source is used up first
-        self.assertEqual(sum(c["source"] == "mindbridge_safety" for c in out), 50)
+        self.assertEqual(sum(c["source"] == "herald" for c in out), 50)
 
 
 class TestPrompt(unittest.TestCase):

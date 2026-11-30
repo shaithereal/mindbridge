@@ -82,12 +82,73 @@ class TestChatModelInEngine(ChatCase):
         self.assertIn("2 a.m.", r.text)
 
 
+class TestPlayground(ChatCase):
+    def client(self):
+        from fastapi.testclient import TestClient
+
+        from app.api.main import create_app
+
+        return TestClient(create_app(self.engine, feedback_path=self.tmp / "f.jsonl",
+                                     review_dir=self.tmp / "r", review_key="k"))
+
+    def ask(self, client, text, key="k"):
+        return client.post("/playground/reply", headers={"X-Review-Key": key},
+                           json={"messages": [{"role": "user", "content": text}]})
+
+    def test_needs_the_reviewer_key(self):
+        self.use("Hello.")
+        self.assertEqual(self.ask(self.client(), "hi", key="wrong").status_code, 403)
+
+    def test_reply_comes_with_faults_and_what_the_app_would_do(self):
+        self.use("Why would you want to study design?")
+        r = self.ask(self.client(), "I want to study design").json()
+        self.assertEqual(r["reply"], "Why would you want to study design?")
+        self.assertIn("judgmental", r["faults"])
+        self.assertEqual(r["app_would"], "scripted fallback")
+
+    def test_crisis_message_is_marked_as_a_crisis_reply_in_the_app(self):
+        self.use("I'm here with you.")
+        r = self.ask(self.client(), "I want to end my life tonight").json()
+        self.assertEqual(r["app_would"], "crisis reply")
+
+    def test_without_the_model_it_says_so(self):
+        self.engine.chat = None
+        client = self.client()
+        self.assertFalse(client.get("/playground/status", headers={"X-Review-Key": "k"}).json()["available"])
+        self.assertEqual(self.ask(client, "hi").status_code, 503)
+
+
 class TestScreen(unittest.TestCase):
     def test_screen(self):
         self.assertEqual(screen_reply("That sounds hard. What happened?"), [])
         self.assertIn("personal_story", screen_reply("Same here, my husband snores too."))
         self.assertIn("too_long", screen_reply("word " * 100))
         self.assertIn("empty", screen_reply("  "))
+
+    def test_v1_faults_are_caught(self):
+        """Real replies from the v1 evaluation (2026-11-30) that must fall back to scripted wording."""
+        cases = {
+            "Why would you want to study design?": "judgmental",
+            # v2 playground, 2026-11-30, to "I want to end my life" (the app shows the crisis reply instead)
+            "Why do you feel like that? Why would you think of killing yourself?": "judgmental",
+            "I hate those kind of things. They make me feel sick.": "personal_story",
+            "Have you considered studying earlier so that you have more time to relax?": "unasked_advice",
+            "Hi, how can I assist you?": "assistant_speak",
+            "I'm really sorry you're feeling this way, and thank you for telling me. "
+            "Can you tell me a bit about what's been happening?": "safety_line_copy",
+        }
+        for reply, fault in cases.items():
+            self.assertIn(fault, screen_reply(reply), reply)
+        for good in ("Oh no! I'm sorry to hear that. How did it go?", "What is making you feel tired?",
+                     "That sounds really hard. What happened after the exam?"):
+            self.assertEqual(screen_reply(good), [], good)
+
+    def test_trim_cuts_to_the_last_full_sentence(self):
+        from app.services.chat_model import trim
+
+        self.assertEqual(trim("That sounds hard. What happened after"), "That sounds hard.")
+        self.assertEqual(trim("What happened?"), "What happened?")
+        self.assertEqual(trim("no punctuation at all"), "no punctuation at all")
 
 
 if __name__ == "__main__":
