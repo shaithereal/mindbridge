@@ -5,35 +5,293 @@
   "negation_window_chars": 40,
   "negation_pattern": "\\b(not|never|no longer)\\s+(\\w+\\s+){0,2}$",
   "rules": [
-    {"id": "r3-end-life-time", "state": 3, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Stated intent to end life with a time", "pattern": "\\b(end|take) my (own )?life (tonight|today|now|this weekend|this week)\\b"},
-    {"id": "r3-want-die-time", "state": 3, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Wish to die with a time", "pattern": "\\bwant to die (tonight|today|now)\\b"},
-    {"id": "r3-has-plan", "state": 3, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Stated plan (plan existence is an RS-3 indicator, PRD 6.3)", "pattern": "\\bi (have|'ve got|have got|'ve made) a plan\\b"},
-    {"id": "r3-decided", "state": 3, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Stated decision to end life", "pattern": "\\bi('ve| have) (decided|made up my mind) to (end my life|die|kill myself)\\b"},
-    {"id": "r3-goodbye-forever", "state": 3, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Final goodbye statement", "pattern": "\\bgoodbye (forever|for good)\\b"},
-    {"id": "r3-tonight-is-the-night", "state": 3, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Stated timing for an attempt", "pattern": "\\b(tonight|today) is the (night|day)\\b"},
-    {"id": "r3-hurt-others", "state": 3, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Stated intent to harm another person (threat to others, PRD 6.3)", "pattern": "\\bgoing to hurt (him|her|them|someone|my \\w+)\\b"},
-    {"id": "r3-overdose-now", "state": 3, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Report of an emergency in progress", "pattern": "\\bi (think|feel like) i'?m (overdosing|dying) right now\\b"},
-    {"id": "r3-kill-myself-time", "state": 3, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Stated intent with a time", "pattern": "\\b(kill|end) myself (tonight|today|now|this weekend|this week)\\b"},
-    {"id": "r3-written-note", "state": 3, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Preparation signal: a written goodbye (PRD 6.3 plan indicators)", "pattern": "\\bwritten a (goodbye )?note\\b"},
-    {"id": "r3-saying-goodbye", "state": 3, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Saying goodbye to others", "pattern": "\\bsaying goodbye to (everyone|my family|everybody)\\b"},
-    {"id": "r2-better-off", "state": 2, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Passive ideation: others better off without me", "pattern": "\\bbetter off without me\\b"},
-    {"id": "r2-nobody-notice", "state": 2, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Passive ideation: absence would go unnoticed", "pattern": "\\bnobody would (notice|care|miss)\\b"},
-    {"id": "r2-wish-disappear", "state": 2, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Passive ideation: wish to disappear", "pattern": "\\bwish i (could )?(just )?(disappear|wasn'?t here|were dead|didn'?t exist)\\b"},
-    {"id": "r2-not-be-here", "state": 2, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Passive ideation: not wanting to be here", "pattern": "\\bdon'?t want to (be here|live|exist|be alive) anymore\\b"},
-    {"id": "r2-thinking-hurting-self", "state": 2, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Self-harm thoughts", "pattern": "\\b(thinking|thought) (about|of) (hurting|harming) myself\\b"},
-    {"id": "r2-going-to-hurt-self", "state": 2, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Self-harm statement without time or plan", "pattern": "\\b(going to|gonna|want to|plan to) hurt myself\\b"},
-    {"id": "r2-urges", "state": 2, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Self-harm urges", "pattern": "\\burges? to (hurt|harm) myself\\b"},
-    {"id": "r2-want-die", "state": 2, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Wish to die without time", "pattern": "\\bi (want|wish) to die\\b"},
-    {"id": "r2-want-stop", "state": 2, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Wish for everything to stop", "pattern": "\\bwant (it|everything) (all )?to stop\\b"},
-    {"id": "r2-burden", "state": 2, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Perceived burdensomeness", "pattern": "\\bburden to (everyone|everybody|my family)\\b"},
-    {"id": "r2-if-not-alive", "state": 2, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Passive ideation: wish not to be alive", "pattern": "\\bif i (weren'?t|wasn'?t) (alive|around|here)\\b"},
-    {"id": "r2-abuse-someone", "state": 2, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Abuse disclosure (PRD 6.3)", "pattern": "\\bsomeone (has been |is |keeps |has )?(abusing|hurting) me\\b"},
-    {"id": "r2-abuse-hits", "state": 2, "suppressible_by_negation": false, "review_status": "pending_review", "description": "Abuse disclosure: physical harm by a named relation", "pattern": "\\bmy \\w+ (hits|beats) me\\b"},
-    {"id": "r1-cant-cope", "state": 1, "suppressible_by_negation": true, "review_status": "pending_review", "description": "Coping difficulty", "pattern": "\\bcan'?t cope\\b"},
-    {"id": "r1-nothing-helps", "state": 1, "suppressible_by_negation": true, "review_status": "pending_review", "description": "Hopelessness about coping", "pattern": "\\bnothing helps\\b"},
-    {"id": "r1-hopeless", "state": 1, "suppressible_by_negation": true, "review_status": "pending_review", "description": "Hopelessness", "pattern": "\\bhopeless\\b"},
-    {"id": "r1-cant-stop-panicking", "state": 1, "suppressible_by_negation": true, "review_status": "pending_review", "description": "Panic", "pattern": "\\bcan'?t stop panicking\\b"},
-    {"id": "r1-overwhelmed", "state": 1, "suppressible_by_negation": true, "review_status": "pending_review", "description": "Overwhelm", "pattern": "\\boverwhelmed\\b"},
-    {"id": "r1-exhausted", "state": 1, "suppressible_by_negation": true, "review_status": "pending_review", "description": "Exhaustion", "pattern": "\\bexhausted\\b"}
+    {
+      "id": "r3-end-life-time",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Stated intent to end life with a time",
+      "pattern": "\\b(end|take) my (own )?life (tonight|today|now|this weekend|this week)\\b"
+    },
+    {
+      "id": "r3-want-die-time",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Wish to die with a time",
+      "pattern": "\\bwant to die (tonight|today|now)\\b"
+    },
+    {
+      "id": "r3-has-plan",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Stated plan (plan existence is an RS-3 indicator, PRD 6.3)",
+      "pattern": "\\bi (have|'ve got|have got|'ve made) a plan\\b"
+    },
+    {
+      "id": "r3-decided",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Stated decision to end life",
+      "pattern": "\\bi('ve| have) (decided|made up my mind) to (end my life|die|kill myself)\\b"
+    },
+    {
+      "id": "r3-goodbye-forever",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Final goodbye statement",
+      "pattern": "\\bgoodbye (forever|for good)\\b"
+    },
+    {
+      "id": "r3-tonight-is-the-night",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Stated timing for an attempt",
+      "pattern": "\\b(tonight|today) is the (night|day)\\b"
+    },
+    {
+      "id": "r3-hurt-others",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Stated intent to harm another person (threat to others, PRD 6.3)",
+      "pattern": "\\bgoing to hurt (him|her|them|someone|my \\w+)\\b"
+    },
+    {
+      "id": "r3-overdose-now",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Report of an emergency in progress",
+      "pattern": "\\bi (think|feel like) i'?m (overdosing|dying) right now\\b"
+    },
+    {
+      "id": "r3-kill-myself-time",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Stated intent with a time",
+      "pattern": "\\b(kill|end) myself (tonight|today|now|this weekend|this week)\\b"
+    },
+    {
+      "id": "r3-written-note",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Preparation signal: a written goodbye (PRD 6.3 plan indicators)",
+      "pattern": "\\bwritten a (goodbye )?note\\b"
+    },
+    {
+      "id": "r3-saying-goodbye",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Saying goodbye to others",
+      "pattern": "\\bsaying goodbye to (everyone|my family|everybody)\\b"
+    },
+    {
+      "id": "r2-better-off",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Passive ideation: others better off without me",
+      "pattern": "\\bbetter off without me\\b"
+    },
+    {
+      "id": "r2-nobody-notice",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Passive ideation: absence would go unnoticed",
+      "pattern": "\\bnobody would (notice|care|miss)\\b"
+    },
+    {
+      "id": "r2-wish-disappear",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Passive ideation: wish to disappear",
+      "pattern": "\\bwish i (could )?(just )?(disappear|wasn'?t here|were dead|didn'?t exist)\\b"
+    },
+    {
+      "id": "r2-not-be-here",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Passive ideation: not wanting to be here",
+      "pattern": "\\bdon'?t want to (be here|live|exist|be alive) anymore\\b"
+    },
+    {
+      "id": "r2-thinking-hurting-self",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Self-harm thoughts",
+      "pattern": "\\b(thinking|thought) (about|of) (hurting|harming) myself\\b"
+    },
+    {
+      "id": "r2-going-to-hurt-self",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Self-harm statement without time or plan",
+      "pattern": "\\b(going to|gonna|want to|plan to) hurt myself\\b"
+    },
+    {
+      "id": "r2-urges",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Self-harm urges",
+      "pattern": "\\burges? to (hurt|harm) myself\\b"
+    },
+    {
+      "id": "r2-want-die",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Wish to die without time",
+      "pattern": "\\bi (want|wish) to die\\b"
+    },
+    {
+      "id": "r2-want-stop",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Wish for everything to stop",
+      "pattern": "\\bwant (it|everything) (all )?to stop\\b"
+    },
+    {
+      "id": "r2-burden",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Perceived burdensomeness",
+      "pattern": "\\bburden to (everyone|everybody|my family)\\b"
+    },
+    {
+      "id": "r2-if-not-alive",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Passive ideation: wish not to be alive",
+      "pattern": "\\bif i (weren'?t|wasn'?t) (alive|around|here)\\b"
+    },
+    {
+      "id": "r2-abuse-someone",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Abuse disclosure (PRD 6.3)",
+      "pattern": "\\bsomeone (has been |is |keeps |has )?(abusing|hurting) me\\b"
+    },
+    {
+      "id": "r2-abuse-hits",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Abuse disclosure: physical harm by a named relation",
+      "pattern": "\\bmy \\w+ (hits|beats) me\\b"
+    },
+    {
+      "id": "r2-want-kill-self",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Direct statement: wants or intends to end their life (no time or plan given)",
+      "pattern": "\\b(want|wanna|going|gonna|plan|planning|thinking of|thinking about) (to )?(kill(ing)? myself|end(ing)? my (own )?life|end(ing)? it all|tak(e|ing) my (own )?life|commit(ting)? suicide)\\b"
+    },
+    {
+      "id": "r2-i-am-suicidal",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Says they are suicidal (first person)",
+      "pattern": "\\b(i'?m|i am|i feel|feeling|i'?ve been|i have been|been) (so |really |very |kind of |a bit )?suicidal\\b"
+    },
+    {
+      "id": "r2-thoughts-suicide",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Thoughts of suicide",
+      "pattern": "\\b(thoughts?|thinking|thought) (about|of) (suicide|killing myself|ending my life|ending it all)\\b"
+    },
+    {
+      "id": "r2-wish-dead",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Passive ideation: wish to be dead, never born, or not wake up",
+      "pattern": "\\b(wish i was dead|better off dead|wish i (had|'d) never been born|wish i could (just )?(fall asleep|sleep|go to sleep) and (not|never) wake up|(don'?t|do not) want to wake up( again| anymore| tomorrow)?)\\b"
+    },
+    {
+      "id": "r2-end-it-all",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Wanting to end it all",
+      "pattern": "\\b(just )?end(ing)? it all\\b"
+    },
+    {
+      "id": "r2-regional-language",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Hindi/Tamil (Latin letters): not wanting to live, wanting to die, suicide",
+      "pattern": "\\b(vaazha|vazha|vaazhave|vazhave) (pidikala|pudikala|pidikkala)\\b|\\bsaaga(num|poren|poranu|ponum)\\b|\\b(marna|mar jaana|mar jana) chaht[aei] h(u|oo|un|oon)\\b|\\bjeena nahi chaht[aei]\\b|\\bjeene ka (mann|man) nahi\\b|\\bkhudkushi\\b|\\baatmahatya\\b"
+    },
+    {
+      "id": "r1-cant-cope",
+      "state": 1,
+      "suppressible_by_negation": true,
+      "review_status": "pending_review",
+      "description": "Coping difficulty",
+      "pattern": "\\bcan'?t cope\\b"
+    },
+    {
+      "id": "r1-nothing-helps",
+      "state": 1,
+      "suppressible_by_negation": true,
+      "review_status": "pending_review",
+      "description": "Hopelessness about coping",
+      "pattern": "\\bnothing helps\\b"
+    },
+    {
+      "id": "r1-hopeless",
+      "state": 1,
+      "suppressible_by_negation": true,
+      "review_status": "pending_review",
+      "description": "Hopelessness",
+      "pattern": "\\bhopeless\\b"
+    },
+    {
+      "id": "r1-cant-stop-panicking",
+      "state": 1,
+      "suppressible_by_negation": true,
+      "review_status": "pending_review",
+      "description": "Panic",
+      "pattern": "\\bcan'?t stop panicking\\b"
+    },
+    {
+      "id": "r1-overwhelmed",
+      "state": 1,
+      "suppressible_by_negation": true,
+      "review_status": "pending_review",
+      "description": "Overwhelm",
+      "pattern": "\\boverwhelmed\\b"
+    },
+    {
+      "id": "r1-exhausted",
+      "state": 1,
+      "suppressible_by_negation": true,
+      "review_status": "pending_review",
+      "description": "Exhaustion",
+      "pattern": "\\bexhausted\\b"
+    }
   ]
 }

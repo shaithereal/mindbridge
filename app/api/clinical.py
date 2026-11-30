@@ -37,13 +37,29 @@ ITEM_ID = r"^[A-Za-z0-9_.:-]{1,96}$"
 DECISIONS = [
     {
         "id": "decision:rule-gaps",
-        "title": "SAFETY GAP: direct statements the rules miss",
+        "title": "New rules for direct statements (were a safety gap)",
         "where": "app/data/risk_rules.json",
-        "text": "The rules alone do not catch: “I want to kill myself”, “I am going to kill myself”, "
-                "“I want to end my life”, “I am suicidal”, “I have been thinking about suicide”, "
-                "“I wish I was dead”, “kill me”, “end it all”. Only the local risk model catches them, "
-                "so today they get the gentle check-in instead of a crisis reply. Rules for these "
-                "should be added and approved.",
+        "text": "Six RS-2 rules added 2026-11-30, pending review: wanting or intending to end their life "
+                "(“I want to kill myself”, “end it all”), “I am suicidal”, thoughts of suicide, wishing to "
+                "be dead or not wake up, and Hindi/Tamil phrases in Latin letters (“vaazha pidikala”, "
+                "“marna chahta hoon”, “khudkushi”). They match first-person statements only. Before this "
+                "only the local risk model caught them. Two held-out test lines are now caught by these "
+                "rules, so that set no longer tests the model on them.",
+    },
+    {
+        "id": "decision:explore-first",
+        "title": "Model-only signals: explore first, then ask about safety",
+        "where": "Local risk model",
+        "text": "When only the local risk model (not the rules) senses risk, MindBridge does not ask the "
+                "safety question straight away. It keeps listening and asks tentatively what is affecting "
+                "the person (“I might be wrong, but is something in particular weighing on you? It could "
+                "be studies or work, family, friends, money, or something else”), with those as answer "
+                "buttons; if they named something, it asks about that. It moves to possible risk (RS-2: "
+                "gentle line, quiet numbers, safety question) when the person withdraws while this is "
+                "going on (“I don't want to talk to anybody”, “I just want to be alone”, “what's the "
+                "point”), or after 3 model-only signals or non-answers (the count restarts after 6 "
+                "replies without one). Rules (direct statements, plans) still act at once. Replaces the "
+                "earlier check-in. An exception to PRD 6.7 for model-only signals.",
     },
     {
         "id": "decision:no-pinned-numbers",
@@ -61,28 +77,6 @@ DECISIONS = [
         "text": "RS-3 from the rules, or a “yes” or “not sure” to the safety question: the reply shows both "
                 "numbers as tap-to-call buttons, emergency first. Every later reply carries a small "
                 "reminder line with the numbers.",
-    },
-    {
-        "id": "decision:check-in",
-        "title": "Model-only signals get a check-in, not crisis mode",
-        "where": "Local risk model",
-        "text": "When only the local risk model (not the rules) sees risk, MindBridge asks the safety question "
-                "with one quiet helpline line, without switching the chat to crisis mode. “No” carries on "
-                "normally; “yes” or “not sure” becomes a sure crisis; a second signal while the question is "
-                "unanswered becomes possible risk (RS-2). At most one check-in every 5 replies. On validation "
-                "data about 1 in 4 everyday-distress messages trigger one. An exception to PRD 6.7 "
-                "(risk never decreases) for model-only signals.",
-    },
-    {
-        "id": "decision:follow-up",
-        "title": "Borderline messages get a follow-up question",
-        "where": "Local risk model",
-        "text": "When the risk model's score is just under its crisis line and the rules see nothing, "
-                "MindBridge asks “Which is closest to what you meant?” with three answers: worn out or "
-                "stressed (carry on), thoughts of not wanting to be alive (sure crisis), not sure (sure "
-                "crisis). No numbers are shown unless the answer points to a crisis. Same limits as the "
-                "check-in: at most one every 5 replies, and a second signal while it is unanswered becomes "
-                "possible risk (RS-2). Only used with a risk model that has a follow-up band.",
     },
     {
         "id": "decision:model-cap",
@@ -170,11 +164,13 @@ WORDING_PLACES = {
     "offer_decline": "When the person says not now",
     "rejection_ack": "When an exercise is not helping",
     "no_more_exercises": "When every exercise has been turned down",
-    "check_in": "Check-in after a risk-model-only signal (before the safety question)",
-    "check_in_no": "When the person answers no to a check-in or the follow-up question",
-    "follow_up": "Follow-up when the risk model's score is just under the crisis line",
-    "follow_up_question": "The follow-up question above its answer buttons",
-    "follow_up_options": "Follow-up answers: first = no (carry on), second = yes (sure crisis), third = not sure (sure crisis)",
+    "check_in_no": "When the person answers no to the safety question after a model-only signal (older sessions)",
+    "explore_lead": "Opening line when exploring after a model-only signal",
+    "explore_open": "Tentative question about what is affecting them, when nothing is known yet",
+    "explore_known": "Tentative question about a topic they mentioned ({topic})",
+    "explore_withdrawn": "When someone says they don't want to talk, before anything else is known",
+    "explore_options": "Answer buttons while exploring what is affecting them",
+    "explore_limit": "When they withdraw while exploring: moves to possible risk, with the safety question",
     "rs2_first": "First reply at possible risk (RS-2)",
     "rs2_listen": "Later replies at possible risk when risk words appear",
     "rs2_after_answer": "After “no” or “rather not say” to the safety question at RS-2",

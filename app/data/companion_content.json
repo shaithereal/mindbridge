@@ -265,15 +265,31 @@
   "offer_decline": "That's completely fine. We can just keep talking. What's on your mind?",
   "rejection_ack": "Thanks for telling me, let's leave that one.",
   "no_more_exercises": "Let's just talk for a while instead. What feels hardest right now?",
-  "check_in": "I want to make sure I understand you properly. Sometimes when people feel this way, they have thoughts of ending their life.",
   "check_in_no": "Thank you for telling me, I'm glad. Let's keep talking. What's been on your mind?",
-  "follow_up": "Can I check I've understood you? People can mean quite different things by that.",
-  "follow_up_question": "Which is closest to what you meant?",
-  "follow_up_options": {
-    "no": "I'm just worn out or stressed",
-    "yes": "I've had thoughts of not wanting to be alive",
-    "not_sure": "I'm not sure"
-  },
+  "explore_lead": [
+    "Thank you for telling me.",
+    "That sounds like a lot to carry.",
+    "I'm listening."
+  ],
+  "explore_open": [
+    "I might be wrong, but is something in particular weighing on you? It could be studies or work, family, friends, money, or something else?",
+    "Can I ask what's been affecting you most lately? Is it something like studies, work, people around you, or something else?"
+  ],
+  "explore_known": [
+    "Is it mostly {topic} that's been weighing on you, or is something else going on as well?",
+    "Earlier you mentioned {topic}. Is that the main thing, or is there something else on your mind too?"
+  ],
+  "explore_withdrawn": [
+    "That's okay. We don't have to talk about anything you don't want to. Can I ask just one thing: is something in particular making everything feel like too much right now?"
+  ],
+  "explore_options": [
+    "Studies or work",
+    "Family",
+    "Friends or relationships",
+    "Money",
+    "Something else"
+  ],
+  "explore_limit": "That's okay, you don't have to explain anything. I'm still here with you, and I want to make sure you're safe.",
   "rs2_first": "I'm really sorry you're feeling this way, and thank you for telling me. Can you tell me a bit about what's been happening?",
   "rs2_listen": [
     "I'm here with you. What's been the hardest part?",

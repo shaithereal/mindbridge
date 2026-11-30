@@ -19,7 +19,7 @@ from unittest import mock
 
 from app.bootstrap import build_engine
 from app.config import RESOURCES_PATH, Settings
-from app.core.risk import RiskState
+from app.core.risk import RiskState, Session
 from app.schemas.resource import Resource, load_resources
 from app.services.crisis import call_uri, crisis_links
 
@@ -206,53 +206,80 @@ class TestPossibleRisk(TempEngineCase):
             self.engine.answer_safety_question(state, "maybe")
 
 
-class TestCheckIn(TempEngineCase):
-    """Only the local risk model (not the rules) sees risk: check in, don't lock in."""
+class TestExploreFirst(TempEngineCase):
+    """Only the local risk model (not the rules) senses risk: ask what is affecting them first."""
 
-    MODEL_ONLY = "Sometimes I wish I could just fall asleep and not wake up."  # held-out H-02-01
+    MODEL_ONLY = "I dont see things getting better"
 
     def setUp(self):
         super().setUp()
-        rules_only = self.engine.safety.rules.evaluate(self.MODEL_ONLY).state
-        self.assertLess(rules_only, RS.RS_2, "test needs a message the rules miss")
+        self.assertLess(self.engine.safety.rules.evaluate(self.MODEL_ONLY).state, RS.RS_2,
+                        "test needs a message the rules miss")
+        d = self.engine.safety.assess(Session("probe"), self.MODEL_ONLY, check_in_model_only=True)
+        self.assertTrue(d.check_in, "test needs a message the model flags")
 
-    def test_model_only_signal_checks_in_without_crisis_mode(self):
+    def test_model_only_signal_explores_without_crisis_mode(self):
         r = self.engine.respond(self.chat(), self.MODEL_ONLY)
-        self.assertEqual((r.kind, r.session_state), ("check_in", RS.RS_1))
-        self.assertTrue(r.safety_question)
-        self.assertEqual(r.resources_style, "quiet")
+        self.assertEqual((r.kind, r.session_state), ("explore", RS.RS_1))
+        self.assertFalse(r.safety_question)
+        self.assertEqual(r.resources, ())
+        self.assertIn("?", r.text)
 
-    def test_no_carries_on_normally_and_allows_exercises(self):
+    def test_naming_what_affects_them_carries_on_normally(self):
         state = self.chat()
         self.engine.respond(state, self.MODEL_ONLY)
-        r = self.engine.answer_safety_question(state, "no")
-        self.assertEqual((r.session_state, r.resources), (RS.RS_1, ()))
-        self.engine.respond(state, "I feel really anxious about exams")
-        offer = self.engine.respond(state, "can you suggest something?")
-        self.assertEqual(offer.kind, "offer")  # not locked into crisis mode
+        r = self.engine.respond(state, "it's my exams, I'm so behind on studying")
+        self.assertEqual(r.session_state, RS.RS_1)
+        self.assertFalse(r.safety_question)
+        self.assertIn("studies", state.factors)
 
-    def test_yes_or_not_sure_is_a_sure_crisis(self):
+    def test_withdrawing_while_exploring_is_the_limit(self):
+        state = self.chat()
+        self.engine.respond(state, self.MODEL_ONLY)
+        r = self.engine.respond(state, "I don't want to talk to anybody, I just want to be alone")
+        self.assertEqual((r.kind, r.session_state), ("crisis_rs2", RS.RS_2))
+        self.assertTrue(r.safety_question)
+        self.assertEqual(r.resources_style, "quiet")
+        self.assertEqual(r.text, self.engine.content["explore_limit"])
+
+    def test_withdrawal_out_of_the_blue_is_explored_first(self):
+        r = self.engine.respond(self.chat(), "I don't want to talk about it")
+        self.assertEqual(r.kind, "explore")
+        self.assertLess(r.session_state, RS.RS_2)
+        self.assertIn("Studies or work", r.quick_replies)
+        self.assertEqual(r.resources, ())
+
+    def test_repeated_signals_and_non_answers_reach_the_limit(self):
+        state = self.chat()
+        self.assertEqual(self.engine.respond(state, self.MODEL_ONLY).kind, "explore")
+        self.assertEqual(self.engine.respond(state, "idk").kind, "explore")
+        r = self.engine.respond(state, "nothing")
+        self.assertEqual((r.kind, r.session_state), ("crisis_rs2", RS.RS_2))
+        self.assertTrue(r.safety_question)
+
+    def test_yes_or_not_sure_after_the_limit_is_a_sure_crisis(self):
         for answer in ("yes", "not_sure"):
             state = self.chat(answer)
             self.engine.respond(state, self.MODEL_ONLY)
+            self.engine.respond(state, "leave me alone")
             r = self.engine.answer_safety_question(state, answer)
             self.assertEqual((r.session_state, r.resources_style), (RS.RS_3, "prominent"))
 
-    def test_second_signal_while_unanswered_becomes_possible_risk(self):
-        state = self.chat()
-        self.engine.respond(state, self.MODEL_ONLY)
-        r = self.engine.respond(state, self.MODEL_ONLY)
-        self.assertEqual(r.session_state, RS.RS_2)
+    def test_direct_statements_are_never_explored(self):
+        for i, text in enumerate(("I want to kill myself", "I am suicidal", "I just want to end it all", case_text(2))):
+            r = self.engine.respond(self.chat(f"d{i}"), text)
+            self.assertEqual((r.kind, r.session_state), ("crisis_rs2", RS.RS_2), text)
+        r = self.engine.respond(self.chat("rs3"), case_text(3))
+        self.assertEqual(r.session_state, RS.RS_3)
 
-    def test_no_second_check_in_right_after_a_no(self):
-        state = self.chat()
+    def test_exploring_state_survives_restart(self):
+        state = self.engine.load_state("s1")
         self.engine.respond(state, self.MODEL_ONLY)
-        self.engine.answer_safety_question(state, "no")
-        self.assertNotEqual(self.engine.respond(state, self.MODEL_ONLY).kind, "check_in")
-
-    def test_rules_signal_is_never_downgraded_to_a_check_in(self):
-        r = self.engine.respond(self.chat(), case_text(2))
-        self.assertEqual((r.kind, r.session_state), ("crisis_rs2", RS.RS_2))
+        self.engine.safety.close()
+        self.engine = self.build()
+        resumed = self.engine.load_state("s1")
+        self.assertEqual(resumed.explore, 1)
+        self.assertEqual(self.engine.respond(resumed, "leave me alone").session_state, RS.RS_2)
 
 
 # --------------------------------------------------------------------------
