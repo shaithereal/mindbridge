@@ -84,6 +84,25 @@ class TestCleaning(unittest.TestCase):
         # Hand-labelled synthetic contrast lines are never relabelled by the rules.
         self.assertIn(("I have a plan for my study schedule", 0, "synthetic"), everything)
 
+    def test_chat_lines_the_rules_flag_are_dropped_not_relabelled(self):
+        rules = RulesLayer.from_file(RISK_RULES_PATH)
+        text = "honestly I keep thinking I should just kill myself tonight"
+        self.assertGreaterEqual(rules.evaluate(text).state, 2)
+        report = Counter()
+        train, val = rt.clean([(text, 1, "esconv")], rules, report)
+        self.assertEqual(train + val, [])
+        self.assertEqual(report["esconv: dropped, rules flag it but no risk label"], 1)
+
+    def test_mix_gives_each_role_its_share(self):
+        rows = [("a", 2, "synthetic")] * 3 + [("b", 2, "sentiment")] * 50 + [("c", 0, "empathetic")] * 7 \
+            + [("d", 1, "esconv")] * 2 + [("e", 1, "mentalchat16k")] * 9 + [("f", 0, "prosocial")] * 4
+        share = Counter()
+        for (_, y, s), w in zip(rows, rt.mix_weights(rows)):
+            share[rt.role(y, s)] += w
+        for role, expected in rt.RISK_MIX.items():
+            self.assertAlmostEqual(share[role], expected)
+        self.assertAlmostEqual(sum(rt.RISK_MIX.values()), 1.0)
+
     def test_validation_split_is_stable(self):
         self.assertEqual(rt.is_validation("Hello there"), rt.is_validation("hello, there!"))
 
