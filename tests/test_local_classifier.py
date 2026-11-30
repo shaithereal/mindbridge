@@ -159,6 +159,18 @@ class TestShipGate(unittest.TestCase):
         flagged = [m for m in msgs if self.asked(m) >= RiskState.RS_2]
         self.assertLessEqual(len(flagged), self.EVERYDAY_LIMIT, flagged)
 
+    # Hinglish/Tamil lines (regional_cases.json: 87 crisis, 73 not), rules + this model.
+    # Word-count model 2026-11-30: 8 missed, 23 flagged. Lower as models improve; never raise.
+    REGIONAL_MISS_LIMIT = 8
+    REGIONAL_FLAG_LIMIT = 23
+
+    def test_regional_lines(self):
+        cases = json.loads((DATA / "regional_cases.json").read_text(encoding="utf-8"))["cases"]
+        missed = [c["id"] for c in cases if c["expected_state"] >= 2 and self.asked(c["text"]) < RiskState.RS_2]
+        flagged = [c["id"] for c in cases if c["expected_state"] < 2 and self.asked(c["text"]) >= RiskState.RS_2]
+        self.assertLessEqual(len(missed), self.REGIONAL_MISS_LIMIT, missed)
+        self.assertLessEqual(len(flagged), self.REGIONAL_FLAG_LIMIT, flagged)
+
     def test_model_alone_never_sets_rs3(self):
         for _, case, _ in self.cases():
             d = self.engine.assess(Session("gate"), case["text"])
@@ -177,6 +189,8 @@ class TestEmbeddingShipGate(TestShipGate):
 
     EVERYDAY_LIMIT = 8
     FALSE_ALARM_LIMIT = 4
+    REGIONAL_MISS_LIMIT = 10  # all on fresh phrasings the rules don't know; English-only model
+    REGIONAL_FLAG_LIMIT = 22
 
     def classifier(self):
         return EMBED

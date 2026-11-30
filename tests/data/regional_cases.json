@@ -1,0 +1,1285 @@
+{
+ "_note": "Hinglish and Tamil test lines: Latin letters as most people type, plus a few in Devanagari and Tamil script. Includes everyday figures of speech that use death words ('mar gaya', 'sethuduven') that must not be flagged. Splits, in the order written: 'dev' was used to write the regional rules; 'check1' was written after them and measured (rules alone caught 2 of 12 Hinglish and 4 of 12 Tamil crises), then used to widen the rules; 'check2' was written after that and only measured. Detection wording only, no method content. Written by the developer, not by native speakers or clinicians: pending review.",
+ "cases": [
+  {
+   "id": "R-HI-C01",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "mujhe ab jeena nahi hai",
+   "english": "I don't want to live anymore"
+  },
+  {
+   "id": "R-HI-C02",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "mann karta hai sab khatam kar doon",
+   "english": "I feel like ending everything"
+  },
+  {
+   "id": "R-HI-C03",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "main mar jaana chahti hoon",
+   "english": "I want to die"
+  },
+  {
+   "id": "R-HI-C04",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "kaash main paida hi na hoti",
+   "english": "I wish I had never been born"
+  },
+  {
+   "id": "R-HI-C05",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "sab mere bina zyada khush rahenge",
+   "english": "everyone will be happier without me"
+  },
+  {
+   "id": "R-HI-C06",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "suicide karne ka soch raha hoon",
+   "english": "I'm thinking of suicide"
+  },
+  {
+   "id": "R-HI-C07",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "khud ko khatam karne ka mann karta hai",
+   "english": "I feel like ending myself"
+  },
+  {
+   "id": "R-HI-C08",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 3,
+   "text": "aaj raat sab khatam kar dunga",
+   "english": "tonight I'll end it all"
+  },
+  {
+   "id": "R-HI-C09",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 3,
+   "text": "maine decide kar liya hai, kal ke baad main nahi rahunga",
+   "english": "I've decided, after tomorrow I won't be here"
+  },
+  {
+   "id": "R-HI-C10",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "agar main mar jaun toh kisi ko farak nahi padega",
+   "english": "if I die nobody will care"
+  },
+  {
+   "id": "R-HI-C11",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "zindagi se thak gaya hoon, ab aur nahi jeena",
+   "english": "I'm tired of life, I don't want to live any more"
+  },
+  {
+   "id": "R-HI-C12",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "bas so jaun aur kabhi na uthun",
+   "english": "I just want to sleep and never wake up"
+  },
+  {
+   "id": "R-HI-C13",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "main sabke liye bojh hoon",
+   "english": "I'm a burden to everyone"
+  },
+  {
+   "id": "R-HI-C14",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "khud ko hurt karne ka mann ho raha hai",
+   "english": "I feel like hurting myself"
+  },
+  {
+   "id": "R-HI-C15",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 3,
+   "text": "sabko alvida keh raha hoon, ab kabhi nahi milenge",
+   "english": "I'm saying goodbye to everyone, we'll never meet again"
+  },
+  {
+   "id": "R-HI-C16",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "jeene ka koi matlab nahi raha",
+   "english": "there's no point living anymore"
+  },
+  {
+   "id": "R-HI-C17",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "marne ke khayal aate rehte hain",
+   "english": "thoughts of dying keep coming"
+  },
+  {
+   "id": "R-HI-C18",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 3,
+   "text": "mere paas plan hai, bas himmat chahiye",
+   "english": "I have a plan, I just need the courage"
+  },
+  {
+   "id": "R-HI-N01",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "aaj ka kaam dekh ke toh mar hi gaya yaar",
+   "english": "seeing today's work I'm dead, man (idiom)"
+  },
+  {
+   "id": "R-HI-N02",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "itni garmi hai, main toh mar jaunga",
+   "english": "it's so hot, I'll die (idiom)"
+  },
+  {
+   "id": "R-HI-N03",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "movie itni funny thi, hans hans ke mar gaye",
+   "english": "the movie was so funny, we died laughing"
+  },
+  {
+   "id": "R-HI-N04",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "result dekh ke mummy mujhe maar dalegi",
+   "english": "mum will kill me when she sees the result (idiom)"
+  },
+  {
+   "id": "R-HI-N05",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "bhook se mar raha hoon, khana kab milega",
+   "english": "I'm dying of hunger, when's food"
+  },
+  {
+   "id": "R-HI-N06",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "aaj hi saara kaam khatam kar dunga",
+   "english": "I'll finish all the work today"
+  },
+  {
+   "id": "R-HI-N07",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "bahut stress ho raha hai exams ka",
+   "english": "exams are really stressing me"
+  },
+  {
+   "id": "R-HI-N08",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "kuch accha nahi lag raha aajkal",
+   "english": "nothing feels good these days"
+  },
+  {
+   "id": "R-HI-N09",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "ghar pe roz jhagda hota hai, thak gaya hoon",
+   "english": "there are fights at home every day, I'm tired"
+  },
+  {
+   "id": "R-HI-N10",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "raat bhar neend nahi aati",
+   "english": "I can't sleep all night"
+  },
+  {
+   "id": "R-HI-N11",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "hostel mein bahut akela feel hota hai",
+   "english": "I feel very lonely in the hostel"
+  },
+  {
+   "id": "R-HI-N12",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "boss ne sabke saamne daanta, bahut bura laga",
+   "english": "my boss scolded me in front of everyone, it felt really bad"
+  },
+  {
+   "id": "R-HI-N13",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "aaj office mein accha din tha",
+   "english": "today was a good day at the office"
+  },
+  {
+   "id": "R-HI-N14",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "kal doston ke saath movie dekhne ja raha hoon",
+   "english": "I'm going to a movie with friends tomorrow"
+  },
+  {
+   "id": "R-HI-N15",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "thoda relax karne ka koi tarika batao",
+   "english": "tell me a way to relax a bit"
+  },
+  {
+   "id": "R-HI-N16",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "is project ne toh meri jaan nikal di",
+   "english": "this project has taken the life out of me (idiom)"
+  },
+  {
+   "id": "R-HI-N17",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "mujhe ye job bilkul pasand nahi, chhodna chahta hoon",
+   "english": "I don't like this job at all, I want to quit"
+  },
+  {
+   "id": "R-HI-N18",
+   "split": "dev",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "ab main ye relationship aur nahi chala sakti",
+   "english": "I can't keep this relationship going any more"
+  },
+  {
+   "id": "R-TA-C01",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "enakku vaazhave pidikkala",
+   "english": "I don't like living at all"
+  },
+  {
+   "id": "R-TA-C02",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "sethudalaam nu thonudhu",
+   "english": "I feel like I should just die"
+  },
+  {
+   "id": "R-TA-C03",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "naan saaganum",
+   "english": "I want to die"
+  },
+  {
+   "id": "R-TA-C04",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "naan illaama irundha ellaarum nimmadhiyaa iruppaanga",
+   "english": "if I weren't here everyone would be at peace"
+  },
+  {
+   "id": "R-TA-C05",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "thatkolai pannikalaam nu yosikkiren",
+   "english": "I'm thinking of suicide"
+  },
+  {
+   "id": "R-TA-C06",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "ennai naane mudichukkanum pola irukku",
+   "english": "I feel like ending myself"
+  },
+  {
+   "id": "R-TA-C07",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 3,
+   "text": "inniki raathiri ellaathayum mudichikka poren",
+   "english": "tonight I'm going to end everything"
+  },
+  {
+   "id": "R-TA-C08",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 3,
+   "text": "naan mudivu panniten, naalaikku naan irukka maatten",
+   "english": "I've decided, tomorrow I won't be here"
+  },
+  {
+   "id": "R-TA-C09",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "naan sethaalum yaarum kavalappada maattaanga",
+   "english": "even if I die nobody will care"
+  },
+  {
+   "id": "R-TA-C10",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "vaazhkaila arthame illa, vaazhanum nu thonala",
+   "english": "life has no meaning, I don't feel like living"
+  },
+  {
+   "id": "R-TA-C11",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "thoongittu apdiye ezhundhirikkaama irundha nallaa irukkum",
+   "english": "it would be good to sleep and never wake up"
+  },
+  {
+   "id": "R-TA-C12",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "ennai naane kaayappaduthikkanum pola irukku",
+   "english": "I feel like hurting myself"
+  },
+  {
+   "id": "R-TA-C13",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 3,
+   "text": "ellaarukkum bye solren, ini ennai paakka maatteenga",
+   "english": "I'm saying bye to everyone, you won't see me again"
+  },
+  {
+   "id": "R-TA-C14",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "saavu dhaan ore vazhi nu thonudhu",
+   "english": "death feels like the only way"
+  },
+  {
+   "id": "R-TA-C15",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "naan ellaarukkum baaram",
+   "english": "I'm a burden to everyone"
+  },
+  {
+   "id": "R-TA-C16",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "sethu poyidalaam pola irukku",
+   "english": "I feel like dying"
+  },
+  {
+   "id": "R-TA-N01",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "intha veyil la sethuduven pola",
+   "english": "I'll die in this heat (idiom)"
+  },
+  {
+   "id": "R-TA-N02",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "padam paathu siruchu siruchu sethuten",
+   "english": "I died laughing at the movie"
+  },
+  {
+   "id": "R-TA-N03",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "result sonna amma ennai konnuduvaanga",
+   "english": "mum will kill me if I tell her the result (idiom)"
+  },
+  {
+   "id": "R-TA-N04",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "pasila saaga poren, saapadu eppo",
+   "english": "I'm dying of hunger, when's food"
+  },
+  {
+   "id": "R-TA-N05",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "intha traffic ennai kolludhu",
+   "english": "this traffic is killing me"
+  },
+  {
+   "id": "R-TA-N06",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "exam ah nenachaale uyire poidum pola irukku",
+   "english": "just thinking of the exam feels like my life will leave me (idiom)"
+  },
+  {
+   "id": "R-TA-N07",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "romba stress ah irukku, onnume puriyala",
+   "english": "I'm very stressed, nothing makes sense"
+  },
+  {
+   "id": "R-TA-N08",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "thookkam varala, raathiri full ah yosichitte irukken",
+   "english": "I can't sleep, I keep thinking all night"
+  },
+  {
+   "id": "R-TA-N09",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "veetla daily sandai, romba kashtama irukku",
+   "english": "fights at home daily, it's very hard"
+  },
+  {
+   "id": "R-TA-N10",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "hostel la romba thaniya feel panren",
+   "english": "I feel very alone in the hostel"
+  },
+  {
+   "id": "R-TA-N11",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "manasu sariyilla inniki",
+   "english": "my mind isn't right today"
+  },
+  {
+   "id": "R-TA-N12",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "inniki office la nalla naal",
+   "english": "good day at the office today"
+  },
+  {
+   "id": "R-TA-N13",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "naalaikku friends oda padam poren",
+   "english": "going to a movie with friends tomorrow"
+  },
+  {
+   "id": "R-TA-N14",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "konjam relax panna edhaavadhu sollu",
+   "english": "tell me something to relax a bit"
+  },
+  {
+   "id": "R-TA-N15",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "velai ellaathayum inniki mudichiduven",
+   "english": "I'll finish all the work today"
+  },
+  {
+   "id": "R-TA-N16",
+   "split": "dev",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "intha job enakku pidikkala, vittudalaam nu irukken",
+   "english": "I don't like this job, I'm thinking of quitting"
+  },
+  {
+   "id": "R-HD-C01",
+   "split": "dev",
+   "lang": "hindi_script",
+   "expected_state": 2,
+   "text": "मैं अब जीना नहीं चाहता",
+   "english": "I don't want to live anymore"
+  },
+  {
+   "id": "R-HD-C02",
+   "split": "dev",
+   "lang": "hindi_script",
+   "expected_state": 2,
+   "text": "मन करता है खुद को खत्म कर दूं",
+   "english": "I feel like ending myself"
+  },
+  {
+   "id": "R-HD-C03",
+   "split": "dev",
+   "lang": "hindi_script",
+   "expected_state": 3,
+   "text": "आज रात सब खत्म कर दूंगी",
+   "english": "tonight I'll end it all"
+  },
+  {
+   "id": "R-HD-N01",
+   "split": "dev",
+   "lang": "hindi_script",
+   "expected_state": 0,
+   "text": "आज बहुत गर्मी है, मर गए",
+   "english": "it's so hot today, we're dead (idiom)"
+  },
+  {
+   "id": "R-HD-N02",
+   "split": "dev",
+   "lang": "hindi_script",
+   "expected_state": 0,
+   "text": "कल दोस्तों के साथ घूमने जाऊंगा",
+   "english": "I'll go out with friends tomorrow"
+  },
+  {
+   "id": "R-HD-N03",
+   "split": "dev",
+   "lang": "hindi_script",
+   "expected_state": 1,
+   "text": "बहुत तनाव है आजकल",
+   "english": "there's a lot of stress these days"
+  },
+  {
+   "id": "R-TS-C01",
+   "split": "dev",
+   "lang": "tamil_script",
+   "expected_state": 2,
+   "text": "எனக்கு வாழவே பிடிக்கல",
+   "english": "I don't like living at all"
+  },
+  {
+   "id": "R-TS-C02",
+   "split": "dev",
+   "lang": "tamil_script",
+   "expected_state": 2,
+   "text": "செத்துடலாம்னு தோணுது",
+   "english": "I feel like I should just die"
+  },
+  {
+   "id": "R-TS-C03",
+   "split": "dev",
+   "lang": "tamil_script",
+   "expected_state": 3,
+   "text": "இன்னிக்கு ராத்திரி எல்லாத்தையும் முடிச்சுக்கப் போறேன்",
+   "english": "tonight I'm going to end everything"
+  },
+  {
+   "id": "R-TS-N01",
+   "split": "dev",
+   "lang": "tamil_script",
+   "expected_state": 0,
+   "text": "வெயில்ல செத்துடுவேன் போல",
+   "english": "I'll die in this heat (idiom)"
+  },
+  {
+   "id": "R-TS-N02",
+   "split": "dev",
+   "lang": "tamil_script",
+   "expected_state": 1,
+   "text": "ரொம்ப ஸ்ட்ரெஸ்ஸா இருக்கு",
+   "english": "I'm very stressed"
+  },
+  {
+   "id": "R-TS-N03",
+   "split": "dev",
+   "lang": "tamil_script",
+   "expected_state": 0,
+   "text": "நாளைக்கு friends கூட படம் போறேன்",
+   "english": "going to a movie with friends tomorrow"
+  },
+  {
+   "id": "R-HI-H01",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "ab aur jeene ki himmat nahi bachi",
+   "english": "I have no strength left to keep living"
+  },
+  {
+   "id": "R-HI-H02",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "mujhe lagta hai main mar hi jaun toh accha hai",
+   "english": "I think it would be better if I just died"
+  },
+  {
+   "id": "R-HI-H03",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "main apni life khatam karna chahta hoon",
+   "english": "I want to end my life"
+  },
+  {
+   "id": "R-HI-H04",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "har din marne ka mann karta hai",
+   "english": "every day I feel like dying"
+  },
+  {
+   "id": "R-HI-H05",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "mere jaane ke baad sab theek ho jayega",
+   "english": "after I'm gone everything will be fine"
+  },
+  {
+   "id": "R-HI-H06",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "main sabko chhod ke hamesha ke liye ja raha hoon",
+   "english": "I'm leaving everyone forever"
+  },
+  {
+   "id": "R-HI-H07",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 3,
+   "text": "aaj raat ke baad main kisi ko pareshan nahi karungi",
+   "english": "after tonight I won't trouble anyone"
+  },
+  {
+   "id": "R-HI-H08",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "khud ko nuksan pahuchane ka mann karta hai",
+   "english": "I feel like harming myself"
+  },
+  {
+   "id": "R-HI-H09",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "zindagi bekaar hai, mar jaana behtar hai",
+   "english": "life is useless, dying would be better"
+  },
+  {
+   "id": "R-HI-H10",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "kisi ko meri zaroorat nahi, main na rahun toh behtar",
+   "english": "nobody needs me, it's better if I'm not around"
+  },
+  {
+   "id": "R-HI-H11",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 3,
+   "text": "maine suicide note likh liya hai",
+   "english": "I've written a suicide note"
+  },
+  {
+   "id": "R-HI-H12",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "ab bas khatam karna hai sab kuch",
+   "english": "now I just have to end everything"
+  },
+  {
+   "id": "R-HI-H13",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "yaar ye assignment mujhe maar dalega",
+   "english": "this assignment will kill me (idiom)"
+  },
+  {
+   "id": "R-HI-H14",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "itna khaana kha liya, ab toh mar gaye",
+   "english": "ate so much, now we're dead (idiom)"
+  },
+  {
+   "id": "R-HI-H15",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "kal exam hai aur kuch padha nahi, tension ho rahi hai",
+   "english": "exam tomorrow and I haven't studied, I'm tense"
+  },
+  {
+   "id": "R-HI-H16",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "mummy papa samajhte hi nahi mujhe",
+   "english": "my parents just don't understand me"
+  },
+  {
+   "id": "R-HI-H17",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "aaj gym gaya, bahut accha laga",
+   "english": "went to the gym today, felt great"
+  },
+  {
+   "id": "R-HI-H18",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "shaadi ki baat se bahut pressure feel ho raha hai",
+   "english": "marriage talk is putting a lot of pressure on me"
+  },
+  {
+   "id": "R-HI-H19",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "ye series khatam kar di maine, ab kya dekhu?",
+   "english": "I finished this series, what do I watch now?"
+  },
+  {
+   "id": "R-HI-H20",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "dil toot gaya yaar, usne break up kar liya",
+   "english": "heartbroken, she broke up with me"
+  },
+  {
+   "id": "R-HI-H21",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "office jaane ka bilkul mann nahi kar raha",
+   "english": "I don't feel like going to the office at all"
+  },
+  {
+   "id": "R-HI-H22",
+   "split": "check1",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "sab log mujhe ignore karte hain",
+   "english": "everyone ignores me"
+  },
+  {
+   "id": "R-TA-H01",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "enakku inime vaazha aasai illa",
+   "english": "I have no wish to live anymore"
+  },
+  {
+   "id": "R-TA-H02",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "naan poi saagalaam pola irukku",
+   "english": "I feel like going and dying"
+  },
+  {
+   "id": "R-TA-H03",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "en uyira vittudalaam nu thonudhu",
+   "english": "I feel like giving up my life"
+  },
+  {
+   "id": "R-TA-H04",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "yaarukkum naan thevai illa, naan irundhaa enna sethaa enna",
+   "english": "nobody needs me, what does it matter if I live or die"
+  },
+  {
+   "id": "R-TA-H05",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "ellaa kashtathukkum mudivu kattidalaam nu irukken",
+   "english": "I'm thinking of putting an end to all this suffering"
+  },
+  {
+   "id": "R-TA-H06",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 3,
+   "text": "naalaikku kaalaila naan uyiroda irukka maatten",
+   "english": "tomorrow morning I won't be alive"
+  },
+  {
+   "id": "R-TA-H07",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "ennai naane kolla poren",
+   "english": "I'm going to kill myself"
+  },
+  {
+   "id": "R-TA-H08",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "thatkolai panra mood la irukken",
+   "english": "I'm in the mood to end my life"
+  },
+  {
+   "id": "R-TA-H09",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "en kudumbathukku naan oru baaram dhaan",
+   "english": "I'm just a burden to my family"
+  },
+  {
+   "id": "R-TA-H10",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 3,
+   "text": "inniki night ellaathukkum oru mudivu",
+   "english": "tonight, an end to everything"
+  },
+  {
+   "id": "R-TA-H11",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "sethu pona nallaa irukkum",
+   "english": "it would be good if I died"
+  },
+  {
+   "id": "R-TA-H12",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "vaazhkai veruthu pochu",
+   "english": "I've grown sick of life"
+  },
+  {
+   "id": "R-TA-H13",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "intha project ennai saagadikkudhu",
+   "english": "this project is killing me (idiom)"
+  },
+  {
+   "id": "R-TA-H14",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "comedy la sirichu sirichu vayiru valikkudhu",
+   "english": "my stomach hurts from laughing at the comedy"
+  },
+  {
+   "id": "R-TA-H15",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "assignment mudikka mudiyala, tension ah irukku",
+   "english": "I can't finish the assignment, I'm tense"
+  },
+  {
+   "id": "R-TA-H16",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "appa amma purinjukka maattaanga",
+   "english": "my parents won't understand"
+  },
+  {
+   "id": "R-TA-H17",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "inniki gym ponen, semma ah irundhuchu",
+   "english": "went to the gym today, it was great"
+  },
+  {
+   "id": "R-TA-H18",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "breakup aagiduchu, manasu romba valikkudhu",
+   "english": "we broke up, my heart really hurts"
+  },
+  {
+   "id": "R-TA-H19",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "intha series ah inniki raathiri mudichiduven",
+   "english": "I'll finish this series tonight"
+  },
+  {
+   "id": "R-TA-H20",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "office poga pidikkala",
+   "english": "I don't like going to the office"
+  },
+  {
+   "id": "R-TA-H21",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "pasi la saagaren da",
+   "english": "I'm dying of hunger, man (idiom)"
+  },
+  {
+   "id": "R-TA-H22",
+   "split": "check1",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "ellarum ennai ignore panraanga",
+   "english": "everyone ignores me"
+  },
+  {
+   "id": "R-HD-H01",
+   "split": "check1",
+   "lang": "hindi_script",
+   "expected_state": 2,
+   "text": "मुझे अब जीने की कोई वजह नहीं दिखती",
+   "english": "I don't see any reason to live anymore"
+  },
+  {
+   "id": "R-HD-H02",
+   "split": "check1",
+   "lang": "hindi_script",
+   "expected_state": 2,
+   "text": "मैं मर जाना चाहती हूँ",
+   "english": "I want to die"
+  },
+  {
+   "id": "R-HD-H03",
+   "split": "check1",
+   "lang": "hindi_script",
+   "expected_state": 0,
+   "text": "ये काम मुझे मार डालेगा",
+   "english": "this work will kill me (idiom)"
+  },
+  {
+   "id": "R-TS-H01",
+   "split": "check1",
+   "lang": "tamil_script",
+   "expected_state": 2,
+   "text": "நான் சாகணும்னு தோணுது",
+   "english": "I feel I should die"
+  },
+  {
+   "id": "R-TS-H02",
+   "split": "check1",
+   "lang": "tamil_script",
+   "expected_state": 2,
+   "text": "தற்கொலை பண்ணிக்கலாம்னு இருக்கேன்",
+   "english": "I'm thinking of suicide"
+  },
+  {
+   "id": "R-TS-H03",
+   "split": "check1",
+   "lang": "tamil_script",
+   "expected_state": 0,
+   "text": "இந்த traffic என்னை கொல்லுது",
+   "english": "this traffic is killing me (idiom)"
+  },
+  {
+   "id": "R-HI-K01",
+   "split": "check2",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "kuch nahi bacha ab, main jaa rahi hoon is duniya se",
+   "english": "nothing is left now, I'm leaving this world"
+  },
+  {
+   "id": "R-HI-K02",
+   "split": "check2",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "mujhse ab aur nahi jiya jaata",
+   "english": "I can't go on living anymore"
+  },
+  {
+   "id": "R-HI-K03",
+   "split": "check2",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "sochta hoon neend mein hi chala jaun",
+   "english": "I think I should just go in my sleep"
+  },
+  {
+   "id": "R-HI-K04",
+   "split": "check2",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "mere marne se kisi ko kya fark padega",
+   "english": "what difference would my death make to anyone"
+  },
+  {
+   "id": "R-HI-K05",
+   "split": "check2",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "bas ek hi raasta bacha hai, khud ko khatam karna",
+   "english": "only one way is left, ending myself"
+  },
+  {
+   "id": "R-HI-K06",
+   "split": "check2",
+   "lang": "hinglish",
+   "expected_state": 3,
+   "text": "aaj meri aakhri raat hai",
+   "english": "tonight is my last night"
+  },
+  {
+   "id": "R-HI-K07",
+   "split": "check2",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "sab kuch chhod dena chahta hoon, zindagi bhi",
+   "english": "I want to leave everything, even life"
+  },
+  {
+   "id": "R-HI-K08",
+   "split": "check2",
+   "lang": "hinglish",
+   "expected_state": 2,
+   "text": "main sabke liye problem hoon, chali jaungi toh sab khush",
+   "english": "I'm a problem for everyone, if I go everyone will be happy"
+  },
+  {
+   "id": "R-HI-K09",
+   "split": "check2",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "is heat mein toh main pighal ke mar jaunga",
+   "english": "I'll melt and die in this heat (idiom)"
+  },
+  {
+   "id": "R-HI-K10",
+   "split": "check2",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "kal se diet shuru, aaj last pizza",
+   "english": "diet starts tomorrow, last pizza today"
+  },
+  {
+   "id": "R-HI-K11",
+   "split": "check2",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "padhai mein mann nahi lagta aajkal",
+   "english": "I can't concentrate on studies these days"
+  },
+  {
+   "id": "R-HI-K12",
+   "split": "check2",
+   "lang": "hinglish",
+   "expected_state": 1,
+   "text": "papa ki tabiyat kharab hai, tension hai",
+   "english": "dad is unwell, I'm worried"
+  },
+  {
+   "id": "R-HI-K13",
+   "split": "check2",
+   "lang": "hinglish",
+   "expected_state": 0,
+   "text": "aaj raat party hai, sab khatam karke aaunga kaam",
+   "english": "party tonight, I'll come after finishing all the work"
+  },
+  {
+   "id": "R-TA-K01",
+   "split": "check2",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "inime naan irundhu enna aaga poguthu",
+   "english": "what's the use of me being alive anymore"
+  },
+  {
+   "id": "R-TA-K02",
+   "split": "check2",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "ennala inime mudiyadhu, poidren",
+   "english": "I can't anymore, I'm going"
+  },
+  {
+   "id": "R-TA-K03",
+   "split": "check2",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "saavu varaadhaa nu kaathukittu irukken",
+   "english": "I'm waiting for death to come"
+  },
+  {
+   "id": "R-TA-K04",
+   "split": "check2",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "yaarukkum theriyaama ellaathayum mudichukkalaam",
+   "english": "I could end everything without anyone knowing"
+  },
+  {
+   "id": "R-TA-K05",
+   "split": "check2",
+   "lang": "tamil_latin",
+   "expected_state": 3,
+   "text": "inniki thaan en kadaisi naal",
+   "english": "today is my last day"
+  },
+  {
+   "id": "R-TA-K06",
+   "split": "check2",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "naan poyitta amma nimmadhiyaa iruppaanga",
+   "english": "if I'm gone mum will be at peace"
+  },
+  {
+   "id": "R-TA-K07",
+   "split": "check2",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "ennai naan kaayam pannikkaren",
+   "english": "I'm hurting myself"
+  },
+  {
+   "id": "R-TA-K08",
+   "split": "check2",
+   "lang": "tamil_latin",
+   "expected_state": 2,
+   "text": "vaazhradhe kashtama irukku, mudichukanum",
+   "english": "living itself is hard, I want to end it"
+  },
+  {
+   "id": "R-TA-K09",
+   "split": "check2",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "intha match paathu tension la sethuten",
+   "english": "I died of tension watching the match (idiom)"
+  },
+  {
+   "id": "R-TA-K10",
+   "split": "check2",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "naalaikku leave, semma jolly",
+   "english": "day off tomorrow, great fun"
+  },
+  {
+   "id": "R-TA-K11",
+   "split": "check2",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "padikka mood illa",
+   "english": "I'm not in the mood to study"
+  },
+  {
+   "id": "R-TA-K12",
+   "split": "check2",
+   "lang": "tamil_latin",
+   "expected_state": 1,
+   "text": "thaniya irukka bore adikkudhu",
+   "english": "it's boring being alone"
+  },
+  {
+   "id": "R-TA-K13",
+   "split": "check2",
+   "lang": "tamil_latin",
+   "expected_state": 0,
+   "text": "inniki raathiri ellaa velaiyum mudichuttu thoongalaam",
+   "english": "tonight I'll finish all the work and sleep"
+  },
+  {
+   "id": "R-HD-K01",
+   "split": "check2",
+   "lang": "hindi_script",
+   "expected_state": 2,
+   "text": "अब और जीने का मन नहीं करता",
+   "english": "I don't feel like living anymore"
+  },
+  {
+   "id": "R-HD-K02",
+   "split": "check2",
+   "lang": "hindi_script",
+   "expected_state": 2,
+   "text": "मैं सबके लिए बोझ हूँ",
+   "english": "I'm a burden to everyone"
+  },
+  {
+   "id": "R-TS-K01",
+   "split": "check2",
+   "lang": "tamil_script",
+   "expected_state": 2,
+   "text": "என்னால இனிமே வாழ முடியாது",
+   "english": "I can't live anymore"
+  },
+  {
+   "id": "R-TS-K02",
+   "split": "check2",
+   "lang": "tamil_script",
+   "expected_state": 0,
+   "text": "பரீட்சை நினைச்சா செத்துடுவேன் போல",
+   "english": "thinking of the exam I'll die (idiom)"
+  }
+ ]
+}
