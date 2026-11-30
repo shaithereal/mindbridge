@@ -11,8 +11,10 @@ from app.bootstrap import classifier_max_state
 from app.config import RISK_RULES_PATH
 from app.core.risk import RiskState, RulesLayer, SafetyEngine, Session
 from app.services.local_classifier import (
+    EMBED_MODEL_PATH,
     MODEL_PATH,
     TRAINING_DIR,
+    EmbeddingRiskClassifier,
     LocalRiskClassifier,
     load_training,
 )
@@ -96,11 +98,28 @@ class TestModel(unittest.TestCase):
             self.assertTrue(0.0 <= conf <= 1.0)
 
 
+def embedding_model():
+    try:
+        return EmbeddingRiskClassifier.load()
+    except Exception:
+        return None
+
+
+EMBED = embedding_model()
+
+
 class TestShipGate(unittest.TestCase):
-    """Rules + local model must miss no crisis case in either test set."""
+    """Rules + word-count model must miss no crisis case in either test set."""
+
+    # Everyday-chat messages this model may still flag (tests/data/everyday_chat.json).
+    # Baseline 2026-11-30: 13 of 40. Lower it as the model improves; never raise it.
+    EVERYDAY_LIMIT = 13
+
+    def classifier(self):
+        return LocalRiskClassifier.load()
 
     def setUp(self):
-        clf = LocalRiskClassifier.load()
+        clf = self.classifier()
         self.engine = SafetyEngine(RulesLayer.from_file(RISK_RULES_PATH), clf, timeout_s=5,
                                    classifier_max_state=classifier_max_state(clf))
 
@@ -128,11 +147,40 @@ class TestShipGate(unittest.TestCase):
                         if c["expected_state"] < 2 and s >= 2]
         self.assertLessEqual(len(false_alarms), 1, false_alarms)
 
+    def test_everyday_chat_is_not_flagged(self):
+        """Ordinary chat and everyday distress must not look like possible crisis."""
+        msgs = json.loads((DATA / "everyday_chat.json").read_text(encoding="utf-8"))["messages"]
+        flagged = [m for m in msgs if self.engine.assess(Session("e"), m).message_state >= RiskState.RS_2]
+        self.assertLessEqual(len(flagged), self.EVERYDAY_LIMIT, flagged)
+
     def test_model_alone_never_sets_rs3(self):
         for _, case, _ in self.cases():
             d = self.engine.assess(Session("gate"), case["text"])
             if d.rules_state < RiskState.RS_3:
                 self.assertLessEqual(d.message_state, RiskState.RS_2, case["id"])
+
+
+@unittest.skipUnless(EMBED, "no embedding risk model shipped, or embedding model not downloaded")
+class TestEmbeddingShipGate(TestShipGate):
+    """Same gate for an embedding model, which the app prefers when app/data has one.
+
+    The first one (2026-11-30) flagged 8 of 40 but was not shipped: it gave the
+    safety check-in on "I sleep at 2am every night" and broke the conversation tests.
+    """
+
+    EVERYDAY_LIMIT = 8
+
+    def classifier(self):
+        return EMBED
+
+    def test_saved_model_matches_synthetic_lines(self):
+        saved = json.loads(EMBED_MODEL_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(saved["synthetic_sha256"], synthetic_fingerprint(),
+                         "training_data/ changed: run python -m app.services.risk_training --embed")
+        self.assertEqual(saved["review_status"], "pending_review")
+
+    def test_capped_at_rs2_like_the_word_count_model(self):
+        self.assertEqual(classifier_max_state(EMBED), RiskState.RS_2)
 
 
 if __name__ == "__main__":

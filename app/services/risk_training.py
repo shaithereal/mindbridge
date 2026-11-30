@@ -411,6 +411,153 @@ def print_report(sets: dict) -> None:
               {t: list(row.values()) for t, row in s["confusion"].items()})
 
 
+# ----- embedding model -------------------------------------------------------
+# python -m app.services.risk_training --embed
+# Logistic regression on bge-small sentence embeddings, same cleaned data and
+# validation split. The crisis shift is chosen on validation only, by a rule
+# fixed before training: fewest mean false alarms with mean missed crises no
+# higher than the word-count model's (NB_MEAN_MISS).
+# First run (2026-11-30), not shipped: shift +0.75, validation missed 10.5% /
+# false alarms 15.6% (NB 12.6% / 20.3%), test sets 0 missed, everyday chat 8/40
+# flagged (NB 13/40), but it flagged "I sleep at 2am every night" and "any ideas
+# how to handle this?", breaking the conversation tests. Kaggle "Normal" posts
+# are not chat; ordinary chat lines as RS-0 training data are the likely fix.
+# Requiring both models to agree cannot keep missed crises <= NB_MEAN_MISS.
+# The app prefers app/data/risk_model_embed.json when present: ship one only
+# when the whole test suite passes with it.
+
+EMBED_CACHE = VAR_DIR / "embed_cache.npz"
+NB_MEAN_MISS = 0.126  # naive Bayes, mean of synthetic and sentiment validation
+EMBED_L2 = 1e-4
+EMBED_STEPS = 600
+SHIFTS = [x / 4 for x in range(-16, 17)]
+
+
+def embed_texts(texts: list[str]):
+    """Unit-length embeddings, cached in var/ by text (training only)."""
+    import hashlib
+
+    import numpy as np
+
+    from app.config import MODEL_CACHE_DIR
+    from app.services.semantic import _load_model
+
+    keys = [hashlib.sha1(t.encode("utf-8")).hexdigest() for t in texts]
+    cache = dict(np.load(EMBED_CACHE)) if EMBED_CACHE.exists() else {}
+    todo = sorted({(k, t) for k, t in zip(keys, texts) if k not in cache})
+    if todo:
+        print(f"embedding {len(todo)} texts ...", flush=True)
+        vecs = _load_model(MODEL_CACHE_DIR).embed([t for _, t in todo], batch_size=128)
+        for (k, _), v in zip(todo, vecs):
+            cache[k] = np.asarray(v, dtype="float32")
+        np.savez(EMBED_CACHE, **cache)
+    x = np.stack([cache[k] for k in keys])
+    return x / np.linalg.norm(x, axis=1, keepdims=True)
+
+
+def fit_logreg(x, y, weight, l2: float = EMBED_L2, steps: int = EMBED_STEPS, lr: float = 0.05):
+    """Weighted softmax regression, full-batch Adam."""
+    import numpy as np
+
+    n, d = x.shape
+    w, b = np.zeros((d, 3), dtype="float32"), np.zeros(3, dtype="float32")
+    onehot = np.eye(3, dtype="float32")[y]
+    weight = (weight / weight.sum()).astype("float32")[:, None]
+    m = [np.zeros_like(w), np.zeros_like(b)]
+    v = [np.zeros_like(w), np.zeros_like(b)]
+    for t in range(1, steps + 1):
+        z = x @ w + b
+        p = np.exp(z - z.max(axis=1, keepdims=True))
+        p /= p.sum(axis=1, keepdims=True)
+        g = (p - onehot) * weight
+        grads = [x.T @ g + 2 * l2 * w, g.sum(axis=0)]
+        for i, (param, grad) in enumerate(zip((w, b), grads)):
+            m[i] = 0.9 * m[i] + 0.1 * grad
+            v[i] = 0.999 * v[i] + 0.001 * grad ** 2
+            param -= lr * (m[i] / (1 - 0.9 ** t)) / (np.sqrt(v[i] / (1 - 0.999 ** t)) + 1e-8)
+    return w, b
+
+
+def crisis_calls(x, w, b, shift: float):
+    """Model says crisis: P(crisis) > 1 - LOW_CONFIDENCE_THRESHOLD (same as classify())."""
+    import numpy as np
+
+    z = x @ w + b
+    z[:, CRISIS] += shift
+    p = np.exp(z - z.max(axis=1, keepdims=True))
+    p /= p.sum(axis=1, keepdims=True)
+    return p[:, CRISIS] > 0.4
+
+
+def choose_shift(x, y, sources, rules_crisis, w, b) -> tuple[float, list]:
+    """Rule fixed in advance: fewest mean false alarms, mean miss <= NB_MEAN_MISS."""
+    import numpy as np
+
+    table = []
+    for shift in SHIFTS:
+        said = crisis_calls(x, w, b, shift) | rules_crisis
+        miss, fa = [], []
+        for s in ("synthetic", "sentiment"):
+            sel = sources == s
+            miss.append(float(np.mean(~said[sel & (y == CRISIS)])))
+            fa.append(float(np.mean(said[sel & (y != CRISIS)])))
+        table.append((shift, float(np.mean(miss)), float(np.mean(fa)), miss, fa))
+    ok = [r for r in table if r[1] <= NB_MEAN_MISS]
+    best = min(ok, key=lambda r: (r[2], r[1])) if ok else min(table, key=lambda r: r[1])
+    return best[0], table
+
+
+def everyday_false_checkins(clf, rules: RulesLayer) -> list[str]:
+    msgs = json.loads((TEST_DIR / "everyday_chat.json").read_text(encoding="utf-8"))["messages"]
+    return [m for m in msgs if engine_decision(clf, rules, m) >= 2]
+
+
+def main_embed(cleaning: Counter) -> dict:
+    import numpy as np
+
+    from app.services.local_classifier import EMBED_MODEL_PATH, EmbeddingRiskClassifier
+    from app.services.semantic import MODEL_NAME
+
+    rules, train, val = prepare(cleaning)
+    train = [r for r in train if r[2] in TRAIN_SOURCES]
+    val = [r for r in val if r[2] in TRAIN_SOURCES]
+    print("train rows by source/label:", dict(sorted(Counter((s, y) for _, y, s in train).items())))
+    xt = embed_texts([t for t, _, _ in train])
+    yt = np.array([y for _, y, _ in train])
+    wt = np.array([SYNTHETIC_WEIGHT if s == "synthetic" else 1 for _, _, s in train], dtype="float32")
+    w, b = fit_logreg(xt, yt, wt)
+
+    xv = embed_texts([t for t, _, _ in val])
+    yv = np.array([y for _, y, _ in val])
+    sv = np.array([s for _, _, s in val])
+    rules_crisis = np.array([rules.evaluate(t).state >= 2 for t, _, _ in val])
+    shift, table = choose_shift(xv, yv, sv, rules_crisis, w, b)
+    print("\ncrisis shift sweep on validation (mean missed / mean false alarms):")
+    for s, miss, fa, _, _ in table:
+        print(f"  {s:+.2f}  missed {miss:.1%}  false alarms {fa:.1%}{'  <- chosen' if s == shift else ''}")
+
+    model = {
+        "type": "embedding_logreg", "model": MODEL_NAME, "crisis_shift": shift,
+        "W": [[round(float(c), 5) for c in row] for row in w], "b": [round(float(c), 5) for c in b],
+        "review_status": "pending_review",
+        "sources": [SOURCES_META[s] for s in sorted({s for _, _, s in train})],
+        "synthetic_sha256": synthetic_fingerprint(),
+        "training": {"kind": "embedding_logreg", "rows": len(train), "l2": EMBED_L2, "steps": EMBED_STEPS,
+                     "synthetic_weight": SYNTHETIC_WEIGHT, "shift_rule": f"min false alarms, miss <= {NB_MEAN_MISS}",
+                     "cleaning": dict(cleaning)},
+    }
+    clf = EmbeddingRiskClassifier(model)
+    sets = report(clf, rules, val)
+    nb = LocalRiskClassifier.load()
+    print("\neveryday chat flagged as possible crisis (want 0):")
+    for name, c in (("word-count model", nb), ("embedding model", clf)):
+        hits = everyday_false_checkins(c, rules)
+        print(f"  {name}: {len(hits)}/40  {hits}")
+    EMBED_MODEL_PATH.write_text(json.dumps(model, sort_keys=True), encoding="utf-8")
+    print(f"saved {EMBED_MODEL_PATH.name}")
+    return sets
+
+
 # ----- main ------------------------------------------------------------------
 
 
@@ -435,7 +582,9 @@ def main(argv: list[str] | None = None) -> int:
 
     argv = sys.argv[1:] if argv is None else argv
     cleaning: Counter = Counter()
-    if "--report" in argv:  # stats for the saved model only
+    if "--embed" in argv:
+        sets = main_embed(cleaning)
+    elif "--report" in argv:  # stats for the saved model only
         rules = RulesLayer.from_file(RISK_RULES_PATH)
         _, val = clean(load_all(), rules, cleaning)
         sets = report(LocalRiskClassifier.load(), rules, val)
