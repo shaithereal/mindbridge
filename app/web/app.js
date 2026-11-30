@@ -207,7 +207,7 @@ function feedbackRow(reply, crisis) {
       handleError(error);
     }
   };
-  if (reply.kind === "listen" || reply.kind === "offer") {
+  if (reply.kind === "listen" || reply.kind === "offer" || reply.kind === "model") {
     row.append(
       el("button", { type: "button", class: "chip", "aria-pressed": "false", onclick: (e) => give("thumbs_up", e.currentTarget) }, "Helpful"),
       el("button", { type: "button", class: "chip", "aria-pressed": "false", onclick: (e) => give("thumbs_down", e.currentTarget) }, "Not helpful"));

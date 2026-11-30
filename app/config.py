@@ -63,6 +63,11 @@ class Settings:
     risk_classifier: str = field(
         default_factory=lambda: os.environ.get("MINDBRIDGE_RISK_CLASSIFIER", "local")
     )
+    # Everyday replies: "local" (on-device chat model when trained, scripted
+    # wording otherwise) or "none" (scripted wording only).
+    chat_model: str = field(
+        default_factory=lambda: os.environ.get("MINDBRIDGE_CHAT_MODEL", "local")
+    )
 
     # Section 6.6 / FR-6.14: proposed timeouts.
     risk_classifier_timeout_s: float = field(

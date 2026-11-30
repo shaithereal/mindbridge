@@ -165,7 +165,8 @@ def create_app(
     if engine is None:
         from app.bootstrap import build_engine
 
-        engine = build_engine(Settings())
+        settings = Settings()
+        engine = build_engine(settings, chat=settings.chat_model == "local")
 
     app = FastAPI(title="MindBridge prototype API", version="0.5")
     app.state.engine = engine

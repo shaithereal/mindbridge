@@ -1,0 +1,9 @@
+# Optional: the local chat model (app/services/chat_model.py) and its training
+# (chat_data.py, chat_finetune.py). Without these MindBridge uses scripted wording.
+# GPU build of torch (NVIDIA, CUDA 12.8):
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+#   pip install -r requirements-chat.txt
+torch>=2.6
+transformers>=4.56
+peft>=0.17
+accelerate>=1.0
