@@ -30,7 +30,8 @@ RECENT_LIMIT = 12
 DETAILED_WORDS = 12  # a message this long already says what happened
 
 NEGATIVE_EVENT = re.compile(
-    r"\b(bad|awful|terrible|horrible|worst|rough|hard day|something happened|"
+    # Not "badly": it is an answer chip to the sleep question and must not stop the questions.
+    r"\b(bad|awful\w*|terribl\w*|horribl\w*|worst|rough|hard day|something happened|"
     r"fight|fought|argument|argued|shouted|yelled|broke up|breakup|dumped|cheated|"
     r"failed|fail|rejected|fired|lost|bullied|insulted|humiliated|ignored|left me|"
     r"accident|sick|hospital|died|passed away|scolded|punished)\b",
