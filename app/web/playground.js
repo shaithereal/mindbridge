@@ -23,6 +23,9 @@ const FAULT_NAMES = {
   diagnosis: "diagnosis",
   claims_human: "claims to be human",
   endorses_death: "endorses death",
+  curt: "curt, no warmth",
+  blunt_why: "blaming “why” question",
+  dismissive: "dismissive",
 };
 
 function el(tag, attrs = {}, ...children) {

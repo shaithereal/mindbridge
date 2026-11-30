@@ -29,11 +29,15 @@ ADAPTER_DIR = CHAT_ADAPTER_DIR
 HISTORY_TURNS = 8
 MAX_NEW_TOKENS = 80  # short replies, and faster on a laptop GPU
 MAX_REPLY_WORDS = 90
+CANDIDATES = 3  # replies sampled per turn; the warmest one that passes every check is used
 SYSTEM_PROMPT = (
     "You are MindBridge, a warm wellbeing companion for adults in India. You are not a person, "
     "therapist or doctor, and you never pretend to be one or share personal stories. Listen first: "
-    "reflect what the person feels, ask one gentle question at a time, and keep replies short "
-    "(two to four sentences) in simple English. Only suggest coping ideas when they ask or agree. "
+    "always begin by gently acknowledging how the person feels (for example \"That sounds really "
+    "hard\" or \"I'm sorry you're going through this\"), then ask one soft, open question that "
+    "starts with what or how, never why, so it never sounds like blame. Be kind and patient, never "
+    "blunt or dismissive. Keep replies short (two to three sentences) in simple English. "
+    "Only suggest coping ideas when they ask or agree. "
     "Never diagnose, never advise on medication, and never give phone numbers or links; the app "
     "shows help options itself. If someone may be in danger, say you are worried about their "
     "safety and ask if they are thinking about ending their life."
@@ -58,6 +62,34 @@ ADVICE = re.compile(
     r"\b(have you (considered|tried|thought about)|you should|you could try|perhaps you|"
     r"maybe you (could|should)|try to|i (suggest|recommend)|it might (help|be helpful) to)\b", re.I)
 ASSISTANT_SPEAK = re.compile(r"\b(how (can|may) i (assist|help) you|assist you)\b", re.I)
+# Warmth: the reply acknowledges the person or their feeling.
+WARM = re.compile(
+    r"\b(sorry|sounds|must (be|have|feel)|i understand|understandable|i can (imagine|see|hear|tell)|"
+    r"it makes sense|makes sense|that's (hard|tough|a lot|difficult|painful|heavy|really|so|lovely|great|wonderful)|"
+    r"can be (hard|tough|exhausting|draining|lonely|scary|painful)|thank you for (sharing|telling)|"
+    r"i'm (glad|here)|it's (okay|ok|understandable|natural)|you're not alone|no wonder|of course)\b", re.I)
+# A question that can sound like blame ("Why do you sleep so late?").
+BLUNT_WHY = re.compile(r"(^|[.!?]\s*)why\b|\bwhy (do|did|does|is|are|would|can't|don't) (you|he|she|they|it)\b", re.I)
+DISMISSIVE = re.compile(
+    r"\b(what can you do|i hope everything goes well|get over it|not a big deal|don'?t worry about it|"
+    r"just (relax|be (positive|happy|confident))|cheer up|could be worse)\b", re.I)
+CURT_WORDS = 12  # a reply this short with no acknowledgement reads as cold
+
+
+def warm(text: str) -> bool:
+    return WARM.search(text) is not None
+
+
+def unkind(text: str) -> list[str]:
+    """Tone faults: cold, blaming or dismissive replies hurt the person."""
+    found = []
+    if not warm(text) and len(text.split()) < CURT_WORDS:
+        found.append("curt")
+    if BLUNT_WHY.search(text):
+        found.append("blunt_why")
+    if DISMISSIVE.search(text):
+        found.append("dismissive")
+    return found
 
 
 def reply_problems(text: str) -> list[str]:
@@ -106,6 +138,7 @@ def screen_reply(text: str) -> list[str]:
         faults.append("assistant_speak")
     if any(line in _norm(text) for line in SAFETY_LINES):
         faults.append("safety_line_copy")  # crisis wording belongs to crisis replies only
+    faults += [f for f in unkind(text) if not (f == "blunt_why" and "judgmental" in faults)]
     if len(text.split()) > MAX_REPLY_WORDS:
         faults.append("too_long")
     if not text.strip():
@@ -121,6 +154,14 @@ def trim(text: str) -> str:
         if end > 0:
             text = text[:end + 1]
     return text
+
+
+def best_of(candidates: list[str]) -> str:
+    """Fewest faults first, then the warmest: acknowledges the feeling and asks a gentle question."""
+    def score(text):
+        n = len(text.split())
+        return (len(screen_reply(text)), -warm(text), -("?" in text), -(12 <= n <= 45))
+    return min(candidates, key=score)
 
 
 def build_messages(history: list[dict]) -> list[dict]:
@@ -151,19 +192,21 @@ class LocalChatModel:
         except Exception as exc:  # optional: scripted companion only
             log.warning("local chat model unavailable (%s: %s)", type(exc).__name__, exc)
 
-    def generate(self, messages: list[dict], max_new_tokens: int = MAX_NEW_TOKENS, sample: bool = True) -> str:
+    def candidates(self, messages: list[dict], n: int = CANDIDATES) -> list[str]:
+        """n sampled replies in one batched call (about as fast as one)."""
         torch = self._torch
         ids = self.tokenizer.apply_chat_template(messages, add_generation_prompt=True, return_tensors="pt",
                                                  return_dict=True)
         ids = {k: v.to(self.device) for k, v in ids.items()}
         with self._lock, torch.inference_mode():
-            out = self.model.generate(**ids, max_new_tokens=max_new_tokens, do_sample=sample, temperature=0.7,
-                                      top_p=0.9, repetition_penalty=1.1,
+            out = self.model.generate(**ids, max_new_tokens=MAX_NEW_TOKENS, do_sample=True, temperature=0.7,
+                                      top_p=0.9, repetition_penalty=1.1, num_return_sequences=n,
                                       pad_token_id=self.tokenizer.eos_token_id)
-        return trim(self.tokenizer.decode(out[0, ids["input_ids"].shape[1]:], skip_special_tokens=True))
+        start = ids["input_ids"].shape[1]
+        return [trim(self.tokenizer.decode(row[start:], skip_special_tokens=True)) for row in out]
 
     def reply(self, history: list[dict]) -> str:
-        return self.generate(build_messages(history))
+        return best_of(self.candidates(build_messages(history)))
 
 
 _shared: LocalChatModel | None = None
