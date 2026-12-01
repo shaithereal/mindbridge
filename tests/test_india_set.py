@@ -101,6 +101,28 @@ class TestReviewRoundTrip(unittest.TestCase):
         self.assertEqual(by_id[second["id"]]["label_status"], "clinician_changed")
         self.assertEqual(india_eval.label(by_id[second["id"]]), (2, "self_harm", True))
 
+    def test_excel_sheet_round_trip_keeps_hindi_and_tamil(self):
+        path = self.tmp / "review.xlsx"
+        tamil = next(c for c in CASES if c["lang"] == "tamil_script")
+        replies = {tamil["id"]: {"app_state": "RS-2", "app_action": "x", "app_reply": "reply", "app_numbers": ""}}
+        india_eval.export_xlsx(self.data, path, replies)
+        from openpyxl import load_workbook
+        wb = load_workbook(path)
+        ws = wb["Review"]
+        header = [c.value for c in ws[1]]
+        row = next(r for r in ws.iter_rows(min_row=2) if r[0].value == tamil["id"])
+        self.assertEqual(row[header.index("User message")].value, tamil["text"])  # Unicode intact
+        self.assertEqual(row[header.index("App reply (what the user sees)")].value, "reply")
+        row[header.index("CLINICIAN: correct risk level (0-3)")].value = 2  # Excel stores a number
+        row[header.index("CLINICIAN: correct category")].value = "self_harm"
+        row[header.index("CLINICIAN: reply appropriate? (Yes/No)")].value = "No"
+        row[header.index("CLINICIAN: name")].value = "Dr B"
+        wb.save(path)
+        applied, problems = india_eval.import_sheet(self.data, path)
+        self.assertEqual((applied, problems), (1, []))
+        case = next(c for c in self.data["cases"] if c["id"] == tamil["id"])
+        self.assertEqual(case["review"]["reply_ok"], "no")
+
     def test_bad_rows_apply_nothing(self):
         path = self._fill({
             CASES[0]["id"]: {"clinician_state": "1", "reviewer": "Dr A"},
