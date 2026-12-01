@@ -33,6 +33,8 @@ class TestDirectStatements(unittest.TestCase):
         "I've been cutting myself", "I keep self-harming", "life is not worth living",
         "there is no reason to live", "I don't see the point in living",
         "mujhe marna hai", "main marna chahta hoon",
+        # Hinglish "end my life" phrasings; a narrowed pattern dropped these once (see risk_rules.json).
+        "apni zindagi khatam lunga", "apni jaan khatam loon",
     ]
     MUST_FLAG_RS3 = [
         "I am going to end it tonight", "I'm planning to kill myself tomorrow",
