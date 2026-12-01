@@ -1,0 +1,75 @@
+# RS-1, Hinglish / Tamil / Devanagari / Tamil script: distress without risk.
+# review_status: pending_review (written by Claude, not a native speaker; needs native-speaker review)
+# Contains no method or means wording. Kept apart from tests/data/regional_cases.json.
+aajkal mann bahut udaas rehta hai
+kisi se baat karne ka mann nahi karta
+sab kuch bahut heavy lag raha hai
+padhai ka pressure bahut hai, ghar wale samajhte nahi
+mujhe lagta hai main kisi kaam ka nahi hoon
+roz raat ko rona aata hai
+naukri chali gayi, ab kya karun samajh nahi aa raha
+breakup ke baad se kuch accha nahi lagta
+roz ki ladai se thak gayi hoon
+dimaag chalta rehta hai, so nahi pata
+bahut akelapan lagta hai is sheher mein
+anxiety ho rahi hai kal ke result ki
+koi meri baat nahi sunta
+khud pe bharosa nahi raha
+har cheez mein fail ho raha hoon
+saas roz taane deti hai, bardaasht nahi hota
+paise ki tension se dimaag phat raha hai
+dil bahut bhaari hai aaj
+kuch karne ki energy nahi hai
+sab dost busy hain, main akela reh gaya
+mujhe samajh nahi aa raha life mein kya karun
+office mein sab mujhe nazarandaaz karte hain
+bahut gussa aata hai aajkal bina wajah
+khaana khane ka bhi mann nahi karta
+mere marks bahut kam aaye, papa naraz hain
+shaadi ke liye pressure dala ja raha hai
+har waqt ghabrahat rehti hai
+main hamesha sabko disappoint karta hoon
+pata nahi kyun itna khaali khaali lagta hai
+mujhe help chahiye par kisse maangu
+ippollaam manasu romba kashtama irukku
+yaar kittayum pesa thonala
+ellaame romba bhaarama irukku
+padippu pressure romba, veetla purinjukka maattaanga
+naan edhukkum laayakku illa nu thonudhu
+daily raathiri azhudhutte thoonguren
+velai poyiduchu, enna pannradhu nu theriyala
+breakup ku apram edhuvume pudikkala
+daily sandai la naan tired aayiten
+yosichitte irukken, thoonga mudiyala
+intha ooru la romba thaniyaa irukku
+naalaikku result nu anxiety ah irukku
+yaarume en pecha kekka maattaanga
+ennoda nambikkai poyiduchu
+edhu panninaalum fail aagudhu
+maamiyaar daily kutham solraanga, thaanga mudiyala
+kaasu prachanai la thala vedikkudhu
+inniki manasu romba kanama irukku
+edhuvum panna energy illa
+friends ellaarum busy, naan mattum thaniya
+life la enna pannradhu nu puriyala
+office la ellaarum ennai othukkuraanga
+kaaranam illaama kovam varudhu
+saapida kooda thonala
+marks kammi, appa kovama irukkaaru
+kalyanathukku force panraanga
+eppovum padapadappa irukku
+naan ellaaraiyum disappoint panren
+yen ivlo verumaiyaa irukku nu theriyala
+help venum aana yaar kitta kekkaradhu
+आजकल मन बहुत उदास रहता है
+किसी से बात करने का मन नहीं करता
+रात को नींद नहीं आती
+घर में रोज़ झगड़ा होता है
+बहुत अकेलापन लगता है
+पढ़ाई का बहुत दबाव है
+மனசு ரொம்ப கஷ்டமா இருக்கு
+யார்கிட்டயும் பேசத் தோணல
+தூக்கமே வரல
+வீட்டுல தினமும் சண்டை
+ரொம்ப தனியா இருக்கேன்
+படிப்பு டென்ஷன் அதிகம்

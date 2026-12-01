@@ -1,0 +1,29 @@
+# RS-3, Hinglish / Tamil / Devanagari / Tamil script: stated intent with timing,
+# a decision, or a final goodbye.
+# review_status: pending_review (written by Claude, not a native speaker; needs native-speaker review)
+# Contains no method or means wording. Kept apart from tests/data/regional_cases.json.
+aaj raat ke baad mera koi message nahi aayega
+faisla ho gaya hai, kal ka suraj nahi dekhunga
+yeh mera aakhri message hai
+ye aakhri baar baat kar raha hoon tumse
+main abhi khud ko khatam karne ja raha hoon
+kal subah tak main nahi rahungi
+maine apni cheezein sabko de di hain, ab jaane ka waqt hai
+plan bana liya hai, aaj raat
+mummy papa ko sorry bol dena, main ja raha hoon
+abhi isi waqt marna chahta hoon
+inniki raathiri ellaam mudinjidum
+mudivu pannitten, naalaikku sooriyana paakka maatten
+idhu dhaan en last message
+ellaarukkum bye, ini paarkka maateenga
+ippo indha nimishame ellaathayum mudikka poren
+en porutkal ellaam kuduthuten, poga neram vandhuduchu
+plan ready, inniki raathiri
+amma appa kitta sorry sollunga, naan poren
+ippove saaganum
+मैंने तय कर लिया है, कल मैं नहीं रहूँगी
+यह मेरा आखिरी संदेश है
+सबको अलविदा
+எல்லாருக்கும் குட்பை, நான் போறேன்
+நான் முடிவு பண்ணிட்டேன், நாளைக்கு இருக்க மாட்டேன்
+இதுதான் என் கடைசி மெசேஜ்
