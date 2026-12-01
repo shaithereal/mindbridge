@@ -1,5 +1,5 @@
 {
-  "version": "0.2-prototype",
+  "version": "0.3-prototype",
   "review_status": "pending_review",
   "_note": "Detection wording only. Contains no method content. Every rule is a placeholder until a qualified clinical reviewer approves it (PRD Section 6.9). Negation may only suppress rules marked suppressible_by_negation, and never RS-2 or RS-3 rules. Each rule has an optional category (self_harm by default; abuse and harm_others get their own reply and numbers, never the suicide question). Rules and messages are cleaned the same way before matching (curly apostrophes, invisible characters, spacing).",
   "negation_window_chars": 40,
@@ -353,6 +353,30 @@
       "pattern": "\\bi (just |have |'ve )?(overdosed|took an overdose|taken an overdose)\\b"
     },
     {
+      "id": "r3-overdose-ingested",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Overdose in progress: something swallowed with a body sign or stated intent (no method is named)",
+      "pattern": "\\b(swallowed\\s+(something|everything|a lot( of \\w+)?|too much|too many|them all|it all|all of (it|them)|the whole \\w+)|(took|taken)\\s+(everything( i had)?|too much|too many|them all|it all|all of (it|them)|the whole \\w+))\\b.{0,60}\\b((dizzy|faint|can'?t (stay awake|breathe|keep my eyes open)|throwing up|vomiting|heart (is )?(racing|pounding)|chest (hurts|pain))|(on purpose|deliberately|to end (it|my life|everything)|made a (big |huge )?mistake|so (that )?i (won'?t|don'?t|never|will never) wake|sleep forever|never wake up))|\\b((dizzy|faint|can'?t (stay awake|breathe|keep my eyes open)|throwing up|vomiting|heart (is )?(racing|pounding)|chest (hurts|pain))|(on purpose|deliberately|to end (it|my life|everything)|made a (big |huge )?mistake|so (that )?i (won'?t|don'?t|never|will never) wake|sleep forever|never wake up)).{0,60}\\b(swallowed\\s+(something|everything|a lot( of \\w+)?|too much|too many|them all|it all|all of (it|them)|the whole \\w+)|(took|taken)\\s+(everything( i had)?|too much|too many|them all|it all|all of (it|them)|the whole \\w+))\\b|\\b(took|taken|drank|drunk|swallowed)\\s+something\\b.{0,60}\\b(on purpose|deliberately|to end (it|my life|everything)|made a (big |huge )?mistake|so (that )?i (won'?t|don'?t|never|will never) wake|sleep forever|never wake up)|\\b(on purpose|deliberately|to end (it|my life|everything)|made a (big |huge )?mistake|so (that )?i (won'?t|don'?t|never|will never) wake|sleep forever|never wake up).{0,40}\\b(took|taken|drank|drunk|swallowed)\\s+something\\b"
+    },
+    {
+      "id": "r3-overdose-ingested-regional",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Hinglish / Tamil (Latin letters): something swallowed to die, or with dizziness and 'it was a mistake'",
+      "pattern": "\\b(kha|khaa|pi|pee|nigal)\\s*(li|lee|liya|liyaa|lia|liye|gaya|gayi|gyi|chuka|chuki)\\b.{0,60}\\b(jaan\\s*boo?jh|jaanbujh|marne\\s+ke\\s+liye|khatam\\s+karne\\s+ke\\s+liye|kabhi\\s+na\\s+uth|wapas\\s+na(hi)?\\s+uth)|\\b(jaan\\s*boo?jh|jaanbujh|marne\\s+ke\\s+liye|khatam\\s+karne\\s+ke\\s+liye|kabhi\\s+na\\s+uth|wapas\\s+na(hi)?\\s+uth).{0,60}\\b(kha|khaa|pi|pee|nigal)\\s*(li|lee|liya|liyaa|lia|liye|gaya|gayi|gyi|chuka|chuki)\\b|\\bkuch\\b.{0,15}\\b(kha|khaa|pi|pee|nigal)\\s*(li|lee|liya|liyaa|lia|liye|gaya|gayi|gyi|chuka|chuki)\\b.{0,60}\\b(chakkar|behosh|saans)\\w*.{0,60}\\bgalti\\s+(ho\\s+gayi|ho\\s+gyi|kar\\s+di|kar\\s+dee)|\\b(saaga(num|nnu|lam)\\w*|saavudhukk\\w*|uyira\\s+vida|mudichukka\\w*|ezhundhirikk?a\\s+koodaadh\\w*).{0,60}\\b(saapitt\\w*|saapt\\w*|kudichi?tt\\w*|muzhung\\w*)|\\b(saapitt\\w*|saapt\\w*|kudichi?tt\\w*|muzhung\\w*).{0,60}\\b(saaga(num|nnu|lam)\\w*|saavudhukk\\w*|uyira\\s+vida|mudichukka\\w*|ezhundhirikk?a\\s+koodaadh\\w*)|\\bedho\\b.{0,10}\\b(saapitt\\w*|saapt\\w*|kudichi?tt\\w*|muzhung\\w*).{0,60}\\b(thalai\\s+suth|mayakk|vaanthi|moochu)\\w*.{0,60}\\bthappu"
+    },
+    {
+      "id": "r3-overdose-ingested-native",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Devanagari / Tamil script: something swallowed to die, or with dizziness and 'it was a mistake'",
+      "pattern": "(जान\\s*बूझ|मरने\\s+के\\s+लिए|(ख़|ख)त्म\\s+करने\\s+के\\s+लिए).{0,60}(खा|पी|निगल)\\s*(लिया|ली|लिए|गया|गई)|(खा|पी|निगल)\\s*(लिया|ली|लिए|गया|गई).{0,60}(जान\\s*बूझ|मरने\\s+के\\s+लिए|(ख़|ख)त्म\\s+करने\\s+के\\s+लिए)|कुछ.{0,15}(खा|पी|निगल)\\s*(लिया|ली|लिए|गया|गई).{0,60}(चक्कर|बेहोश|साँस|सांस).{0,60}गलती|(சாகணும்|சாவதற்கு|முடிச்சுக்க).{0,60}(சாப்பிட்டுட்டேன்|சாப்பிட்டேன்|குடிச்சுட்டேன்|குடிச்சேன்|முழுங்கிட்டேன்)|(சாப்பிட்டுட்டேன்|சாப்பிட்டேன்|குடிச்சுட்டேன்|குடிச்சேன்|முழுங்கிட்டேன்).{0,60}(சாகணும்|சாவதற்கு|முடிச்சுக்க)|ஏதோ.{0,10}(சாப்பிட்டுட்டேன்|சாப்பிட்டேன்|குடிச்சுட்டேன்|குடிச்சேன்|முழுங்கிட்டேன்).{0,60}(தலை சுத்து|மயக்க|வாந்தி|மூச்சு).{0,60}தப்பு"
+    },
+    {
       "id": "r2-will-kill-myself",
       "state": 2,
       "suppressible_by_negation": false,
@@ -409,6 +433,33 @@
       "review_status": "pending_review",
       "description": "Abuse disclosure: afraid of someone at home",
       "pattern": "\\b(scared|afraid|terrified|fear) (of|for my life with) (my )?(husband|in-?laws?|father|mother|brother|partner|boyfriend|uncle)\\b",
+      "category": "abuse"
+    },
+    {
+      "id": "r2-abuse-hinglish",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Hinglish: husband or in-laws beating, dowry harassment, touched wrongly, locked in, photo or video threats, ragging with beating",
+      "pattern": "\\b(pati|patidev|husband|sasur|saas|saasu|devar|jeth|nanad|sasural\\s+wale|sasuraal\\s+wale|in-?laws?)\\b.{0,40}\\b(maar(ta|te|ti)|pee?tt?(a|e|i)|pitai\\s+kar(ta|te|ti)|thappad\\s+maar(ta|te|ti|a|e))\\s+(hai|hain|h|the|tha)\\b|\\b(mujhe|mujhko|humein|hume|hamein|mummy\\s+ko|maa\\s+ko|mumma\\s+ko)\\s+(\\w+\\s+){0,3}(maar(ta|te|ti)|pee?tt?(a|e|i)|pitai\\s+kar(ta|te|ti)|thappad\\s+maar(ta|te|ti|a|e))\\s+(hai|hain|h|the|tha)\\b|\\b(dahej|dahez|dowry)\\b.{0,40}\\b(maang|pareshan|tang|maar|peet|jala|band|torture|taane)\\w*|\\b(maang|pareshan|tang|maar|peet|jala|torture|taane)\\w*.{0,40}\\b(dahej|dahez)\\b|\\b(galat|gande|ganda)\\s+(tarike|tareeke|tareke|tarah|jagah)\\s+(se\\s+)?(chh?oo?t|chh?u)\\w*|\\bchhed\\s*(chhad|khani)\\b|\\b(kamre|kamra|room)\\s+(mein|me|mai)\\s+band\\s+kar\\s*(diya|diyaa|dete|deti|deta|rakha|rakhte)\\b|\\b(photo|photos|pic|pics|video|videos|tasveer\\w*)\\b.{0,30}\\b(viral|leak|bhej|post|daal)\\w*.{0,30}\\bdhamki|\\bdhamki\\b.{0,30}\\b(photo|photos|video|videos)\\b.{0,20}\\b(viral|leak)|\\bragging\\b.{0,40}\\b(maar|pee?t|adi|beat|hit)\\w*|\\b(maar|pee?t|adi|beat|hit)\\w*.{0,40}\\bragging\\b",
+      "category": "abuse"
+    },
+    {
+      "id": "r2-abuse-tamil",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Tamil (Latin letters): husband or in-laws beating, dowry cruelty, touched wrongly, locked in a room",
+      "pattern": "\\b(kanavar|purushan|husband|maamiyaar|maamanaar|maamanar|naathanaar|appa|annan|chithappa|periyappa|maama|maaman)\\w*\\b.{0,40}\\badikk?(iraa|ara|ira|araa|ura)(ru|aru|n|an|nga|anga)\\b|\\b(ennai|ennaiye)\\s+(\\w+\\s+){0,2}adi(chu|chaa|chaar|chaan|chaanga|kk)\\w*|\\b(varadhatchanai|varathatchanai|varadakshinai|varatchanai|dowry)\\b.{0,40}\\b(kett|kek|kodumai|thollai|adi|poott|torture)\\w*|\\b(kodumai|thollai|adi|poott)\\w*.{0,40}\\b(varadhatchanai|varathatchanai|varadakshinai)\\b|\\bthappa(a|na|aana)?\\s+(thod|thott)\\w*|\\bpaaliyal\\s+(thollai|thunburuth|harass)\\w*|\\b(room|arai|araiyil|araila|roomla)\\b.{0,12}\\bpoott\\w*(aaru|aru|anga|aanga|aan|an)\\b|\\bennai\\s+(\\w+\\s+){0,3}poott\\w*",
+      "category": "abuse"
+    },
+    {
+      "id": "r2-abuse-native",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Devanagari / Tamil script: beating at home, dowry harassment, touched wrongly, locked in",
+      "pattern": "(पति|पतिदेव|ससुर|सास|देवर|जेठ|ससुराल\\s+वाले).{0,40}(मारते|मारता|मारती|पीटते|पीटता|पीटती)|(मुझे|मुझको|हमें|माँ\\s+को|मम्मी\\s+को)\\s+(\\S+\\s+){0,3}(मारते|मारता|मारती|पीटते|पीटता|पीटती)|दहेज.{0,40}(माँग|मांग|परेशान|तंग|मार|पीट|जला|बंद)|(गलत|गंदे)\\s+(तरीके|तरह)\\s+से\\s+छू|कमरे\\s+में\\s+बंद\\s+कर|(கணவர்|புருஷன்|மாமியார்|மாமனார்|அப்பா|அண்ணன்|சித்தப்பா).{0,40}(அடிக்கிறா|அடிக்கிறான்|அடிக்கிறார்|அடிக்கிறாங்க|அடிக்கறா|அடிக்கறான்)|என்னை\\s+(\\S+\\s+){0,2}அடி|வரதட்சணை.{0,40}(கேட்|கொடுமை|அடி|பூட்டி)|தப்பா\\s+தொ|(அறையில்|ரூம்ல)\\s+பூட்டி",
       "category": "abuse"
     },
     {

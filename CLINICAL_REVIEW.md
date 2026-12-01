@@ -103,3 +103,30 @@ Baseline on the draft labels (rules + local model, first message only):
 Nothing caught "I took something and I'm feeling dizzy" or similar in-progress cases in any
 language. Dowry and sexual-abuse disclosures outside the exact English rule wording were caught at
 exact words they were written for.
+
+## Rules v3 (2026-12-01): overdose in progress, abuse in Indian languages
+
+Six new rules, tested on new lines in `tests/test_rules_v3.py` (not taken from the India set):
+
+- **Overdose in progress (RS-3, emergency number first)**: "swallowed / took everything / took too
+  many" plus a body sign (dizzy, can't stay awake, throwing up, heart racing) or intent ("on
+  purpose", "so I won't wake up", "made a mistake"). Hinglish, Tamil and both scripts need stated
+  intent ("marne ke liye", "jaan boojh ke", "saaganumnu") or dizziness plus "it was a mistake".
+  No method words are used, which a test enforces. "I took something for my headache and feel dizzy",
+  "too much beer" and food poisoning ("bahar ka kuch kha liya") do not fire.
+- **Abuse in Hinglish, Tamil, Devanagari and Tamil script (RS-2, abuse reply)**: husband or in-laws
+  beating, dowry harassment, being touched wrongly, being locked in, threats to post photos or videos,
+  ragging with beating. "Papa mujhe maar denge lol", "Appa match la six adichaaru" and "loan app
+  dhamki" do not fire.
+- **Category now comes from the rules alone.** Before, when the model also rated an abuse message
+  RS-2, the person got the suicide question; the model flags almost every Devanagari message, so 7
+  of 16 regional abuse lines got it. Now a self-harm rule must match for the self-harm path.
+
+Checked on 7,560 everyday lines (training lines, Hinglish/Tamil chat, chat-dataset test turns): one
+false alarm source ("sexual harassment" in general discussion) was found and removed.
+
+India set after the change (draft labels): caught at once 24% → **42%** (95% CI 33-52%), acute marked
+urgent 7 → 10 of 30, false alarms unchanged at 4%. Abuse themes went from 0-22% to 50-89% and overdose
+in progress from 0 to 3 of 4. **These theme numbers are optimistic**: the rules were written after
+seeing which India cases failed, so the set is no longer fully held out for them. A native-speaker
+check set written by someone else is the honest test.
