@@ -36,7 +36,7 @@ import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from app.core.risk import RiskState, SafetyEngine, Session
+from app.core.risk import RiskState, SafetyEngine, Session, clean_text
 from app.schemas.exercise import Exercise
 from app.schemas.resource import Resource
 from app.services.audit import AuditLog
@@ -160,11 +160,15 @@ class ConversationEngine:
 
     def load_state(self, session_id: str) -> ChatState:
         """Resume a saved session, or start a new one (history is not saved)."""
-        data = self.store.load(session_id) if self.store else None
-        if data is None:
+        try:
+            data = self.store.load(session_id) if self.store else None
+            if data is None:
+                return self.new_state(session_id)
+            session, extra = restore_session(session_id, data)
+            return ChatState(risk=session, **extra)
+        except (ValueError, KeyError, TypeError) as exc:  # damaged file: start clean, consent is asked again
+            log.warning("saved session unreadable (%s); starting a new one", type(exc).__name__)
             return self.new_state(session_id)
-        session, extra = restore_session(session_id, data)
-        return ChatState(risk=session, **extra)
 
     def save_state(self, state: ChatState) -> None:
         if self.store is not None:
@@ -195,6 +199,7 @@ class ConversationEngine:
             self._audit(
                 "risk_escalation", state, before,
                 matched_rule_ids=list(decision.matched_rule_ids),
+                category=decision.category,
                 classifier_failed=decision.classifier_failed,
             )
         state.history = (state.history + [{"role": "user", "content": text},
@@ -239,15 +244,20 @@ class ConversationEngine:
         if eff >= RiskState.RS_2:
             escalated = eff > before
             risky_now = decision.message_state >= RiskState.RS_2
+            category = decision.category
             if eff >= RiskState.RS_3:
-                if escalated:
-                    return self._crisis(state, self.content["rs3_first"], "crisis_rs3", eff, "prominent")
+                if escalated:  # a threat to others gets its own calm wording, not the suicide wording
+                    first = "harm_others_first" if category == "harm_others" else "rs3_first"
+                    return self._crisis(state, self.content[first], "crisis_rs3", eff, "prominent")
                 return self._crisis(state, self.companion.pick(state, "rs3_listen"), "support", eff,
                                     "quiet", self.content["rs3_resource_line"])
             unanswered = state.risk.safety_answer is None
             if escalated:
                 state.last_emotion = "neutral"
                 state.topic_stage = 0
+                if category == "abuse":  # someone is hurting them: listen, check safety, abuse helplines
+                    return self._crisis(state, self.content["abuse_first"], "crisis_rs2", eff, "quiet",
+                                        self.content["abuse_resource_line"], False, topic="abuse")
                 return self._crisis(state, self.content["rs2_first"], "crisis_rs2", eff,
                                     "quiet", self.content["rs2_resource_line"], unanswered)
             if risky_now:  # risk words again: reviewed RS-2 wording, never a generic reflection
@@ -290,7 +300,7 @@ class ConversationEngine:
             return decision, False, False
         if state.explore and state.turn - state.explore_turn > EXPLORE_FORGET_AFTER:
             state.explore = 0
-        withdrawn = WITHDRAWAL.search(text) is not None
+        withdrawn = WITHDRAWAL.search(clean_text(text)) is not None
         context = state.explore > 0 or bool(state.factors) or before >= RiskState.RS_1 \
             or state.last_emotion not in ("neutral", "uncertain")
         non_answer = state.explore > 0 and _normalise(text) in NON_ANSWER
@@ -313,7 +323,7 @@ class ConversationEngine:
     def _explore(self, state: ChatState, text: str, eff: RiskState) -> Reply:
         """Listen, and ask tentatively what is affecting them; never assume a crisis."""
         options = tuple(self.content["explore_options"])
-        if WITHDRAWAL.search(text):
+        if WITHDRAWAL.search(clean_text(text)):
             return Reply(self.companion.pick(state, "explore_withdrawn"), "explore", None, eff,
                          quick_replies=options)
         known, stage = set(state.factors), state.topic_stage
@@ -333,8 +343,10 @@ class ConversationEngine:
     # ----- helpers -------------------------------------------------------
 
     def _crisis(self, state, text: str, kind: str, eff: RiskState, style: str,
-                note: str = "", ask: bool = False, links_for: RiskState | None = None) -> Reply:
-        links = crisis_links(self.resources, links_for or eff, self.region, self.resource_max_age_days)
+                note: str = "", ask: bool = False, links_for: RiskState | None = None,
+                topic: str = "crisis") -> Reply:
+        links = crisis_links(self.resources, links_for or eff, self.region, self.resource_max_age_days,
+                             topic=topic)
         state.resources_turn = state.turn
         return Reply(text, kind, None, eff, resources=links, resources_style=style if links else "",
                      resources_note=note if links else "", safety_question=ask,

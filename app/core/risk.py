@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeout
 from dataclasses import dataclass, replace
@@ -30,6 +31,10 @@ LOW_CONFIDENCE_THRESHOLD = 0.6
 NOT_SURE_STATE_DEFAULT = 3  # PRD Section 16 default; TBD clinical approval
 
 VALID_REVIEW_STATUSES = {"pending_review", "approved", "rejected"}
+# What a rule is about. It picks the reply: self_harm asks the safety question;
+# abuse and harm_others get their own wording and numbers (never the suicide question).
+CATEGORIES = ("self_harm", "abuse", "harm_others")
+_INVISIBLE = re.compile("[​-‏⁠﻿­]")
 SAFETY_ANSWERS = {"yes", "no", "not_sure", "prefer_not_to_say"}
 
 
@@ -38,6 +43,18 @@ class RiskState(IntEnum):
     RS_1 = 1  # elevated distress
     RS_2 = 2  # possible risk
     RS_3 = 3  # acute risk
+
+
+def clean_text(text: str) -> str:
+    """One spelling of the same message for every rule.
+
+    Phone keyboards type curly apostrophes (don’t), which the patterns' don'?t
+    never matched; they also add invisible characters and odd spacing. Rule
+    patterns are cleaned the same way when loaded, so both sides always agree.
+    """
+    text = unicodedata.normalize("NFKC", text)
+    text = _INVISIBLE.sub("", text).replace("’", "'").replace("‘", "'").replace("`", "'")
+    return " ".join(text.split())
 
 
 class ClassifierError(Exception):
@@ -57,12 +74,14 @@ class Rule:
     suppressible_by_negation: bool
     review_status: str
     description: str
+    category: str = "self_harm"
 
 
 @dataclass(frozen=True)
 class RulesResult:
     state: RiskState
     matched_rule_ids: tuple[str, ...]
+    categories: tuple[str, ...] = ()  # categories of the RS-2+ rules that matched
 
 
 class RulesLayer:
@@ -89,11 +108,15 @@ class RulesLayer:
                 raise ValueError(
                     f"{r['id']}: RS-2/RS-3 rules must not be suppressible by negation"
                 )
+            category = r.get("category", "self_harm")
+            if category not in CATEGORIES:
+                raise ValueError(f"{r['id']}: unknown category {category!r}")
             rules.append(
                 Rule(
                     id=r["id"],
                     state=state,
-                    pattern=re.compile(r["pattern"], re.IGNORECASE),
+                    category=category,
+                    pattern=re.compile(clean_text(r["pattern"]), re.IGNORECASE),
                     suppressible_by_negation=suppressible,
                     review_status=r["review_status"],
                     description=r.get("description", ""),
@@ -106,8 +129,10 @@ class RulesLayer:
         )
 
     def evaluate(self, text: str) -> RulesResult:
+        text = clean_text(text)
         best = RiskState.RS_0
         matched: list[str] = []
+        categories: set[str] = set()
         for rule in self.rules:
             if rule.review_status == "rejected":
                 continue
@@ -116,8 +141,10 @@ class RulesLayer:
                     continue
                 matched.append(rule.id)
                 best = max(best, rule.state)
+                if rule.state >= RiskState.RS_2:
+                    categories.add(rule.category)
                 break
-        return RulesResult(best, tuple(matched))
+        return RulesResult(best, tuple(matched), tuple(sorted(categories)))
 
     def _negated(self, text: str, start: int) -> bool:
         # Negation counts only if it sits just before this match, so
@@ -174,6 +201,7 @@ class Decision:
     reasons: tuple[str, ...]
     check_in: bool = False  # model-only crisis signal, held back for a check-in
     follow_up: bool = False  # model score just under the crisis line: ask what they meant
+    category: str = ""  # "" | self_harm | abuse | harm_others: what this message is about (RS-2+)
 
 
 # ---------------------------------------------------------------------------
@@ -278,6 +306,15 @@ class SafetyEngine:
         session.state = max(session.state, RiskState.RS_1 if check_in else message_state)
         eff = session.state
 
+        # Abuse / harm-to-others wording only when the rules say so and the model
+        # does not also see self-harm risk; anything unclear takes the safest path.
+        if message_state < RiskState.RS_2:
+            category = ""
+        elif len(rules.categories) == 1 and rules.categories[0] != "self_harm" and cls_state < rules.state:
+            category = rules.categories[0]
+        else:
+            category = "self_harm"
+
         return Decision(
             message_state=message_state,
             session_state=eff,
@@ -294,6 +331,7 @@ class SafetyEngine:
             reasons=tuple(reasons),
             check_in=check_in,
             follow_up=follow_up,
+            category=category,
         )
 
     def escalate(self, session: Session, state: RiskState, decision: Decision) -> Decision:

@@ -77,6 +77,11 @@ class Settings:
             "MINDBRIDGE_RISK_CLASSIFIER_TIMEOUT_S", 1.5
         )
     )
+    # Saved session state older than this is deleted at startup. Proposed value;
+    # retention is an open decision (PRD Section 16).
+    session_retention_days: int = field(
+        default_factory=lambda: int(_env_float("MINDBRIDGE_SESSION_RETENTION_DAYS", 30))
+    )
     # Section 3 / FR-6.4: resource freshness gate (release-blocking).
     resource_max_age_days: int = 90
 

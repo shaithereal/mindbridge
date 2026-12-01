@@ -102,6 +102,11 @@ def build_engine(
     if problems:
         raise StartupError("exercises failed validation: " + "; ".join(problems))
 
+    store = SessionStore(sessions_dir)
+    purged = store.purge(settings.session_retention_days)
+    if purged:
+        log.info("removed %d saved sessions older than %d days", purged, settings.session_retention_days)
+
     classifier = classifier or default_classifier(settings)
     safety = SafetyEngine(
         RulesLayer.from_file(RISK_RULES_PATH),
@@ -117,7 +122,7 @@ def build_engine(
         resources=resources,
         region=settings.default_region,
         resource_max_age_days=settings.resource_max_age_days,
-        store=SessionStore(sessions_dir),
+        store=store,
         audit=AuditLog(audit_path),
         rng=rng,
         semantic=shared_matcher(SEMANTIC_EXAMPLES_PATH, MODEL_CACHE_DIR) if semantic else None,

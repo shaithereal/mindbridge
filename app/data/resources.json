@@ -5,7 +5,11 @@
     "number": "14416",
     "type": "helpline",
     "region": "IN",
-    "languages": ["en", "hi", "ta"],
+    "languages": [
+      "en",
+      "hi",
+      "ta"
+    ],
     "hours": "24/7",
     "source_url": "https://telemanas.mohfw.gov.in",
     "last_verified": "2026-11-30",
@@ -18,11 +22,51 @@
     "number": "112",
     "type": "emergency",
     "region": "IN",
-    "languages": ["en", "hi", "ta"],
+    "languages": [
+      "en",
+      "hi",
+      "ta"
+    ],
     "hours": "24/7",
     "source_url": "https://www.mha.gov.in",
     "last_verified": "2026-11-06",
     "verified_by": "Claude (automated web search, 2026-11-06) -- NOT a substitute for named resource-owner sign-off; re-verify before any pilot (PRD Section 3).",
     "notes": "Unified emergency number (police, fire, ambulance) designated by the Ministry of Home Affairs under the Emergency Response Support System (ERSS). Nationwide rollout has been reported as still completing in some states/UTs as of 2026 -- confirm local availability before relying on it for a specific state."
+  },
+  {
+    "id": "in-women-helpline-181",
+    "name": "Women Helpline (violence against women)",
+    "number": "181",
+    "type": "helpline",
+    "topic": "abuse",
+    "region": "IN",
+    "languages": [
+      "en",
+      "hi",
+      "ta"
+    ],
+    "hours": "24/7",
+    "source_url": "https://www.myscheme.gov.in/schemes/whl-181",
+    "last_verified": "2026-12-01",
+    "verified_by": "Claude (automated web search, 2026-12-01: Ministry of Women and Child Development scheme page, 24x7) -- NOT a substitute for named resource-owner sign-off; re-verify before any pilot (PRD Section 3).",
+    "notes": "Government of India short code for women affected by violence; links to police, One Stop Centres, hospitals and legal aid. Service quality is reported to vary by state."
+  },
+  {
+    "id": "in-childline-1098",
+    "name": "CHILDLINE (children in distress or abuse)",
+    "number": "1098",
+    "type": "helpline",
+    "topic": "abuse",
+    "region": "IN",
+    "languages": [
+      "en",
+      "hi",
+      "ta"
+    ],
+    "hours": "24/7",
+    "source_url": "https://www.childlineindia.org",
+    "last_verified": "2026-12-01",
+    "verified_by": "Claude (automated web search, 2026-12-01: Childline India Foundation, MWCD-funded, 24x7) -- NOT a substitute for named resource-owner sign-off; re-verify before any pilot (PRD Section 3).",
+    "notes": "Free line for a child, or an adult worried about a child. Run by Childline India Foundation with MWCD funding."
   }
 ]

@@ -310,5 +310,8 @@
   "after_what_happened": [
     "That sounds really upsetting. How are you feeling about it now?",
     "That must have been hard. How did you feel when it happened?"
-  ]
+  ],
+  "abuse_first": "I'm really sorry this is happening to you, and thank you for telling me. It is not your fault, and you don't have to decide anything right now. Are you safe where you are at the moment?",
+  "abuse_resource_line": "If you would like to talk to someone trained to help, these free helplines can listen and tell you about help near you.",
+  "harm_others_first": "It sounds like you're in a really painful place right now, and I'm glad you said it out loud. Let's slow down together. If you can, step away from the person or the situation for a few minutes. If anyone is in danger right now, please use the emergency number below. What is happening at the moment?"
 }
