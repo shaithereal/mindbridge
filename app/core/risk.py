@@ -306,11 +306,13 @@ class SafetyEngine:
         session.state = max(session.state, RiskState.RS_1 if check_in else message_state)
         eff = session.state
 
-        # Abuse / harm-to-others wording only when the rules say so and the model
-        # does not also see self-harm risk; anything unclear takes the safest path.
+        # Abuse / harm-to-others wording when only rules of that category matched. A
+        # self-harm rule too means the self-harm path. The model cannot tell topics
+        # apart (or read Hindi and Tamil), and its signals are explored, never asked
+        # about at once, so it does not decide the category.
         if message_state < RiskState.RS_2:
             category = ""
-        elif len(rules.categories) == 1 and rules.categories[0] != "self_harm" and cls_state < rules.state:
+        elif len(rules.categories) == 1 and rules.categories[0] != "self_harm":
             category = rules.categories[0]
         else:
             category = "self_harm"

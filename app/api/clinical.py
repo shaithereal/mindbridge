@@ -150,7 +150,7 @@ DECISIONS = [
                 "“dowry harassment”, sexual abuse) gets a listening reply that asks “Are you safe where you "
                 "are?” with Women Helpline 181 and CHILDLINE 1098 beside the emergency number; no suicide "
                 "question. “I'm going to hurt him” (RS-3) gets a calm reply with the emergency number. If "
-                "the person also shows self-harm risk, or the model sees it, the usual self-harm reply is "
+                "a self-harm rule also matches the same message, the usual self-harm reply is "
                 "used. 181 and 1098 were checked by web search on 2026-12-01, not by their owners.",
     },
     {

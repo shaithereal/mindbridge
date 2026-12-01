@@ -13,7 +13,7 @@ flowchart TD
 
     subgraph SAFE[Safety engine: app/core/risk.py]
         direction TB
-        CLEAN[clean_text: curly quotes, invisible characters, spacing] --> RULES[Rules: risk_rules.json<br/>52 regex rules, each with a state and a category]
+        CLEAN[clean_text: curly quotes, invisible characters, spacing] --> RULES[Rules: risk_rules.json<br/>58 regex rules, each with a state and a category]
         CLEAN --> MODEL[Local risk model: embeddings classifier<br/>1.5 s timeout, skipped for "ok" / "yes"]
         RULES --> DEC[Decision: highest state wins,<br/>session state never goes down]
         MODEL -->|capped at RS-2| DEC
@@ -46,8 +46,9 @@ Rules of the ladder:
   the safety question.
 - Rules that fire at RS-2 or RS-3 cannot be switched off by "not" (checked when rules load).
 - **Category** (new): every rule is `self_harm` (default), `abuse` or `harm_others`. Abuse or
-  harm-to-others wording is used only when the rules say so and the model does not rate the message
-  as high as the rules do. Anything unclear takes the `self_harm` path.
+  harm-to-others wording is used when only rules of that category match. If a self-harm rule also
+  matches, the `self_harm` path is used. The model does not pick the category: it cannot tell topics
+  apart or read Hindi and Tamil.
 - Numbers come only from `resources.json` through `crisis_links(topic=...)`. Each number carries a
   `topic` (`crisis` or `abuse`); the emergency number goes with every topic. Entries older than 90
   days are never shown, and the app refuses to start without fresh crisis numbers.
