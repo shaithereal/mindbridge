@@ -50,6 +50,21 @@ class TestRegionalRules(unittest.TestCase):
         for text in ("apni jaan le lunga", "apni zindagi khatam lunga", "main apni life khatam karna chahta hoon"):
             self.assertGreaterEqual(self.rules.evaluate(text).state, RiskState.RS_2, text)
 
+    def test_review_sheet_lists_every_line(self):
+        import tempfile
+
+        from openpyxl import load_workbook
+
+        from app.services.regional_review import build, test_rows, training_rows
+
+        rows = training_rows() + test_rows()
+        with tempfile.TemporaryDirectory() as d:
+            ws = load_workbook(build(rows, Path(d) / "r.xlsx"))["Check lines"]
+            self.assertEqual(ws.max_row - 1, len(rows))
+            self.assertEqual({ws.cell(row=i, column=1).value for i in range(2, ws.max_row + 1)},
+                             {r["id"] for r in rows})
+        self.assertEqual(len([r for r in rows if r["use"] == "Test"]), len(CASES))
+
     def test_fresh_phrasings_no_new_misses(self):
         missed = {c["id"] for c in CASES if c["split"] == "check2" and c["expected_state"] >= 2
                   and self.rules.evaluate(c["text"]).state < RiskState.RS_2}
