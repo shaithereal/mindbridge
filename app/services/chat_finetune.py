@@ -32,6 +32,7 @@ MAX_LEN = 1024
 EPOCHS = 1
 LR = 2e-4
 GRAD_ACCUM = 8
+GPU_MEMORY_FRACTION = 0.75  # of a 6 GB laptop card
 LORA = {"r": 16, "lora_alpha": 32, "lora_dropout": 0.05,
         "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]}
 EVAL_PER_BUCKET = 60
@@ -106,6 +107,13 @@ def train() -> dict:
     import torch
     from peft import LoraConfig, get_peft_model
 
+    # Stay inside the card: past it, Windows silently spills into RAM and steps run ~4x slower.
+    # Peak need is 3.7 GB (1024 tokens); over the cap PyTorch frees its cache or skips that conversation.
+    torch.cuda.set_per_process_memory_fraction(GPU_MEMORY_FRACTION)
+    if sys.platform == "win32":  # no idle sleep while this process runs (an overnight run stopped at step 225)
+        import ctypes
+
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
     tok, model = load_model(adapter=False)
     model.gradient_checkpointing_enable()
     model.enable_input_require_grads()
