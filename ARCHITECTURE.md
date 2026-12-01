@@ -13,7 +13,7 @@ flowchart TD
 
     subgraph SAFE[Safety engine: app/core/risk.py]
         direction TB
-        CLEAN[clean_text: curly quotes, invisible characters, spacing] --> RULES[Rules: risk_rules.json<br/>63 regex rules, each with a state and a category]
+        CLEAN[clean_text: curly quotes, invisible characters, spacing] --> RULES[Rules: risk_rules.json<br/>69 regex rules, each with a state and a category]
         CLEAN --> MODEL[Local risk model: embeddings classifier<br/>1.5 s timeout, skipped for "ok" / "yes"]
         RULES --> DEC[Decision: highest state wins,<br/>session state never goes down]
         MODEL -->|capped at RS-2| DEC
@@ -45,6 +45,8 @@ Rules of the ladder:
   `ConversationEngine._explore_step`). RS-3 comes only from rules or from "yes" / "not sure" to
   the safety question.
 - Rules that fire at RS-2 or RS-3 cannot be switched off by "not" (checked when rules load).
+- A rule can set `min_session_state`: it counts only once the session is already that high. Bare
+  "I have a plan" is RS-3 only after suicidal talk; with intent in the same message it counts at once.
 - **Category** (new): every rule is `self_harm` (default), `abuse` or `harm_others`. Abuse or
   harm-to-others wording is used when only rules of that category match. If a self-harm rule also
   matches, the `self_harm` path is used. The model does not pick the category: it cannot tell topics

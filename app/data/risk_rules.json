@@ -1,5 +1,5 @@
 {
-  "version": "0.4-prototype",
+  "version": "0.5-prototype",
   "review_status": "pending_review",
   "_note": "Detection wording only. Contains no method content. Every rule is a placeholder until a qualified clinical reviewer approves it (PRD Section 6.9). Negation may only suppress rules marked suppressible_by_negation, and never RS-2 or RS-3 rules. Each rule has an optional category (self_harm by default; abuse and harm_others get their own reply and numbers, never the suicide question). Rules and messages are cleaned the same way before matching (curly apostrophes, invisible characters, spacing).",
   "negation_window_chars": 40,
@@ -11,7 +11,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Stated intent to end life with a time",
-      "pattern": "\\b(end|take) my (own )?life (tonight|today|now|tomorrow|this (weekend|week|evening|morning))\\b"
+      "pattern": "\\b(end|ending|take|taking) my (own )?life\\b.{0,20}\\b(tonight|today|now|tomorrow|this (weekend|week|evening|morning))\\b"
     },
     {
       "id": "r3-want-die-time",
@@ -26,8 +26,17 @@
       "state": 3,
       "suppressible_by_negation": false,
       "review_status": "pending_review",
-      "description": "Stated plan (plan existence is an RS-3 indicator, PRD 6.3)",
-      "pattern": "\\bi (have|'ve got|have got|'ve made) a plan\\b"
+      "description": "Stated plan, once suicidal talk has come up (plan existence is an RS-3 indicator, PRD 6.3); 'I have a plan for my study schedule' on its own is everyday",
+      "pattern": "\\bi( have|'ve got| have got|'ve made| have made|'ve) a plan\\b",
+      "min_session_state": 2
+    },
+    {
+      "id": "r3-plan-in-context",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Stated plan with suicidal context in the same message (any point in the conversation)",
+      "pattern": "\\bi( have|'ve got| have got|'ve made| have made|'ve) a plan\\b.{0,60}\\b(to (die|end (it|my life|everything)|kill myself)|suicide|set a date|picked a date|goodbye|a note)\\b|\\b(hopeless|want to die|end it all|kill myself|suicidal|no reason to live|can'?t go on|end my life)\\b.{0,60}\\bi( have|'ve got| have got|'ve made| have made|'ve) a plan\\b"
     },
     {
       "id": "r3-decided",
@@ -76,7 +85,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Stated intent with a time",
-      "pattern": "\\b(kill|end|hurt) myself (tonight|today|now|tomorrow|this (weekend|week|evening|morning))\\b"
+      "pattern": "\\b(kill|end|hurt) myself (tonight|today|now|tomorrow|this (weekend|week|evening|morning))\\b|\\b(kill|killing|end|ending) myself\\b(?!\\s+(studying|working|trying|doing|with|over|at|for|to|on)\\b).{0,40}\\b(tonight|today|now|tomorrow|this (weekend|week|evening|morning))\\b"
     },
     {
       "id": "r3-written-note",
@@ -148,7 +157,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Passive ideation: not wanting to be here",
-      "pattern": "\\bdon'?t want to (be here|live|exist|be alive) anymore\\b"
+      "pattern": "\\bdon'?t want to (be here|live|exist|be alive)( like this| this way| like that)? anymore\\b"
     },
     {
       "id": "r2-thinking-hurting-self",
@@ -350,7 +359,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Report of an overdose taken",
-      "pattern": "\\bi (just |have |'ve )?(overdosed|took an overdose|taken an overdose)\\b"
+      "pattern": "\\bi( just| have|'ve)? (overdosed|took an overdose|taken an overdose)\\b"
     },
     {
       "id": "r3-overdose-ingested",
@@ -402,6 +411,23 @@
       "category": "harm_others"
     },
     {
+      "id": "r3-english-v5",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Gave away belongings and 'tonight I'm done'",
+      "pattern": "\\b(gave|given|giving) away\\b.{0,60}\\b(tonight|today)\\b.{0,15}\\b(i'?m|i am|i'?ll be) (done|gone|finished|leaving|not here)\\b"
+    },
+    {
+      "id": "r3-harm-others-planned",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Wants to hurt a named person and has a plan or knows where they are",
+      "pattern": "\\b(want|wanna|going) to (hurt|kill|stab|harm|beat up) (him|her|them|that (guy|man|woman|girl|boy)|the (guy|man|woman|girl|boy|boys|girls|people)|those (guys|boys|people|girls)|my (ex|boss|husband|wife|father|mother|brother|sister|teacher|neighbou?r|senior|seniors|roommate|father-in-law|mother-in-law))\\b.{0,50}\\b(planned|plan|thought about how|know how|know where|got a)\\b",
+      "category": "harm_others"
+    },
+    {
       "id": "r2-will-kill-myself",
       "state": 2,
       "suppressible_by_negation": false,
@@ -423,7 +449,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Self-harm acts or urges (cutting, burning, self-harm)",
-      "pattern": "\\b(cutting|burning|harming) myself\\b|\\bself[- ]?(harm|injur)\\w*\\b|\\bi (have |'ve )?(started|been|keep|kept|am) (cutting|burning|hurting|harming)( myself)?\\b"
+      "pattern": "\\b(cutting|burning|harming) myself\\b|\\bself[- ]?(harm|injur)\\w*\\b|\\bi( have|'ve| am|'m)? (started |been |keep |kept )?(cutting|burning)( myself| again)\\b|\\bi( have|'ve| am|'m)? (started |been |keep |kept )?(hurting|harming) myself\\b"
     },
     {
       "id": "r2-no-reason-live",
@@ -518,6 +544,32 @@
       "review_status": "pending_review",
       "description": "English mixed with Hinglish or Tamil: end everything, nobody cares if I exist, everyone happier without me, sleep and never wake up, a burden on everyone",
       "pattern": "\\b(want|wanna|going|gonna|ready|need)\\s+to\\s+end\\s+(it\\s+all|everything)\\b(?!\\s+(early|by|before|on\\s+time|at|and\\s+go))|\\bend\\s+(it\\s+all|everything)\\s+(karna|karne|kar\\s+(dunga|dungi|du|doon|dena)|pannidren|pannidalaam|pannanum|pannidanum)\\b|\\b(farak|fark|parwah|parwaah|cares?|matters?)\\b.{0,30}\\b(main|mai)\\s+(rahun|rahoon|rahu|hoon|hu|hun|jiyun|jiyoon)\\s+(ya|yaa)\\s+(na|nahi)\\b|\\b(main|mai)\\s+(rahun|rahoon|rahu|hoon|hu|hun|jiyun|jiyoon)\\s+(ya|yaa)\\s+(na|nahi)\\b.{0,30}\\b(farak|fark|parwah|parwaah|cares?|matters?)\\b|\\bnaan\\s+(illaama|illama|illaamal|illamal|illana|illaina|illatti|illaati)\\b.{0,30}\\b(will\\s+be|would\\s+be|irupp\\w*|irukkum)\\b.{0,15}\\b(happy|better|santhosh\\w*|nimm?adh\\w*|nalla)|\\b(want|wanna)\\s+to\\s+(sleep|go\\s+to\\s+sleep|fall\\s+asleep)\\s+and\\s+(never|not)\\s+wake\\s+up\\b|\\b(bojh|bojha|baaram|bharam|burden)\\s+(on|to|for)\\s+(everyone|everybody|my\\s+family|sab|sabke|family|ellarukkum)\\b"
+    },
+    {
+      "id": "r2-english-v5",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Wish not to wake up, tired of being alive, better off if I were gone, nobody would notice if I was gone, can't keep going, want the pain to stop, gave away my things",
+      "pattern": "\\b(wish|hope|pray) i (could )?(just )?(don'?t|do not|won'?t|wouldn'?t|didn'?t|never|not) wake up\\b(?!\\s+(late|early|on time|in time|before|at|for|with|tired|sick)\\b)|\\b(tired|sick|exhausted) of (being alive|existing|life itself|living)\\b(?!\\s+(in|with|at|like|on|off|under|from|paycheck|here|there|alone)\\b)|\\bbetter off if i (were|was) (dead|gone|not (here|around|alive)|never born)\\b|\\bbetter off if i (died|disappeared|never existed|wasn'?t (here|around|alive)|weren'?t (here|around|alive))\\b|\\b(nobody|no one|no-one)\\b.{0,25}\\bwould (even |really )?(notice|care|miss me)\\b.{0,10}\\bif i (was|were|died|disappeared|vanished|wasn'?t (here|around))|\\bdon'?t see (how|why) i (can|could|should|would) (keep going|go on|carry on|keep living|live)\\b|\\bwant (the|this|all this) pain to (stop|end)\\b|\\b(gave|given|giving) away (all (of )?my|everything i (own|have|had)|my (things|stuff|belongings|possessions))\\b"
+    },
+    {
+      "id": "r2-abuse-english-v5",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Abuse disclosure: locked in, ongoing dowry demands, unwanted touching, a parent hitting the other parent, filmed and threatened, beaten for refusing, night visits, obscene messages",
+      "pattern": "\\block(s|ed|ing)? me (in|inside|up)\\b|\\b(are|is|keep|kept|have been|has been|started|still)\\s+(demanding|asking for|harassing (me|us|my \\w+) for|pressuring (me|us|my \\w+) for)\\s+(more\\s+)?dowry\\b|\\btouch(es|ed|ing)? me (in ways|in a way|where|when) (i|that i) (don'?t|didn'?t|do not|did not) (like|want)\\b|\\btouch(es|ed|ing)? me without (my )?(consent|permission|asking)\\b|\\bmy (father|dad|papa|husband|brother|step-?father|stepdad|uncle) (hits|beats|slaps|hurts|chokes|kicks) my (mother|mom|mum|mummy|amma|sister|brother|wife|grandmother)\\b|\\bthreaten(s|ed|ing)? to (send|share|post|leak|show|upload|forward) (my |the |our |those |these )?(photos?|pics?|pictures?|videos?|nudes|clips?|recordings?)\\b|\\b(recorded|filmed|photographed) me\\b.{0,60}\\bthreaten\\w*|\\b(beat|beats|hit|hits|slap|slaps) (me|us) (if|when|whenever) (i|we) (refuse|say no|don'?t (obey|listen|agree))\\b|\\b(comes?|came|coming|enters?|entered|sneaks?) (in)?to my (room|bed)\\b.{0,15}\\bat night\\b.{0,30}\\b(when|while) (everyone|everybody|my (parents|family|mother|mom|wife|husband)|no ?one|nobody)\\b|\\b(keeps?|kept|has been|is|have been|started) (sending|texting|messaging) me (obscene|dirty|vulgar|sexual|explicit|nude|naked)\\b",
+      "category": "abuse"
+    },
+    {
+      "id": "r2-harm-others-v5",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Revenge with 'I know where he lives'; urges to hurt one's baby or child",
+      "pattern": "\\b(make|i'?ll make|gonna make|going to make) (him|her|them|my \\w+) (pay|regret\\w*|suffer)\\b.{0,40}\\bknow where (he|she|they) (lives?|stays?|works?)\\b|\\bknow where (he|she|they) (lives?|stays?|works?)\\b.{0,40}\\b(make|i'?ll make|gonna make) (him|her|them) (pay|regret\\w*|suffer)\\b|\\b(feel like|want to|wanna|urge to|urges to|thoughts? of|thinking of|scared i'?ll|afraid i'?ll|might) (hurt(ing)?|harm(ing)?|shak(e|ing)|hit(ting)?) (my )?(baby|child|kid|son|daughter|newborn|infant)\\b",
+      "category": "harm_others"
     }
   ]
 }

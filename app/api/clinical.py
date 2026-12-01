@@ -287,6 +287,8 @@ def _rule_items(engine: ConversationEngine) -> list[dict]:
     for rule in engine.safety.rules.rules:
         level = {1: "RS-1 elevated distress", 2: "RS-2 possible risk", 3: "RS-3 acute risk"}.get(int(rule.state))
         note = "a “not” before it switches it off" if rule.suppressible_by_negation else "a “not” never switches it off"
+        if rule.min_session_state:
+            note += f" · only once the conversation is already at RS-{int(rule.min_session_state)}"
         items.append({
             "id": f"rule:{rule.id}", "title": rule.description or rule.id, "where": f"{level} · {note}",
             "text": "", "details": [f"Pattern (for the developer): {rule.pattern.pattern}"],
