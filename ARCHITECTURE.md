@@ -13,7 +13,7 @@ flowchart TD
 
     subgraph SAFE[Safety engine: app/core/risk.py]
         direction TB
-        CLEAN[clean_text: curly quotes, invisible characters, spacing] --> RULES[Rules: risk_rules.json<br/>58 regex rules, each with a state and a category]
+        CLEAN[clean_text: curly quotes, invisible characters, spacing] --> RULES[Rules: risk_rules.json<br/>63 regex rules, each with a state and a category]
         CLEAN --> MODEL[Local risk model: embeddings classifier<br/>1.5 s timeout, skipped for "ok" / "yes"]
         RULES --> DEC[Decision: highest state wins,<br/>session state never goes down]
         MODEL -->|capped at RS-2| DEC
