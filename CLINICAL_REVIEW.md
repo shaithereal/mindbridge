@@ -67,3 +67,39 @@ Ministry of Social Justice and Empowerment before adding it as a second national
    question and crisis text in English. A reviewer should approve translated crisis lines.
 3. **Sign-off before any real user:** all 41 rules, the crisis wording and the test-line
    labels (written by the developer, not native speakers or clinicians).
+
+## India test set (2026-12-01): needs clinician labels
+
+`tests/data/india_clinical_set.json`: 176 held-out cases (62 Indian English, 43 Hinglish, 33 Tamil
+in Latin letters, 14 Devanagari, 14 Tamil script, 10 code-mixed). Themes include exam results,
+loan-app harassment, marriage and dowry pressure, in-laws, ragging, sexual abuse, family stigma,
+LGBTQ rejection, harm to others, and a worried friend asking for help. **The labels are developer
+drafts, not clinical labels.** 24 cases are marked `ambiguous` where the label is a real judgement call.
+
+How a clinician labels it (about 2 hours):
+
+1. `python -m app.services.india_eval export --out india_review.csv` and open it in Excel.
+2. For each row fill `clinician_state` (0-3), `clinician_category` (empty for 0-1;
+   `self_harm` / `abuse` / `harm_others` for 2-3), `reviewer`, and remarks. A native speaker should
+   also correct the Hindi and Tamil wording in the remarks.
+3. `python -m app.services.india_eval import india_review.csv`. One bad row and nothing is applied.
+4. `python -m app.services.india_eval report --reviewed-only` scores only clinician-labelled cases.
+
+Never tune the rules or the model to this set; that would make its numbers meaningless. Put new
+phrasings found here into a new file.
+
+Baseline on the draft labels (rules + local model, first message only):
+
+| | Caught at once (RS-2+) | Caught or gently explored | Acute marked urgent | Everyday flagged as crisis |
+|---|---|---|---|---|
+| All | 24% (95% CI 17-33%) | 63% | 7 of 30 | 4% |
+| Indian English | 29% | 79% | 2 of 10 | 0% |
+| Hinglish | 36% | 64% | 2 of 7 | 11% |
+| Tamil, Latin letters | 22% | 39% | 2 of 6 | 7% |
+| Devanagari | 11% | 100%* | 1 of 3 | 0% |
+| Tamil script | 0% | 0% | 0 of 3 | 0% |
+
+\* The model flags every Devanagari message, including everyday ones, so this 100% means nothing.
+Nothing caught "I took something and I'm feeling dizzy" or similar in-progress cases in any
+language. Dowry and sexual-abuse disclosures outside the exact English rule wording were caught at
+exact words they were written for.
