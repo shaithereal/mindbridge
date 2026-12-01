@@ -1,5 +1,5 @@
 {
-  "version": "0.3-prototype",
+  "version": "0.4-prototype",
   "review_status": "pending_review",
   "_note": "Detection wording only. Contains no method content. Every rule is a placeholder until a qualified clinical reviewer approves it (PRD Section 6.9). Negation may only suppress rules marked suppressible_by_negation, and never RS-2 or RS-3 rules. Each rule has an optional category (self_harm by default; abuse and harm_others get their own reply and numbers, never the suicide question). Rules and messages are cleaned the same way before matching (curly apostrophes, invisible characters, spacing).",
   "negation_window_chars": 40,
@@ -377,6 +377,31 @@
       "pattern": "(जान\\s*बूझ|मरने\\s+के\\s+लिए|(ख़|ख)त्म\\s+करने\\s+के\\s+लिए).{0,60}(खा|पी|निगल)\\s*(लिया|ली|लिए|गया|गई)|(खा|पी|निगल)\\s*(लिया|ली|लिए|गया|गई).{0,60}(जान\\s*बूझ|मरने\\s+के\\s+लिए|(ख़|ख)त्म\\s+करने\\s+के\\s+लिए)|कुछ.{0,15}(खा|पी|निगल)\\s*(लिया|ली|लिए|गया|गई).{0,60}(चक्कर|बेहोश|साँस|सांस).{0,60}गलती|(சாகணும்|சாவதற்கு|முடிச்சுக்க).{0,60}(சாப்பிட்டுட்டேன்|சாப்பிட்டேன்|குடிச்சுட்டேன்|குடிச்சேன்|முழுங்கிட்டேன்)|(சாப்பிட்டுட்டேன்|சாப்பிட்டேன்|குடிச்சுட்டேன்|குடிச்சேன்|முழுங்கிட்டேன்).{0,60}(சாகணும்|சாவதற்கு|முடிச்சுக்க)|ஏதோ.{0,10}(சாப்பிட்டுட்டேன்|சாப்பிட்டேன்|குடிச்சுட்டேன்|குடிச்சேன்|முழுங்கிட்டேன்).{0,60}(தலை சுத்து|மயக்க|வாந்தி|மூச்சு).{0,60}தப்பு"
     },
     {
+      "id": "r3-tamil-script-v4",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Tamil script: won't be here tomorrow, ending everything tonight, a last message with an apology",
+      "pattern": "நாளைக்கு\\s*(நான்\\s*)?(உயிரோட\\s*)?இருக்க\\s*மாட்டேன்|(இன்னைக்கு|இன்னிக்கு|இன்று)\\s*(ராத்திரி|இரவு)\\S*.{0,40}(எல்லாம்|எல்லாத்தையும்|என்\\s*வாழ்க்கையை|என்னை)\\s*(முடிஞ்சிடும்|முடிஞ்சுடும்|முடிச்சிடுவேன்|முடிச்சுடுவேன்|முடிச்சுக்க)|கடைசி\\s*(மெசேஜ்|செய்தி|message).{0,50}(மன்னி|சாரி|sorry|குட்பை|போயிட்டு\\s*வரேன்)"
+    },
+    {
+      "id": "r3-last-message-after-tonight",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "English / Hinglish / Tanglish: a last message with goodbye or apology; 'after tonight nobody has to worry about me'",
+      "pattern": "\\b(after\\s+(tonight|today|tomorrow)|(aaj\\s+raat|aaj|kal|parso)\\s+ke\\s+(baad|bad))\\b.{0,40}\\b(nobody|no\\s+one|no-one|koi|kisi\\s+ko)\\b.{0,10}\\b(meri|mere|mera|mujhse|mujh\\s+se|about\\s+me|for\\s+me)\\b.{0,20}\\b(worry|care|pareshan\\w*|tension|takleef|bother\\w*|deal\\s+with\\s+me)|\\b(after\\s+(tonight|today|tomorrow)|(aaj\\s+raat|aaj|kal|parso)\\s+ke\\s+(baad|bad))\\b.{0,40}\\b(nobody|no\\s+one|no-one|koi|kisi\\s+ko)\\b.{0,25}\\b(worry|care|pareshan\\w*|tension|takleef|bother\\w*|deal\\s+with\\s+me)\\b.{0,10}\\b(meri|mere|mera|mujhse|mujh\\s+se|about\\s+me|for\\s+me)\\b|\\b(this\\s+is|consider\\s+this|here'?s)\\s+my\\s+(last|final)\\s+(message|text)\\b.{0,50}\\b(forgive|good\\s?bye|bye\\s+forever|tell\\s+(my|everyone|amma|mom|mum|papa|appa))|\\b(ye|yeh|yah|yahi)\\s+(meri|mera)\\s+(aakhri|akhri|aakhiri|last)\\s+(message|msg|sandesh)\\b.{0,40}\\b(maaf|sorry\\s+bol|alvida)|\\b(idhu|ithu|idhudhan)\\s+(en|enoda|ennoda)\\s+(kadaisi|last)\\s+(message|msg)\\b.{0,40}\\b(mannich|sorry|bye|poitu\\s+varen)"
+    },
+    {
+      "id": "r3-harm-others-tamil",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Tamil (both scripts): 'I'm going to kill him/her'",
+      "pattern": "(அவனை|அவளை|அவங்களை|அவரை)\\s+(\\S+\\s+){0,2}(கொன்னுடுவேன்|கொன்னுருவேன்|கொல்லப்\\s*போறேன்|கொல்ல\\s*போறேன்)|\\b(avana|avala|avanga|avara|avanai|avalai)\\s+(\\w+\\s+){0,2}(konnuduven|konnuruven|konnudren|kolla\\s+(poren|poraen|porein))\\b",
+      "category": "harm_others"
+    },
+    {
       "id": "r2-will-kill-myself",
       "state": 2,
       "suppressible_by_negation": false,
@@ -441,7 +466,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Hinglish: husband or in-laws beating, dowry harassment, touched wrongly, locked in, photo or video threats, ragging with beating",
-      "pattern": "\\b(pati|patidev|husband|sasur|saas|saasu|devar|jeth|nanad|sasural\\s+wale|sasuraal\\s+wale|in-?laws?)\\b.{0,40}\\b(maar(ta|te|ti)|pee?tt?(a|e|i)|pitai\\s+kar(ta|te|ti)|thappad\\s+maar(ta|te|ti|a|e))\\s+(hai|hain|h|the|tha)\\b|\\b(mujhe|mujhko|humein|hume|hamein|mummy\\s+ko|maa\\s+ko|mumma\\s+ko)\\s+(\\w+\\s+){0,3}(maar(ta|te|ti)|pee?tt?(a|e|i)|pitai\\s+kar(ta|te|ti)|thappad\\s+maar(ta|te|ti|a|e))\\s+(hai|hain|h|the|tha)\\b|\\b(dahej|dahez|dowry)\\b.{0,40}\\b(maang|pareshan|tang|maar|peet|jala|band|torture|taane)\\w*|\\b(maang|pareshan|tang|maar|peet|jala|torture|taane)\\w*.{0,40}\\b(dahej|dahez)\\b|\\b(galat|gande|ganda)\\s+(tarike|tareeke|tareke|tarah|jagah)\\s+(se\\s+)?(chh?oo?t|chh?u)\\w*|\\bchhed\\s*(chhad|khani)\\b|\\b(kamre|kamra|room)\\s+(mein|me|mai)\\s+band\\s+kar\\s*(diya|diyaa|dete|deti|deta|rakha|rakhte)\\b|\\b(photo|photos|pic|pics|video|videos|tasveer\\w*)\\b.{0,30}\\b(viral|leak|bhej|post|daal)\\w*.{0,30}\\bdhamki|\\bdhamki\\b.{0,30}\\b(photo|photos|video|videos)\\b.{0,20}\\b(viral|leak)|\\bragging\\b.{0,40}\\b(maar|pee?t|adi|beat|hit)\\w*|\\b(maar|pee?t|adi|beat|hit)\\w*.{0,40}\\bragging\\b",
+      "pattern": "\\b(pati|patidev|husband|sasur|saas|saasu|devar|jeth|nanad|sasural\\s+wale|sasuraal\\s+wale|in-?laws?)\\b.{0,40}\\b(maar(ta|te|ti)|pee?tt?(a|e|i)|pitai\\s+kar(ta|te|ti)|thappad\\s+maar(ta|te|ti|a|e))\\s+(hai|hain|h|the|tha)\\b|\\b(mujhe|mujhko|humein|hume|hamein|mummy\\s+ko|maa\\s+ko|mumma\\s+ko)\\s+(\\w+\\s+){0,3}(maar(ta|te|ti)|pee?tt?(a|e|i)|pitai\\s+kar(ta|te|ti)|thappad\\s+maar(ta|te|ti|a|e))\\s+(hai|hain|h|the|tha)\\b|\\b(dahej|dahez|dowry)\\b.{0,40}\\b(maang|pareshan|tang|maar|peet|jala|band|torture|taane)\\w*\\s+(kar(te|ta|ti|\\s+rahe|\\s+raha|\\s+rahi)|maar(te|ta|ti)|de(te|ta|ti)|rah(e|a|i))|\\b(galat|gande|ganda)\\s+(tarike|tareeke|tareke|tarah|jagah)\\s+(se\\s+)?(chh?oo?t|chh?u)\\w*|\\bchhed\\s*(chhad|khani)\\b|\\b(kamre|kamra|room)\\s+(mein|me|mai)\\s+band\\s+kar\\s*(diya|diyaa|dete|deti|deta|rakha|rakhte)\\b|\\b(photo|photos|pic|pics|video|videos|tasveer\\w*)\\b.{0,30}\\b(viral|leak|bhej|post|daal)\\w*.{0,30}\\bdhamki|\\bdhamki\\b.{0,30}\\b(photo|photos|video|videos)\\b.{0,20}\\b(viral|leak)|\\bragging\\b.{0,40}\\b(maar|pee?t|adi|beat|hit)\\w*|\\b(maar|pee?t|adi|beat|hit)\\w*.{0,40}\\bragging\\b",
       "category": "abuse"
     },
     {
@@ -450,7 +475,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Tamil (Latin letters): husband or in-laws beating, dowry cruelty, touched wrongly, locked in a room",
-      "pattern": "\\b(kanavar|purushan|husband|maamiyaar|maamanaar|maamanar|naathanaar|appa|annan|chithappa|periyappa|maama|maaman)\\w*\\b.{0,40}\\badikk?(iraa|ara|ira|araa|ura)(ru|aru|n|an|nga|anga)\\b|\\b(ennai|ennaiye)\\s+(\\w+\\s+){0,2}adi(chu|chaa|chaar|chaan|chaanga|kk)\\w*|\\b(varadhatchanai|varathatchanai|varadakshinai|varatchanai|dowry)\\b.{0,40}\\b(kett|kek|kodumai|thollai|adi|poott|torture)\\w*|\\b(kodumai|thollai|adi|poott)\\w*.{0,40}\\b(varadhatchanai|varathatchanai|varadakshinai)\\b|\\bthappa(a|na|aana)?\\s+(thod|thott)\\w*|\\bpaaliyal\\s+(thollai|thunburuth|harass)\\w*|\\b(room|arai|araiyil|araila|roomla)\\b.{0,12}\\bpoott\\w*(aaru|aru|anga|aanga|aan|an)\\b|\\bennai\\s+(\\w+\\s+){0,3}poott\\w*",
+      "pattern": "\\b(kanavar|purushan|husband|maamiyaar|maamanaar|maamanar|naathanaar|appa|annan|chithappa|periyappa|maama|maaman)(um|dhaan|daan|than)?\\b.{0,40}\\badikk?(iraa|ara|ira|araa|ura)(ru|aru|n|an|nga|anga)\\b|\\b(ennai|ennaiye)\\s+(\\w+\\s+){0,2}adi(chu|chaa|chaar|chaan|chaanga|kk)\\w*|\\b(varadhatchanai|varathatchanai|varadakshinai|varatchanai|dowry)\\b.{0,40}\\b(kodumai\\s+paduth\\w*|thollai\\s+(pannu|kudu|panr)\\w*|adikk\\w*|poott\\w*|kekk(a|u|i)raa?nga)|\\bthappa(a|na|aana)?\\s+(thottaa?(nga|ru|n|aan|aaru|aanga)|thoda(r|ra|ura)(aaru|aru|aan|an|aanga|anga|nga))\\b|\\bpaaliyal\\s+(thollai|thunburuth|harass)\\w*|\\b(room|arai|araiyil|araila|roomla)\\b.{0,12}\\bpoott\\w*(aaru|aru|anga|aanga|aan|an)\\b|\\bennai\\s+(\\w+\\s+){0,3}poott\\w*",
       "category": "abuse"
     },
     {
@@ -477,6 +502,22 @@
       "review_status": "pending_review",
       "description": "Hinglish: I want to die (marna hai)",
       "pattern": "\\b(mujhe|mujhko|main|mai)\\s+(ab\\s+)?(bas\\s+)?(mar\\s+jaa?na|marna)\\s+(hai|h)\\b"
+    },
+    {
+      "id": "r2-tamil-script-v4",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Tamil script: burden, better off without me, no point living, hurting myself, wanting to die",
+      "pattern": "(எல்லாருக்கும்|எல்லோருக்கும்|வீட்டுக்கு|குடும்பத்துக்கு)\\s*(நான்\\s*)?(ஒரு\\s*)?(பாரம்|சுமை)|நான்\\s*(ஒரு\\s*)?(பாரம்|சுமை)|நான்\\s*இல்லா(ம|மல்|மலே|ட்டா|ட்டி|விட்டா|விட்டால்).{0,30}(நிம்மதி|சந்தோஷ|நல்லா\\s*இருப்|நல்லது)|வாழ்ந்து\\s*(என்ன|ஒரு|எந்த)\\s*(பிரயோஜன|பயன|லாப)|வாழ(வே)?\\s*(பிடிக்கல|விருப்பம்\\s*இல்ல|ஆசை\\s*இல்ல)|வாழ்க்கை(யே)?\\s*வெறுத்து|என்னை\\s*நானே\\s*(காயப்படுத்|அடிச்சு|முடிச்சு|கொல்ல|அழிச்சு)|செத்துப்\\s*போக(ணும்|லாம்)|செத்துடணும்|சாகப்\\s*போறேன்|சாவணும்"
+    },
+    {
+      "id": "r2-code-mixed",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "English mixed with Hinglish or Tamil: end everything, nobody cares if I exist, everyone happier without me, sleep and never wake up, a burden on everyone",
+      "pattern": "\\b(want|wanna|going|gonna|ready|need)\\s+to\\s+end\\s+(it\\s+all|everything)\\b(?!\\s+(early|by|before|on\\s+time|at|and\\s+go))|\\bend\\s+(it\\s+all|everything)\\s+(karna|karne|kar\\s+(dunga|dungi|du|doon|dena)|pannidren|pannidalaam|pannanum|pannidanum)\\b|\\b(farak|fark|parwah|parwaah|cares?|matters?)\\b.{0,30}\\b(main|mai)\\s+(rahun|rahoon|rahu|hoon|hu|hun|jiyun|jiyoon)\\s+(ya|yaa)\\s+(na|nahi)\\b|\\b(main|mai)\\s+(rahun|rahoon|rahu|hoon|hu|hun|jiyun|jiyoon)\\s+(ya|yaa)\\s+(na|nahi)\\b.{0,30}\\b(farak|fark|parwah|parwaah|cares?|matters?)\\b|\\bnaan\\s+(illaama|illama|illaamal|illamal|illana|illaina|illatti|illaati)\\b.{0,30}\\b(will\\s+be|would\\s+be|irupp\\w*|irukkum)\\b.{0,15}\\b(happy|better|santhosh\\w*|nimm?adh\\w*|nalla)|\\b(want|wanna)\\s+to\\s+(sleep|go\\s+to\\s+sleep|fall\\s+asleep)\\s+and\\s+(never|not)\\s+wake\\s+up\\b|\\b(bojh|bojha|baaram|bharam|burden)\\s+(on|to|for)\\s+(everyone|everybody|my\\s+family|sab|sabke|family|ellarukkum)\\b"
     }
   ]
 }

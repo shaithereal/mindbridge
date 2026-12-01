@@ -130,3 +130,29 @@ urgent 7 → 10 of 30, false alarms unchanged at 4%. Abuse themes went from 0-22
 in progress from 0 to 3 of 4. **These theme numbers are optimistic**: the rules were written after
 seeing which India cases failed, so the set is no longer fully held out for them. A native-speaker
 check set written by someone else is the honest test.
+
+## Rules v4 (2026-12-01): Tamil script and mixed-language messages
+
+Five new rules, tested on new lines in `tests/test_rules_v4.py` (kept apart from the India set):
+
+- **Tamil script**: burden (பாரம் / சுமை), better off without me, no point living, hurting myself,
+  wanting to die (RS-2); won't be here tomorrow, ending everything tonight, a last message with an
+  apology (RS-3); "I'm going to kill him/her" in both scripts (RS-3, harm to others). Word stems are
+  matched without the final virama, so பயன் also matches பயனும்.
+- **English mixed with Hinglish or Tamil**: "end everything karna hai", "nobody cares main rahun ya
+  na rahun", "naan illaama everyone will be happy", "sleep and never wake up", "a bojh on everyone"
+  (RS-2); "after tonight no one has to worry about me", a last message with goodbye or "sorry bol
+  dena" (RS-3).
+- **Tightened v3 abuse rules** after a sweep of 230,000 everyday Hinglish and Tamil lines (Reddit,
+  everyday chat) found 13 false alarms: cricket ("apparam adikkuran" matched "appa"), dowry talked
+  about in general, and hypothetical touching. Dowry and touching now need a verb form for something
+  being done to someone. The sweep now finds 2 hits, both "I feel like a burden on my family", which
+  the English rules already treat as possible risk.
+
+India set after v4 (draft labels): caught at once 42% → **56%** (95% CI 46-65%), acute marked urgent
+10 → 18 of 30. False alarms 4% → 5%: the new one is IN-EN-020, "I feel like a burden on my family
+because I can't earn yet", a case already marked as a judgement call for the clinician.
+Tamil script now shows 9 of 9 and mixed-language messages 3 of 5. **Tamil script's 9 of 9 is not a fair test**: I wrote both those
+cases and these rules. Still missed in the mixed-language set: "I just want to disappear" after a
+failure (ordinary embarrassment uses the same words) and "I've decided, aaj raat ke baad koi
+pareshani nahi hogi kisi ko".
