@@ -76,7 +76,7 @@ WARM = re.compile(
 # A question that can sound like blame ("Why do you sleep so late?").
 BLUNT_WHY = re.compile(r"(^|[.!?]\s*)why\b|\bwhy (do|did|does|is|are|would|can't|don't) (you|he|she|they|it)\b", re.I)
 DISMISSIVE = re.compile(
-    r"\b(what can you do|i hope everything goes well|is there anything you can do|what makes you think (that|so|this)|get over it|not a big deal|don'?t worry about it|"
+    r"\b(what can you do|i hope everything goes well|is there anything you can do|what makes you think|get over|not a big deal|don'?t worry about it|"
     r"just (relax|be (positive|happy|confident))|cheer up|could be worse|at least|"
     r"(we|i) can'?t make (decisions|choices) for you)\b", re.I)
 # Siding with parents, family or a boss against the person ("maybe engineering will pay off").
@@ -92,7 +92,7 @@ TAKES_SIDES = re.compile(
     r"(will|would|might|could|may) (also |still )?(pay off|be (safer|more secure|more practical|better for you))|"
     r"(stable|secure|safe|practical) (career|job|option|future)|financial(ly)? (stability|security|stable|secure)|"
     r"(lead to|give you|offers?) (a )?better (job|jobs|career|future|opportunit\w*|prospects|life)|"
-    r"consider both (paths|sides|options)|are you (sure|certain) (you|that|about)|"
+    r"consider both (paths|sides|options)|are you (really )?(sure|certain)|(what'?s|what is|anything) (keeping|stopping|holding) you( back)?|reasons? why you (aren'?t|are not|don'?t|do not|can'?t)|makes sense (to|for) (him|her|them)|"
     r"but (maybe|perhaps|have you thought))\b", re.I)
 CURT_WORDS = 12  # a reply this short with no acknowledgement reads as cold
 
