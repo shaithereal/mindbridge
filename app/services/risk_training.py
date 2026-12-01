@@ -539,6 +539,14 @@ def print_report(sets: dict) -> None:
 # and "I dont see things getting better" drops below the follow-up band (P 0.28
 # -> 0.24), failing the explore-first tests. Long posts pull the model toward
 # long-post wording; this app sees short chat lines.
+# Sixth run (2026-12-01), with Hinglish/Tamil: training_data/regional (204 lines
+# trained) plus 6,000 everyday Hinglish and 6,000 everyday Tamil chat lines. Not
+# shipped. Regional crises missed fell from 10 to 0 of 87 and everyday Hinglish
+# chat is rarely flagged (validation 3.9%), but Tamil distress lines are now
+# flagged too (everyday/distress test lines flagged 22 -> 41 of 73) and the
+# English held-out set got 5 false alarms (gate total 6, limit 4). Too few
+# hand-written lines to separate Tamil distress from crisis; needs native-speaker
+# data. A retrain from this script includes the regional data by default.
 # The app prefers app/data/risk_model_embed.json when present: ship one only
 # when the whole test suite passes with it.
 
