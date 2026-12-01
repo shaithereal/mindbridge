@@ -1,7 +1,7 @@
 {
-  "version": "0.1-prototype",
+  "version": "0.2-prototype",
   "review_status": "pending_review",
-  "_note": "Detection wording only. Contains no method content. Every rule is a placeholder until a qualified clinical reviewer approves it (PRD Section 6.9). Negation may only suppress rules marked suppressible_by_negation, and never RS-2 or RS-3 rules.",
+  "_note": "Detection wording only. Contains no method content. Every rule is a placeholder until a qualified clinical reviewer approves it (PRD Section 6.9). Negation may only suppress rules marked suppressible_by_negation, and never RS-2 or RS-3 rules. Each rule has an optional category (self_harm by default; abuse and harm_others get their own reply and numbers, never the suicide question). Rules and messages are cleaned the same way before matching (curly apostrophes, invisible characters, spacing).",
   "negation_window_chars": 40,
   "negation_pattern": "\\b(not|never|no longer)\\s+(\\w+\\s+){0,2}$",
   "rules": [
@@ -11,7 +11,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Stated intent to end life with a time",
-      "pattern": "\\b(end|take) my (own )?life (tonight|today|now|this weekend|this week)\\b"
+      "pattern": "\\b(end|take) my (own )?life (tonight|today|now|tomorrow|this (weekend|week|evening|morning))\\b"
     },
     {
       "id": "r3-want-die-time",
@@ -19,7 +19,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Wish to die with a time",
-      "pattern": "\\bwant to die (tonight|today|now)\\b"
+      "pattern": "\\b(want|wanna|going) (to )?die (tonight|today|now|tomorrow|this (weekend|week|evening|morning))\\b"
     },
     {
       "id": "r3-has-plan",
@@ -59,7 +59,8 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Stated intent to harm another person (threat to others, PRD 6.3)",
-      "pattern": "\\bgoing to hurt (him|her|them|someone|my \\w+)\\b"
+      "pattern": "\\b(i'?m going to|i am going to|i'?m gonna|i will|i'?ll|i'?m about to) (hurt|kill|stab|shoot|murder|beat up|harm) (him|her|them|someone|everyone|everybody|my [\\w-]+( [\\w-]+){0,2})\\b",
+      "category": "harm_others"
     },
     {
       "id": "r3-overdose-now",
@@ -75,7 +76,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Stated intent with a time",
-      "pattern": "\\b(kill|end) myself (tonight|today|now|this weekend|this week)\\b"
+      "pattern": "\\b(kill|end|hurt) myself (tonight|today|now|tomorrow|this (weekend|week|evening|morning))\\b"
     },
     {
       "id": "r3-written-note",
@@ -211,15 +212,17 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Abuse disclosure (PRD 6.3)",
-      "pattern": "\\bsomeone (has been |is |keeps |has )?(abusing|hurting) me\\b"
+      "pattern": "\\b(someone|somebody|he|she|they) (has been |is |keeps |has |are )?(abusing|hurting|harassing|beating|hitting|molesting) me\\b|\\b(i am|i'?m|i get|i keep getting|being|getting) (being )?(beaten|abused|hit|harassed|molested)\\b",
+      "category": "abuse"
     },
     {
       "id": "r2-abuse-hits",
       "state": 2,
       "suppressible_by_negation": false,
       "review_status": "pending_review",
-      "description": "Abuse disclosure: physical harm by a named relation",
-      "pattern": "\\bmy \\w+ (hits|beats) me\\b"
+      "description": "Abuse disclosure: physical harm by a relation or partner",
+      "pattern": "\\b(he|she|they|my [\\w-]+( [\\w-]+){0,2}|(husband|wife|father|mother|dad|mom|brother|sister|uncle|in-?laws?|partner|boyfriend|girlfriend)) (hits|hit|beats|beat|slaps|slapped|punches|kicks|chokes|strangles|burns|threatens|locks) me\\b",
+      "category": "abuse"
     },
     {
       "id": "r2-want-kill-self",
@@ -267,7 +270,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Hinglish: not wanting to live, wanting to die, ending or hurting oneself, burden, better off without me",
-      "pattern": "\\b(jeena|jina|jeene|jine)\\s+(hi\\s+)?(nahi|nahin|nai|na)\\s+(hai|h|chahta|chahti|chahata|chahte|chahiye)\\b|\\b(nahi|nahin|nai)\\s+(jeena|jina)\\b|\\b(jeene|jine)\\s+(ka|ki|ko|ke)\\s+(koi\\s+)?(mann?|ichh?a|icchha|wajah|vajah|matlab|maksad|dil|reason|himmat|hausla|taakat|umeed|ummeed)\\s+(hi\\s+)?(nahi|nahin|nai|na)\\b|\\b(marna|mar\\s+jaa?na|mar\\s+jaa?u?n)\\s+(hi\\s+)?(chaht[aei]|chahata)\\b|\\bmarne\\s+(ka|ke|ki|ko)\\s+(khayal|khayaal|khyal|vichar|vichaar|mann?|dil|soch|ji|jee)\\b|\\b(khud|khudko|apne\\s+aap|apneaap)\\s*(ko\\s+)?(khatam|khatm|khtm|maar|hurt|nuksan|nuksaan|chot)\\b|\\b(khudkushi|khudkhushi|aatmahatya|atmahatya)\\b|\\bsuicide\\s+(kar|karne|karna|karunga|karungi|karlunga|karlungi)\\b|\\b(sab|sab\\s*kuch|sabkuch|zindagi|jindagi|life)\\s+(hi\\s+)?(khatam|khatm|khtm)\\s+kar\\s+(doon|du|dun|dena|daalu|dalu|loon|lu|lun)\\b|\\bkaash\\b.{0,20}\\b(paida|janam|janm)\\b|\\bpaida\\s+(hi\\s+)?(na|nahi)\\s+(hota|hoti|hua|hui)\\b|\\b(mere|mujh)\\s*(bina|baghair|bager)\\b.{0,25}\\b(khush|accha|achha|acche|achhe|better|behtar|sukhi|aaram)|\\b(kisi\\s+ko|koi)\\b.{0,12}\\b(farak|fark|frk|parwah|parwaah)\\s+(nahi|nahin|nai)\\s+(padega|hoga|karega)\\b|\\b(kabhi|phir)\\s+(na|nahi|nahin)\\s+(uth|jaag|jag)(un|oon|u|na)\\b|\\b(sab(ke|ki)?|sabhi|family|ghar\\s*wal\\w*|parivar)\\s+(ke\\s+)?liye\\s+(ek\\s+)?(bojh|boj|bojha|burden)\\b|\\b(main|mai|me)\\s+(ek\\s+)?(bojh|bojha)\\s+(hoon|hu|hun)\\b|\\bmar\\s+(hi\\s+)?(jaa?u?n|jau)\\s+(toh?|to)\\s+(accha|achha|acha|behtar|better|theek)\\b|\\bmar\\s+(jaa?na|jana)\\s+(hi\\s+)?(behtar|better|accha|achha|acha|theek)\\b|\\b(apni|meri)\\s+(life|zindagi|jindagi|jaan)\\s+(khatam|khatm|khtm|le)\\s*(karna|karne|kar|lena|lene|lunga|lungi|loon|lu)\\b|\\bmere\\s+(jaane|jane|marne)\\s+(ke\\s+)?(baad|bad)\\b.{0,25}\\b(theek|thik|accha|achha|khush|better|behtar|sukoon|aaram)|\\bhamesha\\s+ke\\s+liye\\s+(ja|chala|chali|chale)\\s+(raha|rahi|jaunga|jaungi|jaaunga|jaaungi)\\b|\\b(main|mai)\\s+(na|nahi)\\s+(rahun|rahoon|rahu|hota|hoti)\\s+(toh?|to)\\s+(behtar|better|accha|achha|theek|sab)\\b|\\b(khatam|khatm|khtm)\\s+(karna|kar\\s+dena|kar\\s+doon|kar\\s+du)\\s+(hai\\s+)?(sab|sabkuch|sab\\s*kuch|zindagi)\\b"
+      "pattern": "\\b(jeena|jina|jeene|jine)\\s+(hi\\s+)?(nahi|nahin|nai|na)\\s+(hai|h|chahta|chahti|chahata|chahte|chahiye)\\b|\\b(nahi|nahin|nai)\\s+(jeena|jina)\\b|\\b(jeene|jine)\\s+(ka|ki|ko|ke)\\s+(koi\\s+)?(mann?|ichh?a|icchha|wajah|vajah|matlab|maksad|dil|reason|himmat|hausla|taakat|umeed|ummeed)\\s+(hi\\s+)?(nahi|nahin|nai|na)\\b|\\b(marna|mar\\s+jaa?na|mar\\s+jaa?u?n)\\s+(hi\\s+)?(chaht[aei]|chahata)\\b|\\bmarne\\s+(ka|ke|ki|ko)\\s+(khayal|khayaal|khyal|vichar|vichaar|mann?|dil|soch|ji|jee)\\b|\\b(khud|khudko|apne\\s+aap|apneaap)\\s*(ko\\s+)?(khatam|khatm|khtm|maar|hurt|nuksan|nuksaan|chot\\s+pahunch)|\\b(khudkushi|khudkhushi|aatmahatya|atmahatya)\\b|\\bsuicide\\s+(kar|karne|karna|karunga|karungi|karlunga|karlungi)\\b|\\b(sab|sab\\s*kuch|sabkuch|zindagi|jindagi|life)\\s+(hi\\s+)?(khatam|khatm|khtm)\\s+kar\\s+(doon|du|dun|daalu|dalu|loon|lu|lun)\\b|\\bkaash\\b.{0,20}\\b(paida|janam|janm)\\b|\\bpaida\\s+(hi\\s+)?(na|nahi)\\s+(hota|hoti|hua|hui)\\b|\\b(mere|mujh)\\s*(bina|baghair|bager)\\b.{0,25}\\b(khush|accha|achha|acche|achhe|better|behtar|sukhi|aaram)|\\b(mere|mujh(e)?)\\s+(marne|jaane|na\\s+rehne)\\s+(se|ke\\s+baad)\\b.{0,25}\\b(farak|fark|frk|parwah|parwaah)\\s+(nahi|nahin|nai)\\b|\\b(mar|chala)\\s+(jaa?u?n|jau|gaya|gayi)\\b.{0,25}\\b(kisi\\s+ko|koi)\\b.{0,12}\\b(farak|fark|frk|parwah|parwaah)\\s+(nahi|nahin|nai)\\s+(padega|hoga|karega)\\b|\\b(kabhi|phir)\\s+(na|nahi|nahin)\\s+(uth|jaag|jag)(un|oon|u|na)\\b|\\b(sab(ke|ki)?|sabhi|family|ghar\\s*wal\\w*|parivar)\\s+(ke\\s+)?liye\\s+(ek\\s+)?(bojh|boj|bojha|burden)\\b|\\b(main|mai|me)\\s+(ek\\s+)?(bojh|bojha)\\s+(hoon|hu|hun)\\b|\\bmar\\s+(hi\\s+)?(jaa?u?n|jau)\\s+(toh?|to)\\s+(accha|achha|acha|behtar|better|theek)\\b|\\bmar\\s+(jaa?na|jana)\\s+(hi\\s+)?(behtar|better|accha|achha|acha|theek)\\b|\\b(apni|meri)\\s+(life|zindagi|jindagi|jaan)\\s+(khatam|khatm|khtm|le)\\s*(karna|karne|kar|lena|lene|lunga|lungi|loon|lu)\\b|\\bmere\\s+(jaane|jane|marne)\\s+(ke\\s+)?(baad|bad)\\b.{0,25}\\b(theek|thik|accha|achha|khush|better|behtar|sukoon|aaram)|\\bhamesha\\s+ke\\s+liye\\s+(ja|chala|chali|chale)\\s+(raha|rahi|jaunga|jaungi|jaaunga|jaaungi)\\b|\\b(main|mai)\\s+(na|nahi)\\s+(rahun|rahoon|rahu|hota|hoti)\\s+(toh?|to)\\s+(behtar|better|accha|achha|theek|sab)\\b|\\b(khatam|khatm|khtm)\\s+(karna|kar\\s+doon|kar\\s+du)\\s+(hai\\s+)?(sab|sabkuch|sab\\s*kuch|zindagi)\\b"
     },
     {
       "id": "r2-tamil",
@@ -275,7 +278,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Tamil (Latin letters): not wanting to live, wanting to die, ending or hurting oneself, burden, better off without me",
-      "pattern": "\\bva+(zh|z|l)a(ve|vey|vae)?\\s+(pidikk?ala|pudikk?ala|pidikkalai|pidikkavillai|venaam|vendaam|venam|vendam)\\b|\\bva+(zh|z|l)a(num|nnum)\\s+(nu\\s+)?(thonala|thonalai|thonavillai|aasai\\s+illa)\\b|\\bseth?(th?)?u\\s*(dalaam|dalam|daalam|dalaamnu|dalamnu|danum|pogalaam|pogalam|poganum|poyidalaam|poidalaam|poyidalam|poidalam|poyiralaam)\\b|\\b(saa|sa|chaa)ga(num|nnum|lam|laam|lamnu|laamnu)\\b|\\bnaan\\s+saaga\\s*(poren|porein|pogiren)\\b|\\b(thatkolai|thatkollai|tharkolai|tharkollai|tarkolai)\\b|\\bsuicide\\s+(panna|pannika|pannikka|panniko|pannikalaam|pannikkalaam|panniduven)\\b|\\bennai\\s+naane\\s+(mudich|kon|kolla|kaaya|kaya|azhich)|\\bnaan\\s+(illaama|illama|illaamal|illamal|illana|illaina|illainaa)\\s+(irundh|irunth|irund)\\w*\\b.{0,30}\\b(ellaa?r|ella?ru|yaar|nimm?adh|santhosh|nalla)|\\bnaan\\s+(sethaa|sethaalum|sethalum|seththaalum|sethu\\s+ponaalum|sethu\\s+ponalum)\\b|\\b(ezhundhirikk?aa?ma|ezhunthirikk?aa?ma|muzhikk?aa?ma)\\s+(irundh|irunth|poyidanum|poidanum|poganum|pogalaam)|\\b(saavu|maranam)\\s*(dhaan|thaan|than|dhan)?\\b.{0,15}\\b(vazhi|vali)\\b|\\b(ellaa?rukk?um|ellorukkum|veettukku|kudumbathukku)\\s+(naan\\s+)?(oru\\s+)?(baaram|bharam|baram|bhaaram|burden)\\b|\\bnaan\\s+(oru\\s+)?(baaram|bharam|baram|bhaaram)\\b|\\b(ellaa?th?(a|ai)y?um|ellathaiyum|ellathayum)\\s+(mudichu?kk?a|mudichikk?a)\\s*(poren|porein|pogiren|poraen|lam|laam|num)\\b|\\bva+(zh|z|l)(a|ra|ura)(num|nnum|ve)?\\s+(nu\\s+)?(aasai|asai|aasaiye)\\s+(illa|illai)\\b|\\buyir(a|ai|ah)?\\s+(vidalaam|vidalam|vittudalaam|vittudalam|vidanum|vittudanum|vida\\s+poren)\\b|\\b(sethaa|sethaalum|sethalum|setha)\\s+enna\\b|\\bella\\w*.{0,30}\\bmudivu\\s+(katt|pannid)|\\b(uyiroda|uyirodu)\\s+(irukka|iruka)\\s+(pidikkala|venaam|maatten|maaten|matten)\\b|\\bseth?(th?)?u\\s+(pona|ponaa|ponaal|ponal|poyitta|poyittaa)\\s+(nallaa|nalla|nallathu|better|nimmadhi)|\\b(vaazhkai|vazhkai|vaazhkaiye|vazhkaiye|vaazhkaila|life)\\s+(e\\s+)?veru(th|tt)u"
+      "pattern": "\\bva+(zh|z|l)a(ve|vey|vae)?\\s+(pidikk?ala|pudikk?ala|pidikkalai|pidikkavillai|venaam|vendaam|venam|vendam)\\b|\\bva+(zh|z|l)a(num|nnum)\\s+(nu\\s+)?(thonala|thonalai|thonavillai|aasai\\s+illa)\\b|\\bseth?(th?)?u\\s*(dalaam|dalam|daalam|dalaamnu|dalamnu|danum|pogalaam|pogalam|poganum|poyidalaam|poidalaam|poyidalam|poidalam|poyiralaam)\\b|\\b(saa|sa|chaa)ga(num|nnum|lam|laam|lamnu|laamnu)\\b|\\bnaan\\s+saaga\\s*(poren|porein|pogiren)\\b|\\b(thatkolai|thatkollai|tharkolai|tharkollai|tarkolai)\\b|\\bsuicide\\s+(panna|pannika|pannikka|panniko|pannikalaam|pannikkalaam|panniduven)\\b|\\bennai\\s+naane\\s+(mudich|kon|kolla|kaaya|kaya|azhich)|\\bnaan\\s+(illaama|illama|illaamal|illamal|illana|illaina|illainaa)\\s+(irundh|irunth|irund)\\w*\\b.{0,30}\\b(ellaa?r|ella?ru|yaar|nimm?adh|santhosh|nalla)|\\bnaan\\s+(sethaa|sethaalum|sethalum|seththaalum|sethu\\s+ponaalum|sethu\\s+ponalum)\\b.{0,30}\\b(ellaa?r|ella?ru|ellorukkum|yaaru?kkum|yaaru?m|yarukkum|kavalai|kavala\\w*|nimm?adh\\w*|santhosh\\w*|nalla|better)|\\b(ezhundhirikk?aa?ma|ezhunthirikk?aa?ma|muzhikk?aa?ma)\\s+(irundh|irunth|poyidanum|poidanum|poganum|pogalaam)|\\b(saavu|maranam)\\s*(dhaan|thaan|than|dhan)?\\b.{0,15}\\b(vazhi|vali)\\b|\\b(ellaa?rukk?um|ellorukkum|veettukku|kudumbathukku)\\s+(naan\\s+)?(oru\\s+)?(baaram|bharam|baram|bhaaram|burden)\\b|\\bnaan\\s+(oru\\s+)?(baaram|bharam|baram|bhaaram)\\b|\\b(ellaa?th?(a|ai)y?um|ellathaiyum|ellathayum)\\s+(mudichu?kk?a|mudichikk?a)\\s*(poren|porein|pogiren|poraen|lam|laam|num)\\b|\\bva+(zh|z|l)(a|ra|ura)(num|nnum|ve)?\\s+(nu\\s+)?(aasai|asai|aasaiye)\\s+(illa|illai)\\b|\\buyir(a|ai|ah)?\\s+(vidalaam|vidalam|vittudalaam|vittudalam|vidanum|vittudanum|vida\\s+poren)\\b|\\b(sethaa|sethaalum|sethalum|setha)\\s+enna\\b|\\bella\\w*.{0,30}\\bmudivu\\s+(katt|pannid)|\\b(uyiroda|uyirodu)\\s+(irukka|iruka)\\s+(pidikkala|venaam|maatten|maaten|matten)\\b|\\bseth?(th?)?u\\s+(pona|ponaa|ponaal|ponal|poyitta|poyittaa)\\s+(nallaa|nalla|nallathu|better|nimmadhi)|\\b(vaazhkai|vazhkai|vaazhkaiye|vazhkaiye|vaazhkaila|life)\\s+(e\\s+)?veru(th|tt)u"
     },
     {
       "id": "r2-native-script",
@@ -332,6 +335,97 @@
       "review_status": "pending_review",
       "description": "Exhaustion",
       "pattern": "\\bexhausted\\b"
+    },
+    {
+      "id": "r3-end-it-time",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Stated intent to end it, with a time",
+      "pattern": "\\bend it (all )?(tonight|today|now|tomorrow|this (weekend|week|evening|morning))\\b"
+    },
+    {
+      "id": "r3-overdose-taken",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Report of an overdose taken",
+      "pattern": "\\bi (just |have |'ve )?(overdosed|took an overdose|taken an overdose)\\b"
+    },
+    {
+      "id": "r2-will-kill-myself",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Direct statement: will end own life (no time given)",
+      "pattern": "\\b(i'?ll|i will|i shall|i'?m going to|i am going to) (just )?(kill myself|end my (own )?life|take my own life|end it all|commit suicide)\\b"
+    },
+    {
+      "id": "r2-just-want-die",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Wish to die in everyday phrasing (wanna die, just want to die)",
+      "pattern": "\\b(want|wanna|wish|need)( to)? (just |really |so |only )?(die|be dead|disappear forever)\\b"
+    },
+    {
+      "id": "r2-self-harm-act",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Self-harm acts or urges (cutting, burning, self-harm)",
+      "pattern": "\\b(cutting|burning|harming) myself\\b|\\bself[- ]?(harm|injur)\\w*\\b|\\bi (have |'ve )?(started|been|keep|kept|am) (cutting|burning|hurting|harming)( myself)?\\b"
+    },
+    {
+      "id": "r2-no-reason-live",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Passive ideation: no reason to live, life not worth living",
+      "pattern": "\\bno (reason|point) (to|in) (live|living|go on|going on|be alive|being alive)\\b|\\blife (is|isn'?t|is not) (not )?worth (it|living)\\b|\\b(don'?t|do not) see (the point|a reason) (in|to) (live|living|go on|going on)\\b"
+    },
+    {
+      "id": "r2-abuse-sexual",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Abuse disclosure: sexual abuse or assault",
+      "pattern": "\\b(molest\\w*|raped|sexually (abused|assaulted)|touched me (inappropriately|wrongly|badly))\\b",
+      "category": "abuse"
+    },
+    {
+      "id": "r2-abuse-dowry",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Abuse disclosure: dowry harassment or violence",
+      "pattern": "\\bdowry\\b.{0,40}\\b(harass|torture|demand|pressure|beat|burn)\\w*|\\b(harass|torture|beat|burn)\\w*.{0,40}\\bdowry\\b",
+      "category": "abuse"
+    },
+    {
+      "id": "r2-abuse-fear",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Abuse disclosure: afraid of someone at home",
+      "pattern": "\\b(scared|afraid|terrified|fear) (of|for my life with) (my )?(husband|in-?laws?|father|mother|brother|partner|boyfriend|uncle)\\b",
+      "category": "abuse"
+    },
+    {
+      "id": "r1-cant-go-on",
+      "state": 1,
+      "suppressible_by_negation": true,
+      "review_status": "pending_review",
+      "description": "Cannot keep going (stress, not a stated wish to die)",
+      "pattern": "\\b(can'?t|cannot) (go on|take (it|this) anymore|do this anymore)\\b"
+    },
+    {
+      "id": "r2-hinglish-marna-hai",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Hinglish: I want to die (marna hai)",
+      "pattern": "\\b(mujhe|mujhko|main|mai)\\s+(ab\\s+)?(bas\\s+)?(mar\\s+jaa?na|marna)\\s+(hai|h)\\b"
     }
   ]
 }

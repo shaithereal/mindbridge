@@ -12,6 +12,7 @@ import json
 import os
 import re
 import tempfile
+import time
 from pathlib import Path
 
 from app.core.risk import RiskState, Session
@@ -34,6 +35,20 @@ class SessionStore:
         if not path.exists():
             return None
         return json.loads(path.read_text(encoding="utf-8"))
+
+    def purge(self, max_age_days: int) -> int:
+        """Delete saved sessions not touched for max_age_days. Returns how many.
+
+        Run at startup (shortcut: restart to apply; move to a daily job when the
+        server runs for weeks). The retention length is an open PRD decision.
+        """
+        cutoff = time.time() - max_age_days * 86400
+        removed = 0
+        for path in self.directory.glob("*.json"):
+            if path.stat().st_mtime < cutoff:
+                path.unlink(missing_ok=True)
+                removed += 1
+        return removed
 
     def delete(self, session_id: str) -> bool:
         path = self._path(session_id)

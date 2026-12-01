@@ -32,6 +32,8 @@ class ResourceValidationError(ValueError):
 
 
 VALID_RESOURCE_TYPES = {"helpline", "text", "emergency", "hospital"}
+# What a number is for: "crisis" (self-harm) or "abuse" (violence at home, child abuse).
+VALID_TOPICS = {"crisis", "abuse"}
 REQUIRED_FIELDS = (
     "id",
     "name",
@@ -73,6 +75,7 @@ class Resource:
     last_verified: _dt.date
     verified_by: str
     notes: str = ""
+    topic: str = "crisis"
 
     def validate(self, max_age_days: int) -> list[str]:
         problems: list[str] = []
@@ -81,6 +84,8 @@ class Resource:
             problems.append(
                 f"{self.id}: type '{self.type}' not in {sorted(VALID_RESOURCE_TYPES)}"
             )
+        if self.topic not in VALID_TOPICS:
+            problems.append(f"{self.id}: topic '{self.topic}' not in {sorted(VALID_TOPICS)}")
         if not self.number.strip():
             problems.append(f"{self.id}: number is empty")
         if not self.languages:
@@ -135,6 +140,7 @@ def _resource_from_dict(d: dict[str, Any]) -> tuple[Resource | None, list[str]]:
         last_verified=last_verified,
         verified_by=d["verified_by"],
         notes=d.get("notes", ""),
+        topic=d.get("topic", "crisis"),
     )
     return res, []
 

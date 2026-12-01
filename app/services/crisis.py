@@ -47,6 +47,7 @@ def crisis_links(
     region: str,
     max_age_days: int,
     today: _dt.date | None = None,
+    topic: str = "crisis",
 ) -> tuple[CrisisLink, ...]:
     """Fresh crisis numbers for a region, ordered for the given state.
 
@@ -61,6 +62,7 @@ def crisis_links(
         r for r in resources
         if r.region == region
         and r.type in CRISIS_TYPES
+        and (r.topic == topic or r.type == "emergency")  # the emergency number goes with every topic
         and (today - r.last_verified).days <= max_age_days
     ]
     fresh.sort(key=lambda r: order[r.type])

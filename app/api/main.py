@@ -30,7 +30,7 @@ import secrets
 import threading
 import time
 import uuid
-from collections import defaultdict, deque
+from collections import OrderedDict, defaultdict, deque
 from dataclasses import asdict
 from pathlib import Path
 from typing import Literal
@@ -52,6 +52,7 @@ from app.services.session_store import dump_state
 CONSENT_VERSION = "2026-11-draft"  # wording pending counsel review (PRD 11.6)
 SESSION_ID = r"^[A-Za-z0-9_-]{1,64}$"
 MAX_MESSAGE_CHARS = 2000
+MAX_LIVE_SESSIONS = 2000  # idle ones beyond this are dropped from memory and reload from disk
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 SECURITY_HEADERS = {
     # Everything is served from this origin; tel: links are navigation, not fetches.
@@ -144,11 +145,19 @@ def _now() -> str:
     return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
 
 
-def _read_jsonl(path: Path, session_id: str) -> list[dict]:
+def _jsonl_rows(path: Path):
+    """Rows of a .jsonl file. A line cut short by a crash is skipped, not fatal."""
     if not path.exists():
-        return []
-    rows = (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line)
-    return [row for row in rows if row.get("session_id") == session_id]
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            yield json.loads(line)
+        except ValueError:
+            continue
+
+
+def _read_jsonl(path: Path, session_id: str) -> list[dict]:
+    return [row for row in _jsonl_rows(path) if row.get("session_id") == session_id]
 
 
 # ----- app ------------------------------------------------------------------
@@ -171,7 +180,7 @@ def create_app(
 
     app = FastAPI(title="MindBridge prototype API", version="0.5")
     app.state.engine = engine
-    chats: dict[str, ChatState] = {}  # live sessions, with in-memory history
+    chats: OrderedDict[str, ChatState] = OrderedDict()  # live sessions (in-memory history), oldest first
     session_locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
     cache_lock = threading.Lock()
     file_lock = threading.Lock()
@@ -217,6 +226,13 @@ def create_app(
                 if state.consent is None:
                     raise HTTPException(403, "Consent is required before chatting.")
                 chats[session_id] = state
+            chats.move_to_end(session_id)
+            for old in list(chats):  # drop the longest-idle sessions; their state is on disk
+                if len(chats) <= MAX_LIVE_SESSIONS:
+                    break
+                if old != session_id and not session_locks[old].locked():
+                    del chats[old]
+                    session_locks.pop(old, None)
             return state
 
     @app.post("/sessions", status_code=201)
@@ -230,6 +246,7 @@ def create_app(
         state.consent = {"version": body.consent_version, "at": _now()}
         with cache_lock:
             chats[state.risk.session_id] = state
+            chats.move_to_end(state.risk.session_id)
         opening = engine.opening(state)  # MindBridge starts the conversation (also saves)
         return {"session_id": state.risk.session_id, "current_consent_version": CONSENT_VERSION,
                 "opening": reply_json(opening, question)}
@@ -251,12 +268,13 @@ def create_app(
             return reply_json(engine.answer_safety_question(state, body.answer), question)
 
     @app.get("/resources")
-    def resources(region: str | None = None):
+    def resources(region: str | None = None, topic: Literal["crisis", "abuse"] = "crisis"):
         links = crisis_links(
             engine.resources,
             RiskState.RS_3,
             region or engine.region,
             engine.resource_max_age_days,
+            topic=topic,
         )
         return {"region": region or engine.region, "resources": [asdict(x) for x in links]}
 
@@ -306,11 +324,10 @@ def create_app(
         existed = engine.store.delete(session_id) if engine.store else False
         with file_lock:
             if feedback_path.exists():
-                keep = [
-                    line for line in feedback_path.read_text(encoding="utf-8").splitlines()
-                    if line and json.loads(line).get("session_id") != session_id
-                ]
-                feedback_path.write_text("".join(x + "\n" for x in keep), encoding="utf-8")
+                keep = [row for row in _jsonl_rows(feedback_path) if row.get("session_id") != session_id]
+                tmp = feedback_path.with_suffix(".tmp")  # write then rename: a crash never half-deletes
+                tmp.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in keep), encoding="utf-8")
+                os.replace(tmp, feedback_path)
         if not existed:
             raise HTTPException(404, "No such session.")
         return {

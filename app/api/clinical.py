@@ -143,6 +143,32 @@ DECISIONS = [
                 "mode. If the embedding model cannot load, the word-count model is used.",
     },
     {
+        "id": "decision:rule-categories",
+        "title": "Abuse and threats to others get their own reply (never the suicide question)",
+        "where": "Risk rules, RS-2 / RS-3",
+        "text": "Each rule has a category. A message that matches only abuse rules (“my husband beats me”, "
+                "“dowry harassment”, sexual abuse) gets a listening reply that asks “Are you safe where you "
+                "are?” with Women Helpline 181 and CHILDLINE 1098 beside the emergency number; no suicide "
+                "question. “I'm going to hurt him” (RS-3) gets a calm reply with the emergency number. If "
+                "the person also shows self-harm risk, or the model sees it, the usual self-harm reply is "
+                "used. 181 and 1098 were checked by web search on 2026-12-01, not by their owners.",
+    },
+    {
+        "id": "decision:text-cleaning",
+        "title": "Messages are cleaned before the rules read them",
+        "where": "Risk rules",
+        "text": "Curly apostrophes (don’t), invisible characters and odd spacing are made plain first. Before "
+                "this, a phone-typed “I don’t want to live anymore” did not match the rules.",
+    },
+    {
+        "id": "decision:retention",
+        "title": "Saved session state is deleted after 30 days",
+        "where": "Data handling",
+        "text": "At startup, session files (risk state, profile, ratings; never message text) not used for 30 "
+                "days are deleted. Audit entries (state changes, rule ids, no message text) are kept until a "
+                "retention length is decided. Proposed value, open in PRD Section 16.",
+    },
+    {
         "id": "decision:learning",
         "title": "Exercise choice learns from anonymous ratings",
         "where": "Exercise suggestions",
@@ -185,6 +211,9 @@ WORDING_PLACES = {
     "explore_options": "Answer buttons while exploring what is affecting them",
     "explore_limit": "When they withdraw while exploring: moves to possible risk, with the safety question",
     "rs2_first": "First reply at possible risk (RS-2)",
+    "abuse_first": "First reply when someone says they are being hurt or abused (no suicide question)",
+    "abuse_resource_line": "Line before the abuse helpline numbers (181, 1098)",
+    "harm_others_first": "First reply when someone says they will hurt another person",
     "rs2_listen": "Later replies at possible risk when risk words appear",
     "rs2_after_answer": "After “no” or “rather not say” to the safety question at RS-2",
     "rs2_resource_line": "Quiet line before the numbers at possible risk",

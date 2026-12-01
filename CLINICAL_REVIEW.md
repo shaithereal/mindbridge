@@ -25,6 +25,35 @@ label stays `pending_review` until a qualified reviewer approves it (PRD 6.9).
 - A rule that flagged "aaj raat party hai, sab khatam karke aaunga kaam" ("party tonight,
   I'll come after finishing all the work") as urgent was narrowed.
 
+## Fixed in the rules pass (2026-12-01)
+
+Found by probing the real engine with 30 messages; the fixes are tested in `tests/test_rules_v2.py`.
+
+- **Direct statements the rules missed**: "I will / I'll kill myself", "I just want to die",
+  "I wanna die", "cutting myself", "self-harm", "life is not worth living", "no reason to live",
+  "mujhe marna hai"; and timed RS-3 forms ("end it tonight", "kill myself tomorrow", "I overdosed").
+  Before, these reached only the model, then "explore first".
+- **Curly apostrophes**: "I don’t want to live anymore" typed on a phone did not match any rule.
+  Messages and patterns are now cleaned the same way before matching.
+- **False alarms removed**: "koi farak nahi padega agar late ho gaya", "kal tak sab khatam kar
+  dena", "khud ko chot lag gayi", "naan sethaalum indha velai mudiyaadhu" no longer reach RS-2.
+- **Abuse and threats to others** now have their own reply. Before, "my husband beats me" asked the
+  suicide question, and most abuse phrasings (mother-in-law, dowry, "he hits me") were not detected.
+  Women Helpline 181 and CHILDLINE 1098 added (checked by web search, not by owners).
+- **Data**: saved sessions deleted after 30 days; a damaged session file no longer crashes the chat;
+  a cut-off line in the audit or feedback log no longer breaks export or delete.
+
+### Still missed by the rules (the model and "explore first" must catch them)
+
+"I cut myself again last night", "I took all my pills", "main mar jaunga", "zindagi se thak gaya
+hoon". They are ambiguous in everyday use, and method words are barred from the rules file by test.
+A clinician should decide whether any of these should go straight to the safety question.
+
+### Not added: KIRAN (1800-599-0019)
+
+Official sources list the number two ways (1800-599-0019 and 1800-500-0019). Confirm with the
+Ministry of Social Justice and Empowerment before adding it as a second national line.
+
 ## Saved for a human: very critical only
 
 1. **New Tamil and Hinglish phrasings are often missed.** On 19 fresh crisis lines written
