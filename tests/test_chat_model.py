@@ -157,6 +157,10 @@ class TestScreen(unittest.TestCase):
             "It's understandable that you would want to pursue your dreams, but studying engineering might lead "
             "to better job opportunities and financial stability. It's important to consider both paths.",
             "Sounds like your family is being a bit pushy. Are you sure you are ready?",
+            "That's great! Are you sure?",
+            "I understand. What's keeping you from getting married?",
+            "I understand your point of view. Are there any reasons why you aren't ready?",
+            "It's understandable. It makes sense to him though because he has no interest in it.",
         ):
             self.assertIn("takes_sides", screen_reply(reply), reply)
         for kind in (
