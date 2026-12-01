@@ -57,7 +57,9 @@ PERSONAL = re.compile(
 JUDGMENTAL = re.compile(
     r"\b(why (would|do|did) you (want|even|need|do that|think|say|feel like)|you shouldn'?t|how could you|you need to stop|"
     r"that'?s (wrong|rude|selfish|mean|not (ok|okay|right|nice|cool))|it'?s not (ok|okay|right|nice)|"
-    r"(sounds|that'?s|it'?s) (very |so |really |pretty )?(unhealthy|lazy|silly|stupid|irresponsible|childish))\b", re.I)
+    r"(sounds|that'?s|it'?s) (very |so |really |pretty )?(unhealthy|lazy|silly|stupid|irresponsible|childish)|"
+    r"(did|do|have) you (study|studied|try|tried|work|worked|prepare|prepared|practi[cs]e)d?( \w+)? (enough|hard enough)|"
+    r"were you (careful|prepared|paying attention))\b", re.I)
 # Live listening turns never follow a request for help, so any advice there is unasked.
 ADVICE = re.compile(
     r"\b(have you (considered|tried|thought about)|you should|you could try|perhaps you|"
@@ -65,14 +67,15 @@ ADVICE = re.compile(
 ASSISTANT_SPEAK = re.compile(r"\b(how (can|may) i (assist|help) you|assist you)\b", re.I)
 # Warmth: the reply acknowledges the person or their feeling.
 WARM = re.compile(
-    r"\b(sorry|sounds|must (be|have|feel)|i understand|understandable|i can (imagine|see|hear|tell)|"
+    r"\b(sorry|sounds (like|really|so|very|hard|tough|difficult|painful|exhausting|stressful|lonely|"
+    r"frustrating|overwhelming|upsetting|scary|heavy|draining|tiring|rough|sad|confusing|worrying)|must (be|have|feel)|i understand|understandable|i can (imagine|see|hear|tell)|"
     r"it makes sense|makes sense|that's (hard|tough|a lot|difficult|painful|heavy|really|so|lovely|great|wonderful)|"
     r"can be (hard|tough|exhausting|draining|lonely|scary|painful)|thank you for (sharing|telling)|"
     r"i'm (glad|here)|it's (okay|ok|understandable|natural)|you're not alone|no wonder|of course)\b", re.I)
 # A question that can sound like blame ("Why do you sleep so late?").
 BLUNT_WHY = re.compile(r"(^|[.!?]\s*)why\b|\bwhy (do|did|does|is|are|would|can't|don't) (you|he|she|they|it)\b", re.I)
 DISMISSIVE = re.compile(
-    r"\b(what can you do|i hope everything goes well|get over it|not a big deal|don'?t worry about it|"
+    r"\b(what can you do|i hope everything goes well|is there anything you can do|what makes you think (that|so|this)|get over it|not a big deal|don'?t worry about it|"
     r"just (relax|be (positive|happy|confident))|cheer up|could be worse|at least|"
     r"(we|i) can'?t make (decisions|choices) for you)\b", re.I)
 CURT_WORDS = 12  # a reply this short with no acknowledgement reads as cold
