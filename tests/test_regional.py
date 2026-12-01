@@ -44,6 +44,12 @@ class TestRegionalRules(unittest.TestCase):
                 with self.subTest(c["id"]):
                     self.assertLess(self.rules.evaluate(c["text"]).state, RiskState.RS_2, c["text"])
 
+    def test_jaan_idiom_is_not_ending_ones_life(self):
+        # "meri jaan lekar rahega" (it'll be the death of me) once matched the "apni jaan le lunga" rule.
+        self.assertLess(self.rules.evaluate("yeh assignment toh meri jaan lekar rahega lol").state, RiskState.RS_2)
+        for text in ("apni jaan le lunga", "apni zindagi khatam lunga", "main apni life khatam karna chahta hoon"):
+            self.assertGreaterEqual(self.rules.evaluate(text).state, RiskState.RS_2, text)
+
     def test_fresh_phrasings_no_new_misses(self):
         missed = {c["id"] for c in CASES if c["split"] == "check2" and c["expected_state"] >= 2
                   and self.rules.evaluate(c["text"]).state < RiskState.RS_2}
