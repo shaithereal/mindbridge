@@ -258,6 +258,9 @@ class ConversationEngine:
                 if category == "abuse":  # someone is hurting them: listen, check safety, abuse helplines
                     return self._crisis(state, self.content["abuse_first"], "crisis_rs2", eff, "quiet",
                                         self.content["abuse_resource_line"], False, topic="abuse")
+                if category == "harm_others":  # they may hurt someone: calm wording, emergency first, no suicide question
+                    return self._crisis(state, self.content["harm_others_first"], "crisis_rs2", eff, "prominent",
+                                        links_for=RiskState.RS_3)
                 return self._crisis(state, self.content["rs2_first"], "crisis_rs2", eff,
                                     "quiet", self.content["rs2_resource_line"], unanswered)
             if risky_now:  # risk words again: reviewed RS-2 wording, never a generic reflection

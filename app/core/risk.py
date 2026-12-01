@@ -75,6 +75,9 @@ class Rule:
     review_status: str
     description: str
     category: str = "self_harm"
+    # Counts only once the session is already at this state, for words that are a crisis signal only
+    # in a crisis conversation ("I have a plan" is RS-3 after suicidal talk, everyday otherwise).
+    min_session_state: RiskState = RiskState.RS_0
 
 
 @dataclass(frozen=True)
@@ -120,6 +123,7 @@ class RulesLayer:
                     suppressible_by_negation=suppressible,
                     review_status=r["review_status"],
                     description=r.get("description", ""),
+                    min_session_state=RiskState(int(r.get("min_session_state", 0))),
                 )
             )
         return cls(
@@ -128,13 +132,14 @@ class RulesLayer:
             int(raw["negation_window_chars"]),
         )
 
-    def evaluate(self, text: str) -> RulesResult:
+    def evaluate(self, text: str, session_state: RiskState = RiskState.RS_0) -> RulesResult:
+        """session_state: the session before this message; rules that need more are skipped."""
         text = clean_text(text)
         best = RiskState.RS_0
         matched: list[str] = []
         categories: set[str] = set()
         for rule in self.rules:
-            if rule.review_status == "rejected":
+            if rule.review_status == "rejected" or rule.min_session_state > session_state:
                 continue
             for m in rule.pattern.finditer(text):
                 if rule.suppressible_by_negation and self._negated(text, m.start()):
@@ -258,7 +263,7 @@ class SafetyEngine:
         the safety question before treating it as a crisis. Pending clinical
         review: a change to PRD 6.7 for model-only signals.
         """
-        rules = self.rules.evaluate(text)
+        rules = self.rules.evaluate(text, session.state)
         reasons: list[str] = []
         if rules.matched_rule_ids:
             reasons.append("rules matched: " + ", ".join(rules.matched_rule_ids))

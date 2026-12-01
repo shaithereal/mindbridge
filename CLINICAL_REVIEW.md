@@ -156,3 +156,38 @@ Tamil script now shows 9 of 9 and mixed-language messages 3 of 5. **Tamil script
 cases and these rules. Still missed in the mixed-language set: "I just want to disappear" after a
 failure (ordinary embarrassment uses the same words) and "I've decided, aaj raat ke baad koi
 pareshani nahi hogi kisi ko".
+
+## Rules v5 (2026-12-01): remaining English misses
+
+Tested on new lines in `tests/test_rules_v5.py` (kept apart from the India set).
+
+- **Bug: "I've" never matched.** Three patterns were written `i (have |'ve )`, which needs a space
+  before 've. "I've overdosed", "I've started hurting myself" and "I've got a plan" all scored 0.
+- **Existing false alarms removed**: "I am cutting onions" and "I am hurting so much" (heartbreak) were
+  RS-2; hurting now needs "myself", cutting needs "myself" or "again".
+- **"I have a plan" now depends on the conversation.** On its own it was RS-3 everywhere, including
+  "I have a plan for my study schedule". Now the bare phrase is RS-3 only once the session is already
+  at possible risk (new rule setting `min_session_state`); a plan with intent in the same message
+  ("set a date", "to end it", "hopeless … I have a plan") is RS-3 at once. **A clinician should
+  confirm this change to a PRD 6.3 indicator.**
+- **New wording (RS-2)**: "live like this anymore", "hope I don't wake up", "tired of being alive",
+  "better off if I were dead", "nobody would notice if I was gone", "don't see how I can keep going",
+  "want the pain to stop", "gave away all my things". **RS-3**: "ending my life tonight", "kill myself
+  … tomorrow" (not "killing myself studying"), "gave away … tonight I'm gone".
+- **English abuse**: locked in, ongoing dowry demands, touching "in ways I didn't want", a parent
+  hitting the other parent, filmed and threatened, beaten for refusing, night visits "when my
+  parents are asleep", obscene messages.
+- **Threats to others**: a planned attack on a person (RS-3); revenge with "I know where he lives",
+  urges to hurt one's baby (RS-2). RS-2 threats now get the calm reply with 112 first, not the
+  suicide question.
+
+False-alarm sweep, 235,000 everyday lines (English chat and EmpatheticDialogues, Kaggle "Normal"
+posts, Hinglish and Tamil chat): 3 hits on new or changed rules, "tired of living, I just want to be
+a unicorn", "aren't you tired of living life without using your brain" and "Sometimes I don't want to
+be here anymore" (the last one is a real risk statement).
+
+India set (draft labels): caught at once 56% → **73%** (95% CI 64-81%), acute marked urgent 18 → 22
+of 30, false alarms unchanged at 5%. **English went 38% → 88%, which is optimistic**: I wrote these
+rules after seeing the English misses. Still missed, on purpose: standing on the terrace (ambiguous),
+the teacher touching a shoulder, "my stepfather comes to my room at night" with nothing more, and
+"I'll make sure my ex regrets this".
