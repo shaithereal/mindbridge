@@ -155,6 +155,10 @@ class TestScreen(unittest.TestCase):
             "I hope everything goes well!": "dismissive",
             # v3 (2026-12-01): passed the checks but would still sting
             "Maggi? Sounds very unhealthy.": "judgmental",
+            "sounds interesting": "curt",
+            "I understand. What makes you think that way?": "dismissive",
+            "i am sorry to hear that! is there anything you can do to feel better?": "dismissive",
+            "Oh no, I am sorry to hear that. Did you study enough?": "judgmental",
             "I understand, but at least there is plenty of places to meet new people.": "dismissive",
             "I understand, I am feeling the same way. How long has this been happening?": "personal_story",
             "I understand your concerns but we can't make decisions for you. What would you choose?": "dismissive",
