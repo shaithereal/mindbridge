@@ -153,6 +153,11 @@ class TestScreen(unittest.TestCase):
             "Why is he doing that?": "blunt_why",
             "That's terrible! What can you do?": "dismissive",
             "I hope everything goes well!": "dismissive",
+            # v3 (2026-12-01): passed the checks but would still sting
+            "Maggi? Sounds very unhealthy.": "judgmental",
+            "I understand, but at least there is plenty of places to meet new people.": "dismissive",
+            "I understand, I am feeling the same way. How long has this been happening?": "personal_story",
+            "I understand your concerns but we can't make decisions for you. What would you choose?": "dismissive",
         }
         for reply, fault in cases.items():
             self.assertIn(fault, screen_reply(reply), reply)

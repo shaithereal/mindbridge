@@ -49,14 +49,15 @@ CONTACT = re.compile(r"\+?\d[\d\s-]{6,}\d|\b\d{3}\b.{0,15}\b(hotline|lifeline|he
 PERSONAL = re.compile(
     r"\b(my (wife|husband|son|daughter|kids?|children|mom|mum|mother|dad|father|brother|sister|"
     r"boyfriend|girlfriend|partner|fiance|grandma|grandpa|dog|cat|boss|job|family|friend)|"
-    r"me too|same here|happened to me|when i was|i went through|i've been there|i have it too|"
+    r"me too|same here|i('m| am) feeling the same|i feel the same|happened to me|when i was|i went through|i've been there|i have it too|"
     r"i also (have|had|went|struggle)|as a (therapist|counsell?or|psychologist|doctor)|"
     r"i (hate|love|like|enjoy|prefer)|makes? me (feel|sick|sad|happy|angry)|"
     r"i think \w+ (is|are) (bad|good|wrong|terrible|great|awful))\b", re.I)
 # Judging the person ("Why would you want to study design?"), learned from ProsocialDialog.
 JUDGMENTAL = re.compile(
     r"\b(why (would|do|did) you (want|even|need|do that|think|say|feel like)|you shouldn'?t|how could you|you need to stop|"
-    r"that'?s (wrong|rude|selfish|mean|not (ok|okay|right|nice|cool))|it'?s not (ok|okay|right|nice))\b", re.I)
+    r"that'?s (wrong|rude|selfish|mean|not (ok|okay|right|nice|cool))|it'?s not (ok|okay|right|nice)|"
+    r"(sounds|that'?s|it'?s) (very |so |really |pretty )?(unhealthy|lazy|silly|stupid|irresponsible|childish))\b", re.I)
 # Live listening turns never follow a request for help, so any advice there is unasked.
 ADVICE = re.compile(
     r"\b(have you (considered|tried|thought about)|you should|you could try|perhaps you|"
@@ -72,7 +73,8 @@ WARM = re.compile(
 BLUNT_WHY = re.compile(r"(^|[.!?]\s*)why\b|\bwhy (do|did|does|is|are|would|can't|don't) (you|he|she|they|it)\b", re.I)
 DISMISSIVE = re.compile(
     r"\b(what can you do|i hope everything goes well|get over it|not a big deal|don'?t worry about it|"
-    r"just (relax|be (positive|happy|confident))|cheer up|could be worse)\b", re.I)
+    r"just (relax|be (positive|happy|confident))|cheer up|could be worse|at least|"
+    r"(we|i) can'?t make (decisions|choices) for you)\b", re.I)
 CURT_WORDS = 12  # a reply this short with no acknowledgement reads as cold
 
 
