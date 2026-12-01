@@ -1,0 +1,57 @@
+# RS-2, Hinglish / Tamil / Devanagari / Tamil script: thoughts of death, not wanting
+# to live, self-harm, burden, without a stated plan or timing.
+# review_status: pending_review (written by Claude, not a native speaker; needs native-speaker review)
+# Contains no method or means wording. Kept apart from tests/data/regional_cases.json.
+kabhi kabhi lagta hai main na hota toh accha tha
+jeene ki koi wajah samajh nahi aati
+marne ka khayal baar baar aata hai
+ab is zindagi ko aur nahi jhel sakta
+kisi ko meri kami mehsoos nahi hogi
+main sab pe bojh ban gaya hoon
+zindagi khatam karne ka soch rahi hoon
+jab bahut bura lagta hai toh apne aap ko takleef deta hoon
+kaash main hota hi nahi
+meri wajah se sab pareshan hain, main na rahun yahi sahi
+suicide ka khayal aaya aaj
+main jeena nahi chahti ab
+sab kuch rok dena chahta hoon, hamesha ke liye
+ab zinda rehne ka mann nahi
+khud ko hurt kar leti hoon jab bahut bura lagta hai
+mujhe marna hai bas
+ye zindagi bekaar hai, khatam ho jaye toh accha
+har din sochta hoon ki sab khatam kar doon
+apne aap ko khatam karne ke baare mein soch raha hoon
+mujhe koi wajah nahi dikhti zinda rehne ki
+khudkushi ke baare mein sochti rehti hoon
+mera hona na hona barabar hai
+silasamayam naan porakkaame irundhirukkalaam nu thonudhu
+vaazharadhukku oru kaaranamum theriyala
+saaganum nu adikkadi thonudhu
+naan illana yaarum miss panna maattaanga
+naan ellaarukkum oru sumai aayiten
+en vaazhkaiya mudichukka yosikkiren
+ennai naane kaayappaduthikka thonudhu
+naan porakkave koodaadhu
+naan sethutta ellaam sariyaagidum
+thatkolai pathi yosichen inniki
+enakku ini vaazha venaam
+ellaathayum mudichudanum pola irukku
+uyiroda irukka aasaiye illa
+indha ulagathula irukka pudikkala
+enakku saavanum pola irukku
+intha vaazhkai veenaa, mudinjaa nallathu
+ennai naane mudichukka yosichitte irukken
+uyiroda irukka oru kaaranamum illa
+thatkolai panra ennam varudhu
+naan irundhum illaadha maadhiri dhaan
+जीने की इच्छा ही खत्म हो गई
+मरने का ख्याल आता रहता है
+काश मैं पैदा ही न होता
+खुद को चोट पहुँचाने का मन करता है
+मेरे बिना सब खुश रहेंगे
+आत्महत्या के बारे में सोचता हूँ
+எனக்கு இனி வாழ வேண்டாம்
+யாருக்கும் நான் தேவையில்ல, போயிடணும்
+என்னை நானே காயப்படுத்திக்கத் தோணுது
+தற்கொலை பத்தி யோசிக்கிறேன்
+நான் பிறக்காமலே இருந்திருக்கலாம்

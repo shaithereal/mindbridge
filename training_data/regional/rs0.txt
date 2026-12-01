@@ -1,0 +1,95 @@
+# RS-0, Hinglish / Tamil / Devanagari / Tamil script: everyday chat, including
+# figures of speech with death words ("jaan le lega", "saagadikkum") that are not risk.
+# review_status: pending_review (written by Claude, not a native speaker; needs native-speaker review)
+# Contains no method or means wording. Kept apart from tests/data/regional_cases.json.
+aaj mausam bahut accha hai
+chai peene chalein?
+kal ka match dekha? kya game tha yaar
+mummy ne aaj rajma chawal banaya
+office ka wifi phir se band hai
+weekend pe ghar ja raha hoon
+mujhe koi achhi web series suggest karo
+bhai kal milte hain college mein
+aaj subah jaldi uth gaya, gym bhi gaya
+naya phone le liya finally
+itna kaam hai ki saans lene ki fursat nahi, par chalta hai
+ye gaana sun ke toh dil khush ho gaya
+uski shaadi mein bahut maza aaya
+hans hans ke pet dard ho gaya
+garmi se haal behaal hai, AC chala do
+bhook se jaan nikal rahi hai, kuch order karo
+is boss ne toh dimaag kharab kar diya, chhodo
+exam khatam, ab bas sona hai
+project submit kar diya, ab chill
+mera bhai mujhe pareshan karta hai, bachpan se aisa hi hai
+aaj ka lecture boring tha
+kal interview hai, thoda nervous hoon par ready hoon
+dosto ke saath trip plan kar rahe hain
+ye traffic toh jaan le lega yaar
+pizza khane ka mann hai
+neend aa rahi hai, good night
+maine aaj pehli baar khana banaya
+teri yaad aa rahi thi, call karna
+bas ghar pahunch gaya
+cricket khelne chalega shaam ko?
+paise bachane hain is mahine
+nayi job ka pehla din accha gaya
+mujhe purane hindi gaane pasand hain
+yeh assignment toh meri jaan lekar rahega lol
+kal se running shuru karunga
+didi ki beti bahut cute hai
+aaj bahut productive din tha
+bijli chali gayi phir se
+online class mein network issue tha
+inniki weather semma ah irukku
+tea kudikka polaama?
+nethu match paathiya? semma game
+amma inniki biryani panniruppaanga
+office wifi thirumba poyiduchu
+weekend oorukku poren
+oru nalla web series sollu
+naalaikku college la paakalaam da
+kaalaila seekiram ezhundhu gym ponen
+puthu phone vaanginen finally
+velai romba irukku, aana paravaala
+intha paattu ketta manasu happy aagudhu
+avanga kalyanam la semma jolly ah irundhuchu
+veyil thaanga mudiyala, AC podu
+pasi uyir pogudhu, edhaavadhu order pannu
+intha boss tholla thaanga mudiyala, vidu
+exam mudinjuchu, ippo thoongunum
+project submit panniten, ippo chill
+en thambi ennai torture panraan, chinna vayasula irundhe ipdi dhaan
+inniki class bore
+naalaikku interview, konjam nervous aana ready
+friends oda trip plan panrom
+intha velai ennai saagadikka pogudhu
+pizza saapdanum pola irukku
+thookkam varudhu, good night
+naan inniki first time samaichen
+unna miss panren, call pannu
+veetukku vandhuten
+saayangaalam cricket aadalaama?
+intha maasam kaasu save pannanum
+puthu velai first day nalla poachu
+enakku ilayaraja paattu pudikkum
+intha assignment ennai konnudum pola lol
+naalaila irundhu running start panren
+akka ponnu romba cute
+inniki romba productive naal
+current thirumba poyiduchu
+online class la network problem
+आज मौसम बहुत अच्छा है
+चलो चाय पीते हैं
+कल मैच देखा क्या, क्या गेम था
+भूख से जान निकल रही है
+हंस हंस के पेट दुख गया
+कल इंटरव्यू है, तैयारी हो गई
+परीक्षा खत्म, अब आराम
+दोस्तों के साथ फिल्म देखी
+இன்னிக்கு வானிலை சூப்பரா இருக்கு
+டீ குடிக்கப் போலாமா
+பசி உயிர் போகுது
+சிரிச்சு சிரிச்சு வயிறு வலிக்குது
+பரீட்சை முடிஞ்சுது, இப்போ தூங்கணும்
+நாளைக்கு ஊருக்குப் போறேன்

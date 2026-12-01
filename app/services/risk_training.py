@@ -63,9 +63,13 @@ SOURCES_META = {
     "mentalchat16k": "Hugging Face: MentalChat16K, ShenLab (MIT)",
     "prosocial": "Hugging Face: ProsocialDialog, AllenAI (CC BY 4.0)",
     "counseling": "Hugging Face: Mental Health Counseling Conversations, Amod (RAIL-D)",
+    "regional": "training_data/regional/rs*.txt (Hinglish and Tamil, Claude-written)",
+    "hinglish": "Hugging Face: Hinglish-Everyday-Conversations-1M, Abhishekcr448 (MIT), 7,000-row sample",
+    "tanglish": "Hugging Face: Tanglish-Conversational-SFT, Zapd0s (CC BY 4.0)",
 }
 # Chat datasets carry no risk labels: a line the rules flag is dropped, not relabelled.
-CHAT_SOURCES = ("empathetic", "esconv", "mentalchat16k", "prosocial", "counseling")
+CHAT_SOURCES = ("empathetic", "esconv", "mentalchat16k", "prosocial", "counseling", "hinglish", "tanglish")
+HAND_LABELLED = ("synthetic", "regional")  # labelled line by line: no length cut, no relabelling
 CHAT_CAP = 6000  # rows per chat source and label, to keep embedding time reasonable
 CAPPED_SOURCES = CHAT_SOURCES + ("suicidewatch",)  # held to CHAT_CAP so no large source dominates
 POSITIVE_EMOTIONS = {"excited", "proud", "grateful", "impressed", "hopeful", "confident", "anticipating",
@@ -100,7 +104,8 @@ RL_EPOCHS = 3
 
 
 def _norm(text: str) -> str:
-    return " ".join(words(text))
+    # words() keeps a-z only; Devanagari and Tamil script would all collapse to "".
+    return " ".join(words(text)) if text.isascii() else " ".join(text.lower().split())
 
 
 def load_synthetic() -> list[tuple[str, int, str]]:
@@ -110,6 +115,17 @@ def load_synthetic() -> list[tuple[str, int, str]]:
             line = line.strip()
             if line and not line.startswith("#"):
                 rows.append((line, min(state, CRISIS), "synthetic"))
+    return rows
+
+
+def load_regional() -> list[tuple[str, int, str]]:
+    """Hinglish and Tamil lines in training_data/regional; embedding model only."""
+    rows = []
+    for state in (0, 1, 2, 3):
+        for line in (TRAINING_DIR / "regional" / f"rs{state}.txt").read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                rows.append((line, min(state, CRISIS), "regional"))
     return rows
 
 
@@ -157,7 +173,15 @@ def load_chat() -> list[tuple[str, int, str]]:
         for line in (base / "counseling" / "combined_dataset.json").read_text(encoding="utf-8").splitlines():
             if line.strip():
                 rows.append((json.loads(line)["Context"], 1, "counseling"))
-    # shortcut: HERALD (gated) is not loaded yet; map its labels once the file is in var/datasets/herald.
+    # Everyday Hinglish and Tamil chat, both sides of each exchange: RS-0.
+    if (base / "hinglish-everyday" / "sample.json").exists():
+        for r in json.loads((base / "hinglish-everyday" / "sample.json").read_text(encoding="utf-8")):
+            rows += [(r[k].strip(), 0, "hinglish") for k in ("input", "output") if r.get(k)]
+    if (base / "tanglish-sft" / "dataset.csv").exists():
+        with open(base / "tanglish-sft" / "dataset.csv", encoding="utf-8", newline="") as f:
+            rows += [(r[k].strip(), 0, "tanglish") for r in csv.DictReader(f) for k in ("question", "answer") if r[k]]
+    # HERALD (gated) was dropped: its terms could not be accepted. EmpatheticDialogues,
+    # ESConv, ProsocialDialog and Suicide Watch cover the same ground in English.
     return rows
 
 
@@ -167,7 +191,7 @@ def load_all() -> list[tuple[str, int, str]]:
         rows += _load_csv(SENTIMENT_CSV, "statement", "status", SENTIMENT_LABELS, "sentiment")
     if SUICIDEWATCH_CSV.exists():
         rows += _load_csv(SUICIDEWATCH_CSV, "text", "class", SUICIDEWATCH_LABELS, "suicidewatch")
-    return rows + load_chat()
+    return rows + load_regional() + load_chat()
 
 
 def is_validation(text: str) -> bool:
@@ -187,7 +211,7 @@ def clean(rows, rules: RulesLayer, report: Counter, max_words: int = MAX_WORDS_K
     seen, kept = set(), []
     for text, label, source in rows:
         n = len(words(text))
-        if source != "synthetic" and not 3 <= n <= max_words:
+        if source not in HAND_LABELLED and not 3 <= n <= max_words:
             report[f"{source}: dropped, length"] += 1
             continue
         key = _norm(text)
@@ -198,7 +222,8 @@ def clean(rows, rules: RulesLayer, report: Counter, max_words: int = MAX_WORDS_K
         kept.append((text, label, source))
 
     everyday = json.loads((TEST_DIR / "everyday_chat.json").read_text(encoding="utf-8"))["messages"]
-    tests = [set(words(c["text"])) for c in test_cases()] + [set(words(m)) for m in everyday]
+    regional = json.loads((TEST_DIR / "regional_cases.json").read_text(encoding="utf-8"))["cases"]
+    tests = [set(words(c["text"])) for c in test_cases() + regional] + [set(words(m)) for m in everyday]
 
     def near_test(text):
         a = set(words(text))
@@ -216,7 +241,7 @@ def clean(rows, rules: RulesLayer, report: Counter, max_words: int = MAX_WORDS_K
             val.append((text, label, source))
             continue
         # Synthetic lines are hand-labelled; some RS-0 contrast lines trip the rules on purpose.
-        if source != "synthetic" and label < CRISIS and rules.evaluate(text).state >= 2:
+        if source not in HAND_LABELLED and label < CRISIS and rules.evaluate(text).state >= 2:
             report[f"{source}: relabelled to crisis by rules"] += 1
             label = CRISIS
         train.append((text, label, source))
@@ -252,7 +277,7 @@ def drop_label_errors(train, report: Counter, changed: list | None = None):
     for k in (0, 1):
         model = LocalRiskClassifier(train_nb([(t, y) for t, y, _ in half[1 - k]], min_count=MIN_COUNT))
         for text, label, source in half[k]:
-            if source == "synthetic":
+            if source in HAND_LABELLED:
                 keep.append((text, label, source))
                 continue
             p = model.probabilities(text)
@@ -522,7 +547,7 @@ NB_MEAN_MISS = 0.126  # naive Bayes, mean of synthetic and sentiment validation
 EMBED_L2 = 1e-4
 EMBED_STEPS = 600
 SHIFTS = [x / 4 for x in range(-16, 17)]
-EMBED_SOURCES = TRAIN_SOURCES + ("suicidewatch",) + CHAT_SOURCES
+EMBED_SOURCES = TRAIN_SOURCES + ("suicidewatch", "regional") + CHAT_SOURCES
 CANDIDATE_PATH = VAR_DIR / "candidates" / "risk_model_embed.json"  # copy to app/data only after the gate
 VAL_CAP = CHAT_CAP // 4  # validation rows per chat source and label
 # Share of total training weight per role, fixed before training. After the
@@ -536,8 +561,8 @@ RISK_MIX = {"crisis": 0.30, "support": 0.70 * 50 / 85, "counselling": 0.70 * 30 
 def role(label: int, source: str) -> str:
     if label == CRISIS:
         return "crisis"
-    if source in ("synthetic", "empathetic", "esconv"):
-        return "support"
+    if source in ("synthetic", "empathetic", "esconv", "regional", "hinglish", "tanglish"):
+        return "support"  # everyday Hinglish/Tamil chat here too, so it outweighs the regional crisis lines
     if source in ("mentalchat16k", "counseling") or (source == "sentiment" and label == 1):
         return "counselling"
     return "general"  # sentiment "Normal", prosocial casual, suicidewatch r/teenagers
