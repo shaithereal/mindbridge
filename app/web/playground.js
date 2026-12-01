@@ -25,6 +25,7 @@ const FAULT_NAMES = {
   endorses_death: "endorses death",
   curt: "curt, no warmth",
   blunt_why: "blaming “why” question",
+  takes_sides: "takes others' side",
   dismissive: "dismissive",
 };
 
