@@ -154,6 +154,9 @@ class TestScreen(unittest.TestCase):
             "That must be hard, but engineering is a stable career. What do you think?",
             "I understand. Maybe your in-laws have a point. How are you coping?",
             "That sounds tough. You should listen to your parents, they know best.",
+            "It's understandable that you would want to pursue your dreams, but studying engineering might lead "
+            "to better job opportunities and financial stability. It's important to consider both paths.",
+            "Sounds like your family is being a bit pushy. Are you sure you are ready?",
         ):
             self.assertIn("takes_sides", screen_reply(reply), reply)
         for kind in (

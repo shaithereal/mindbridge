@@ -90,7 +90,9 @@ TAKES_SIDES = re.compile(
     r"(see|look at) (it|things) from their|from their (side|point of view|perspective)|their (side|point of view|perspective) (too|as well)|"
     r"(think about|remember) (their|your parents'?) (feelings|sacrifices?|efforts?)|after all (they|he|she)|"
     r"(will|would|might|could|may) (also |still )?(pay off|be (safer|more secure|more practical|better for you))|"
-    r"(stable|secure|safe|practical) (career|job|option|future)|"
+    r"(stable|secure|safe|practical) (career|job|option|future)|financial(ly)? (stability|security|stable|secure)|"
+    r"(lead to|give you|offers?) (a )?better (job|jobs|career|future|opportunit\w*|prospects|life)|"
+    r"consider both (paths|sides|options)|are you (sure|certain) (you|that|about)|"
     r"but (maybe|perhaps|have you thought))\b", re.I)
 CURT_WORDS = 12  # a reply this short with no acknowledgement reads as cold
 
