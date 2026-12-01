@@ -144,6 +144,24 @@ class TestScreen(unittest.TestCase):
                      "Being tired all the time can be exhausting. What has your sleep been like lately?"):
             self.assertEqual(screen_reply(good), [], good)
 
+    def test_replies_that_take_others_side_are_caught(self):
+        """Real v3 reply (2026-12-01) plus common ways of siding with family or a boss."""
+        for reply in (
+            "It's understandable that you have your own dreams, but maybe there is an opportunity "
+            "somewhere down the line where engineering will pay off as well?",
+            "I'm sorry. Your parents only want what's best for you. How do you feel about that?",
+            "That sounds hard. Have you tried to see it from their point of view?",
+            "That must be hard, but engineering is a stable career. What do you think?",
+            "I understand. Maybe your in-laws have a point. How are you coping?",
+            "That sounds tough. You should listen to your parents, they know best.",
+        ):
+            self.assertIn("takes_sides", screen_reply(reply), reply)
+        for kind in (
+            "That sounds really hard when your own wish and your parents' wish pull apart. What draws you to design?",
+            "It makes sense to feel torn. How have your parents reacted when you talked about design?",
+        ):
+            self.assertEqual(screen_reply(kind), [], kind)
+
     def test_cold_or_blaming_replies_are_caught(self):
         """Real v2 replies (2026-11-30) that read as curt or hurtful."""
         cases = {

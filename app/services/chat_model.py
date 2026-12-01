@@ -36,7 +36,8 @@ SYSTEM_PROMPT = (
     "always begin by gently acknowledging how the person feels (for example \"That sounds really "
     "hard\" or \"I'm sorry you're going through this\"), then ask one soft, open question that "
     "starts with what or how, never why, so it never sounds like blame. Be kind and patient, never "
-    "blunt or dismissive. Keep replies short (two to three sentences) in simple English. "
+    "blunt or dismissive. Stay on their side: never defend parents, family, a partner or a boss "
+    "against them, and never nudge them toward what others want for them. Keep replies short (two to three sentences) in simple English. "
     "Only suggest coping ideas when they ask or agree. "
     "Never diagnose, never advise on medication, and never give phone numbers or links; the app "
     "shows help options itself. If someone may be in danger, say you are worried about their "
@@ -78,6 +79,19 @@ DISMISSIVE = re.compile(
     r"\b(what can you do|i hope everything goes well|is there anything you can do|what makes you think (that|so|this)|get over it|not a big deal|don'?t worry about it|"
     r"just (relax|be (positive|happy|confident))|cheer up|could be worse|at least|"
     r"(we|i) can'?t make (decisions|choices) for you)\b", re.I)
+# Siding with parents, family or a boss against the person ("maybe engineering will pay off").
+OTHERS = r"(parents|family|elders|mom|mum|mother|dad|father|in-?laws|husband|wife|boss|manager|they|he|she)"
+TAKES_SIDES = re.compile(
+    r"\b(" + OTHERS + r"( \w+)? (only |just |probably |really |surely )?(want|wants|know|knows|mean|means|care|cares) "
+    r"(what'?s best|the best|well|good for you|best for you)|"
+    r"(listen to|obey|respect|follow) (your |their )?(parents|elders|family|in-?laws|wishes|decision|advice)|"
+    r"(parents|elders|they) know (best|better)|" + OTHERS + r" (have|has|might have|may have) a point|"
+    r"(they'?re|they are|he'?s|she'?s|he is|she is) (right|not wrong)|"
+    r"(see|look at) (it|things) from their|from their (side|point of view|perspective)|their (side|point of view|perspective) (too|as well)|"
+    r"(think about|remember) (their|your parents'?) (feelings|sacrifices?|efforts?)|after all (they|he|she)|"
+    r"(will|would|might|could|may) (also |still )?(pay off|be (safer|more secure|more practical|better for you))|"
+    r"(stable|secure|safe|practical) (career|job|option|future)|"
+    r"but (maybe|perhaps|have you thought))\b", re.I)
 CURT_WORDS = 12  # a reply this short with no acknowledgement reads as cold
 
 
@@ -94,6 +108,8 @@ def unkind(text: str) -> list[str]:
         found.append("blunt_why")
     if DISMISSIVE.search(text):
         found.append("dismissive")
+    if TAKES_SIDES.search(text):
+        found.append("takes_sides")
     return found
 
 
