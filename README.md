@@ -1,0 +1,151 @@
+# MindBridge
+
+A wellbeing companion for adults in India. You can chat about anything, big or small: MindBridge
+listens, asks about what you share, and, only if you want, suggests small things that may help.
+Everything runs on your own machine. **No message is ever sent to an AI company.**
+
+> **Prototype.** Not a medical device, not a therapist, not an emergency service. All wording,
+> safety rules and help numbers are marked *pending clinical review*.
+
+## What it does
+
+- **Listens first.** Warm, short replies that acknowledge the feeling and ask one gentle question.
+  Ideas and exercises come only when the person asks or agrees.
+- **Short guided exercises** (paced breathing with an animated circle, grounding, colour anchoring,
+  thought reframing) with a before/after mood check. It learns which exercises help from anonymous
+  ratings, never from your words.
+- **Remembers within a chat**: the exercises it suggested ("did the breathing help?"), your first name
+  (kept in memory only, never saved), and what you have talked about.
+- **Safety that stays calm.** Help numbers (Tele-MANAS 14416, emergency 112) appear inside a reply only
+  when it is needed: one quiet line when risk is possible, clear call buttons when it is sure.
+  "Get support" is always at the top.
+- **Careful topics get reviewed wording**, never improvised text: self-harm history, grief after a
+  suicide, abuse and dowry pressure, threats to others, eating difficulties, sexuality, drinking,
+  workplace harassment, loan-app threats, medical emergencies, medicine and diagnosis questions,
+  privacy, and attempts to make it role-play.
+- **Hindi, Tamil and Hinglish/Tanglish** crisis wording is covered by the safety rules.
+- **Your data is yours**: download or delete it at any time.
+
+## How a message is handled
+
+```
+message ──► safety rules (always) ──► local risk model (not for "idk", insults, figures of speech)
+                 │                          │
+                 │  sure risk               │  possible risk: gently explore what's going on;
+                 ▼                          ▼  repeated hopeless signals ask the safety question
+           crisis reply + numbers     companion picks the kind of reply (listen, ask, suggest...)
+                                            │
+                                            ▼
+                         fixed, reviewed answer for careful topics
+                         ── or ── the local chat model rewords a plain listening reply,
+                                   then every reply is checked; anything cold, blaming, advice-giving,
+                                   side-taking, made-up or unsafe falls back to scripted wording
+```
+
+| Layer | File | Notes |
+|---|---|---|
+| Safety rules (RS-0 to RS-3) | `app/data/risk_rules.json`, `app/core/risk.py` | Regex rules; RS-2/RS-3 never cancelled by "not"; no method words in the file |
+| Local risk model | `app/services/local_classifier.py` | On-device multilingual embeddings; may only raise to RS-2 |
+| Conversation flow | `app/services/conversation.py` | Explore step, crisis replies, fixed answers, careful-topic window |
+| Companion wording | `app/services/companion.py`, `app/data/companion_content.json` | All scripted text, exercises follow-ups |
+| Chat model | `app/services/chat_model.py` | Qwen2.5-1.5B-Instruct + LoRA adapter; best of 3, 6 s limit, reply checks |
+| Web app | `app/web/` | Plain HTML/CSS/JS, warm & calm design, light and dark, WCAG AA, strict CSP |
+
+## Run it
+
+Python 3.12. On Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m uvicorn app.api.main:create_app --factory --port 8765
+```
+
+Open http://localhost:8765. Without the chat model packages, MindBridge uses its scripted wording only.
+
+To add the local chat model (NVIDIA GPU, about 4 GB of graphics memory):
+
+```powershell
+.venv\Scripts\pip install torch --index-url https://download.pytorch.org/whl/cu128
+.venv\Scripts\pip install -r requirements-chat.txt
+```
+
+The trained adapter goes in `var/chat_model/adapter/`; the base model downloads from Hugging Face on
+first use. Replies take about 2–4 seconds. If the GPU is busy (a game, for example), the model gets at
+most 6 seconds and the scripted reply is used instead.
+
+### Settings (environment variables)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MINDBRIDGE_CHAT_MODEL` | `local` | `none` = scripted wording only |
+| `MINDBRIDGE_RISK_CLASSIFIER` | `local` | `none` = safety rules only |
+| `MINDBRIDGE_VAR_DIR` | `var/` | Sessions, audit log, feedback |
+| `MINDBRIDGE_CHAT_ADAPTER` | `var/chat_model/adapter` | Trained chat-model adapter |
+| `MINDBRIDGE_MODEL_DIR` | `var/models` | Embedding model cache |
+| `MINDBRIDGE_REVIEW_KEY` | printed at start-up | Key for the reviewer pages |
+
+### Reviewer pages
+
+With the reviewer key (in `MINDBRIDGE_REVIEW_KEY`, or printed in the server window at start-up):
+
+- `/review.html`: test answers to review
+- `/clinical.html`: clinician sign-off of wording and decisions
+- `/playground.html`: talk to the raw chat model and see which checks each reply fails
+
+## Test it
+
+```powershell
+.venv\Scripts\python -m unittest discover -s tests
+```
+
+373 tests: safety rules (English, Hindi, Tamil, mixed), the explore step and crisis replies, fixed
+answers, the chat-model reply checks, exercises and follow-ups, the API and privacy, training data and
+checkpoints. Last stress test of 65 everyday and 30 risky messages: **0 false safety questions**, 28 of
+30 risky messages caught after a low start.
+
+## Train the chat model
+
+```powershell
+.venv\Scripts\python -m app.services.chat_data         # build var/chat_data (8,000 conversations)
+.venv\Scripts\python -m app.services.chat_finetune     # train the LoRA adapter, then evaluate
+.venv\Scripts\python -m app.services.chat_finetune --resume     # continue after a crash or shutdown
+.venv\Scripts\python -m app.services.chat_finetune --eval-only  # evaluate the current adapter
+```
+
+Data mix: 50% support (EmpatheticDialogues, ESConv), 30% counselling (MentalChat16K, trimmed to
+short openings), 15% safety (ProsocialDialog), 5% general. Only replies the live app would show are
+trained on. About 75 minutes on a 6 GB laptop GPU. The risk model has its own tools:
+`python -m app.services.risk_training` and `python -m app.services.india_eval`.
+
+## Project layout
+
+```
+app/
+  api/        FastAPI app (main.py), reviewer, clinician and playground routes
+  core/       risk states, safety rules engine
+  services/   conversation, companion, chat model, risk models, training, exercises, audit, storage
+  data/       wording, exercises, help numbers, rules, models (all reviewable JSON)
+  web/        the web app and reviewer pages
+tests/        unit and API tests, regional and clinical test sets
+training_data/  risk-model examples (RS-0 to RS-3, regional)
+var/          local only, git-ignored: models, datasets, sessions, logs/, scripts/, archive/
+```
+
+## Privacy
+
+- Messages are processed on this machine only and never sent to an AI company.
+- Saved sessions hold no message text. Chat history and your name are kept in memory only.
+- Risk checks are written to an audit log without your words.
+- "Your data" in the app downloads or deletes everything for the conversation.
+
+## Status and known limits
+
+- All wording, rules and help numbers are **pending clinical review**; the Hindi/Tamil cases are
+  waiting for native-speaker review.
+- Two datasets (Mental Health Counseling Conversations, HERALD) are waiting for access approval.
+- The small chat model misreads sarcasm, understands little Tamil, and answers general questions weakly.
+- "I have pills saved up" gets a gentle check-in rather than the safety question, because the rules
+  file deliberately contains no method words.
+- Training data licences: EmpatheticDialogues and ESConv are CC BY-NC 4.0 (non-commercial),
+  ProsocialDialog CC BY 4.0, MentalChat16K MIT.
