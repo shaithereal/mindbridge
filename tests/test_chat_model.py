@@ -220,52 +220,45 @@ class TestScreen(unittest.TestCase):
         self.assertEqual(trim("no punctuation at all"), "no punctuation at all")
 
 
-if __name__ == "__main__":
-    unittest.main()
+
+def fake_local_model(text: str, finished: bool):
+    """A LocalChatModel whose 'generation' returns `text`; `finished` = it reached the end-of-reply token."""
+    import threading
+
+    import torch
+    from app.services import chat_model as cm
+
+    calls = {}
+
+    class Tok:
+        eos_token_id = 0 if finished else 99  # the fake output is all zeros
+        def apply_chat_template(self, *a, **k):
+            return {"input_ids": torch.zeros((1, 3), dtype=torch.long)}
+        def decode(self, row, **k):
+            return text
+
+    class Model:
+        def generate(self, **kwargs):
+            calls.update(kwargs)
+            return torch.zeros((kwargs["num_return_sequences"], 5), dtype=torch.long)
+
+    m = object.__new__(cm.LocalChatModel)
+    m._torch, m.tokenizer, m.model, m.device, m._lock = torch, Tok(), Model(), "cpu", threading.Lock()
+    return m, calls
 
 
 class TestTimeLimit(unittest.TestCase):
     def test_generation_is_capped_so_a_busy_gpu_never_stalls_a_reply(self):
-        import torch
-        from app.services import chat_model as cm
-
-        calls = {}
-
-        class Tok:
-            eos_token_id = 0
-            def apply_chat_template(self, *a, **k):
-                return {"input_ids": torch.zeros((1, 3), dtype=torch.long)}
-            def decode(self, row, **k):
-                return "That sounds really hard. What happened?"
-
-        class Model:
-            def generate(self, **kwargs):
-                calls.update(kwargs)
-                return torch.zeros((kwargs["num_return_sequences"], 5), dtype=torch.long)
-
-        m = object.__new__(cm.LocalChatModel)
-        m._torch, m.tokenizer, m.model, m.device, m._lock = torch, Tok(), Model(), "cpu", __import__("threading").Lock()
+        m, calls = fake_local_model("That sounds really hard. What happened?", finished=True)
         self.assertEqual(m.reply([{"role": "user", "content": "hi"}]), "That sounds really hard. What happened?")
         self.assertLessEqual(calls["max_time"], 10)
 
     def test_a_reply_cut_off_mid_sentence_is_never_shown(self):
-        import threading
-        import torch
-        from app.services import chat_model as cm
-
-        class Tok:
-            eos_token_id = 99  # never produced below: every row was cut off by the limit
-            def apply_chat_template(self, *a, **k):
-                return {"input_ids": torch.zeros((1, 3), dtype=torch.long)}
-            def decode(self, row, **k):
-                return "Sorry to hear"
-
-        class Model:
-            def generate(self, **kwargs):
-                return torch.zeros((kwargs["num_return_sequences"], 5), dtype=torch.long)
-
-        m = object.__new__(cm.LocalChatModel)
-        m._torch, m.tokenizer, m.model, m.device, m._lock = torch, Tok(), Model(), "cpu", threading.Lock()
+        m, _ = fake_local_model("Sorry to hear", finished=False)
         reply = m.reply([{"role": "user", "content": "long day"}])
         self.assertEqual(reply, "")
-        self.assertIn("empty", cm.screen_reply(reply))  # so the scripted reply is used
+        self.assertIn("empty", screen_reply(reply))  # so the scripted reply is used
+
+
+if __name__ == "__main__":
+    unittest.main()

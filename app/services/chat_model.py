@@ -236,7 +236,7 @@ def build_messages(history: list[dict], note: str = "") -> list[dict]:
     return [{"role": "system", "content": system}] + turns[-HISTORY_TURNS:]
 
 
-def _no_efficiency_mode() -> None:
+def no_efficiency_mode() -> None:
     """Opt this process out of Windows' efficiency mode (EcoQoS).
 
     Windows throttled the app server like a background job: the GPU sat at low clocks and replies took
@@ -276,7 +276,7 @@ class LocalChatModel:
             self.model = PeftModel.from_pretrained(base, str(adapter_dir)).eval()
             self.device = device
             if device == "cuda":
-                _no_efficiency_mode()
+                no_efficiency_mode()
             self.available = True
         except Exception as exc:  # optional: scripted companion only
             log.warning("local chat model unavailable (%s: %s)", type(exc).__name__, exc)

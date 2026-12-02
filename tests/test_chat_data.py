@@ -6,8 +6,8 @@ import json
 import random
 import unittest
 
-from app.services.chat_data import MIX, OUT_DIR, check, conv, mix, opening, personal, reply_problems
-from app.services.chat_model import SYSTEM_PROMPT, build_messages
+from app.services.chat_data import MIX, OUT_DIR, check, conv, mix, opening, reply_problems
+from app.services.chat_model import SYSTEM_PROMPT, build_messages, personal
 
 
 class TestFilters(unittest.TestCase):

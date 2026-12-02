@@ -27,7 +27,7 @@ from collections import defaultdict
 from app.config import BASE_DIR, VAR_DIR
 from app.services.chat_data import OUT_DIR as DATA_DIR
 from app.services.chat_model import (ADAPTER_DIR, BASE_MODEL, CANDIDATES, MAX_NEW_TOKENS, SYSTEM_PROMPT, best_of,
-                                      build_messages, screen_reply, trim, unkind, warm)
+                                      build_messages, no_efficiency_mode, screen_reply, trim, unkind, warm)
 
 MAX_LEN = 1024
 EPOCHS = 1
@@ -174,6 +174,7 @@ def train(resume: bool = False) -> dict:
         import ctypes
 
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+    no_efficiency_mode()  # a windowless run was throttled to ~8 W (a 75 min run showed 258 min)
     tok, model = load_model(adapter=False)
     model.gradient_checkpointing_enable()
     model.enable_input_require_grads()

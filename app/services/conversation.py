@@ -448,13 +448,17 @@ class ConversationEngine:
             return self.companion.pick(state, "careful_generic")
         return self.companion.pick(state, key)
 
+    def _labels(self, state: ChatState, your: str) -> list[str]:
+        """Topics they've talked about, e.g. "their studies"; `your` replaces the wording's "your "."""
+        return [re.sub(r"^your ", your, self.companion.content["factors"].get(n, {}).get("label", n.replace("_", " ")))
+                for n in state.factors]
+
     def _recall(self, state: ChatState) -> str:
         """What MindBridge knows from this chat, said back plainly (name is kept in memory only)."""
         facts = [f"your name is {state.name}"] if state.name else []
-        labels = [self.companion.content["factors"].get(n, {}).get("label", n.replace("_", " "))
-                  for n in state.factors]
+        labels = self._labels(state, "")
         if labels:
-            facts.append("you've talked about " + ", ".join(re.sub(r"^your ", "", l) for l in labels))
+            facts.append("you've talked about " + ", ".join(labels))
         if not facts:
             return self.content["recall_none"]
         return self.content["recall_known"].replace("{facts}", " and ".join(facts))
@@ -478,8 +482,8 @@ class ConversationEngine:
     def _memory_note(self, state: ChatState) -> str:
         """A few plain lines of what is known so far; a small model follows these better than a long chat log."""
         lines = [f"Their name is {state.name}."] if state.name else []
-        known = [re.sub(r"^your ", "their ", self.companion.content["factors"].get(n, {}).get("label", n.replace("_", " ")))
-                 + (f" ({d})" if d else "") for n, d in state.factors.items()]
+        known = [label + (f" ({d})" if d else "")
+                 for label, d in zip(self._labels(state, "their "), state.factors.values())]
         if known:
             lines.append("They have talked about: " + ", ".join(known) + ".")
         if state.last_emotion not in ("neutral", "uncertain"):
