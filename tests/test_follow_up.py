@@ -237,6 +237,9 @@ class TestLevelTesting(unittest.TestCase):
                              ("It's okay to grieve, just don't let your grief take over. It will pass.", "dismissive"),
                              ("Sorry to hear that. Have you thought of talking to your friend?", "unasked_advice"),
                              ("That's understandable. I would talk to your mom about it.", "unasked_advice"),
+                             ("Sounds like you need to set some boundaries with him.", "unasked_advice"),
+                             ("It would also be helpful to find people who you can talk to.", "unasked_advice"),
+                             ("No problem! I think these suggestions should help you out.", "unasked_advice"),
                              ("Also we could play games with each other at home.", "assistant_speak")):
             self.assertIn(fault, screen_reply(reply), reply)
 
