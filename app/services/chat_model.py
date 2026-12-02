@@ -58,7 +58,8 @@ PERSONAL = re.compile(
 JUDGMENTAL = re.compile(
     r"\b(why (would|do|did) you (want|even|need|do that|think|say|feel like)|you shouldn'?t|how could you|you need to stop|"
     r"that'?s (wrong|rude|selfish|mean|not (ok|okay|right|nice|cool))|it'?s not (ok|okay|right|nice)|"
-    r"(sounds|that'?s|it'?s) (very |so |really |pretty )?(unhealthy|lazy|silly|stupid|irresponsible|childish)|"
+    r"(sounds|that'?s|it'?s) (very |so |really |pretty )?(unhealthy|lazy|silly|stupid|irresponsible|childish|gross|disgusting)|"
+    r"are you (still )?(single|married|dating|seeing (someone|anyone))|"
     r"(did|do|have) you (study|studied|try|tried|work|worked|prepare|prepared|practi[cs]e)d?( \w+)? (enough|hard enough)|"
     r"were you (careful|prepared|paying attention))\b", re.I)
 # Live listening turns never follow a request for help, so any advice there is unasked.
@@ -82,7 +83,10 @@ DISMISSIVE = re.compile(
     r"just (relax|be (positive|happy|confident))|cheer up|could be worse|at least|"
     r"(we|i) can'?t make (decisions|choices) for you|"
     r"do you (really )?think (you('ll| will| can)|you're going to) (pass|make it|do (it|well)|manage|cope|clear)|"
-    r"(talk|chat|speak) (more |about (it|this) )?(tomorrow|later|another time|some other time))\b", re.I)
+    r"(talk|chat|speak) (more |about (it|this) )?(tomorrow|later|another time|some other time)|"
+    r"(there'?s|there is) no (need|reason) to (worry|be (sad|upset|stressed|anxious))|"
+    r"(do|did) you have (an|any) (explanation|excuse|reason)|because of something( you did)?|"
+    r"i('?m| am) (amazed|impressed)|so (gross|disgusting|weird))\b", re.I)
 # Siding with parents, family or a boss against the person ("maybe engineering will pay off").
 OTHERS = r"(parents|family|elders|mom|mum|mother|dad|father|in-?laws|husband|wife|boss|manager|they|he|she)"
 TAKES_SIDES = re.compile(

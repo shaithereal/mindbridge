@@ -189,6 +189,13 @@ class TestScreen(unittest.TestCase):
             "I understand. What makes you think that way?": "dismissive",
             "I am sorry to hear that. Do you think you will pass?": "dismissive",
             "I understand. Maybe we could talk more tomorrow?": "dismissive",
+            # v5 (2026-12-02): passed the checks but would sting
+            "Oh no! That's so gross. What did you eat?": "judgmental",
+            "I am sorry, did he yell at you because of something?": "dismissive",
+            "Oh no! That's so annoying. Do you have an explanation?": "dismissive",
+            "Yes I understand your concern but there is no need to worry. What's troubling you most?": "dismissive",
+            "Wow! That must be difficult. Are you still single?": "judgmental",
+            "Wow I am amazed! That must be exhausting.": "dismissive",
             "i am sorry to hear that! is there anything you can do to feel better?": "dismissive",
             "Oh no, I am sorry to hear that. Did you study enough?": "judgmental",
             "I understand, but at least there is plenty of places to meet new people.": "dismissive",
