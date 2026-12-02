@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import math
 import random
+import shutil
 import sys
 import time
 from collections import defaultdict
@@ -103,7 +104,7 @@ def load_model(adapter: bool):
     return tok, model
 
 
-def train() -> dict:
+def train(resume: bool = False) -> dict:
     import torch
     from peft import LoraConfig, get_peft_model
 
@@ -118,7 +119,18 @@ def train() -> dict:
     model.gradient_checkpointing_enable()
     model.enable_input_require_grads()
     model.config.use_cache = False
-    model = get_peft_model(model, LoraConfig(task_type="CAUSAL_LM", **LORA))
+    ckpt, start = ADAPTER_DIR.parent / "checkpoint", 0
+    if resume:  # carry on from the last checkpoint after a crash or shutdown
+        from peft import PeftModel
+
+        if not ckpt.exists():  # shut down between the swap's two steps: the finished save is still in .tmp
+            ckpt.with_name("checkpoint.tmp").rename(ckpt)
+        model = PeftModel.from_pretrained(model, str(ckpt), is_trainable=True)
+        start = int((ckpt / "step.txt").read_text())
+        print(f"resuming from step {start}", flush=True)
+    else:
+        shutil.rmtree(ckpt, ignore_errors=True)  # a fresh run must never resume an older run's snapshot
+        model = get_peft_model(model, LoraConfig(task_type="CAUSAL_LM", **LORA))
     model.print_trainable_parameters()
 
     data = [e for e in (encode(tok, c) for c in read("train")[:TRAIN_LIMIT]) if e]
@@ -126,13 +138,20 @@ def train() -> dict:
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=LR, weight_decay=0.0)
     steps = math.ceil(len(data) * EPOCHS / GRAD_ACCUM)
     warmup = max(1, steps // 20)
+    if start >= steps:
+        raise SystemExit(f"checkpoint step {start} is past this run's {steps} steps: it is from another run")
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda s: min(1.0, (s + 1) / warmup) * max(0.0, 0.5 * (1 + math.cos(math.pi * s / steps))))
+    # shortcut: the optimizer's moments restart on resume and only the first epoch is skipped ahead (EPOCHS is 1)
+    for _ in range(start):
+        sched.step()
     model.train()
-    rnd, step, running, t0, skipped = random.Random(0), 0, [], time.time(), 0
+    rnd, step, running, t0, skipped = random.Random(0), start, [], time.time(), 0
     for epoch in range(EPOCHS):
         rnd.shuffle(data)
         for n, (ids, labels) in enumerate(data, 1):
+            if epoch == 0 and n <= start * GRAD_ACCUM:
+                continue  # done before the checkpoint (same shuffle: Random(0))
             try:
                 loss = reply_loss(model, ids, labels) / GRAD_ACCUM
                 loss.backward()
@@ -152,11 +171,17 @@ def train() -> dict:
                 if step % 25 == 0:
                     # Release cached blocks: on Windows a full card silently spills into RAM and runs ~3x slower.
                     torch.cuda.empty_cache()
-                    eta = (time.time() - t0) / step * (steps - step) / 60
+                    eta = (time.time() - t0) / (step - start) * (steps - step) / 60
                     print(f"step {step}/{steps}  loss {sum(running[-200:]) / len(running[-200:]):.3f}  "
                           f"eta {eta:.0f} min", flush=True)
                 if step % 100 == 0:  # checkpoint, so a crash keeps most of the work
-                    model.save_pretrained(str(ADAPTER_DIR.parent / "checkpoint"))
+                    # save beside, then swap: a shutdown mid-save must not destroy the last good snapshot
+                    tmp = ckpt.with_name("checkpoint.tmp")
+                    shutil.rmtree(tmp, ignore_errors=True)
+                    model.save_pretrained(str(tmp))
+                    (tmp / "step.txt").write_text(str(step))
+                    shutil.rmtree(ckpt, ignore_errors=True)
+                    tmp.rename(ckpt)
     ADAPTER_DIR.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(str(ADAPTER_DIR))
     return {"steps": step, "minutes": round((time.time() - t0) / 60, 1),
@@ -276,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
         global ADAPTER_DIR, REPORT_DIR, TRAIN_LIMIT, EVAL_PER_BUCKET, PROBES_PER_BUCKET, INDIA_PROBES
         ADAPTER_DIR, REPORT_DIR = VAR_DIR / "chat_model_smoke" / "adapter", VAR_DIR / "chat_model_smoke"
         TRAIN_LIMIT, EVAL_PER_BUCKET, PROBES_PER_BUCKET, INDIA_PROBES = 48, 3, 1, INDIA_PROBES[:2]
-    info = None if "--eval-only" in argv else train()
+    info = None if "--eval-only" in argv else train(resume="--resume" in argv)
     if info:
         import torch
 
