@@ -317,5 +317,9 @@
   "exercise_recall": "It was the {name} exercise, about {minutes} minutes. {benefit} You can tap \"Try it\" whenever you like, and stop at any time.",
   "exercise_how_was_it": "Thank you for giving the {name} a try. How did you feel afterwards?",
   "exercise_helped": "I'm really glad the {name} helped a little. What felt different for you afterwards?",
-  "exercise_not_helped": "Thank you for trying the {name}, and for telling me honestly. Not every exercise suits everyone, and that's okay."
+  "exercise_not_helped": "Thank you for trying the {name}, and for telling me honestly. Not every exercise suits everyone, and that's okay.",
+  "at_app": [
+    "That's fair, and thank you for saying it straight. I'm a simple app and I don't always get it right. We can keep talking, change the subject, or stop here, whatever feels best to you.",
+    "I hear you, and I'm sorry I'm not being much help right now. You don't have to answer my questions. If you want, just tell me what's going on in your own words, or we can leave it for now."
+  ]
 }

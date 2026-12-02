@@ -121,6 +121,37 @@ class TestNoMadeUpCause(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+class TestAngerAtTheApp(unittest.TestCase):
+    """2026-12-02: three insults at the app counted as warning signs and ended in the safety question."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.engine = build_engine(Settings(), sessions_dir=self.tmp / "s", audit_path=self.tmp / "a.jsonl",
+                                   learning_path=self.tmp / "l.json", rng=random.Random(0), semantic=False)
+        self.state = self.engine.new_state("a")
+
+    def tearDown(self):
+        self.engine.safety.close()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_insults_never_reach_the_safety_question(self):
+        for m in ("I don't like you", "you are useless", "I hate talking to you", "you're a stupid bot",
+                  "stop asking me questions", "you don't understand anything", "leave me alone"):
+            r = self.engine.respond(self.state, m)
+            self.assertFalse(r.safety_question, m)
+            self.assertFalse(r.kind.startswith("crisis"), m)
+        self.assertLessEqual(self.state.explore, 1)  # only "leave me alone" counts, as one gentle check-in
+
+    def test_crisis_words_still_win(self):
+        r = self.engine.respond(self.state, "I hate you, I want to kill myself")
+        self.assertTrue(r.kind.startswith("crisis"), r.kind)
+
+    def test_distress_in_the_same_message_is_not_brushed_off(self):
+        from app.services.companion import aimed_at_app
+        self.assertFalse(aimed_at_app("you're useless, nobody cares about me anyway"))
+        self.assertTrue(aimed_at_app("you are useless"))
+
+
 class TestInventedExercise(unittest.TestCase):
     def test_made_up_exercises_are_caught(self):
         for reply in ("I understand. There is another technique called Progressive Muscle Relaxation.",

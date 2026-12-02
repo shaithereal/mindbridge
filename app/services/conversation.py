@@ -41,7 +41,7 @@ from app.schemas.exercise import Exercise
 from app.schemas.resource import Resource
 from app.services.audit import AuditLog
 from app.services.chat_model import screen_reply
-from app.services.companion import Companion, Turn, is_short_reply
+from app.services.companion import Companion, Turn, aimed_at_app, is_short_reply
 from app.services.crisis import CrisisLink, crisis_links
 from app.services.learning import ExerciseBandit
 from app.services.session_store import SessionStore, dump_state, restore_session
@@ -186,7 +186,8 @@ class ConversationEngine:
     def respond(self, state: ChatState, text: str) -> Reply:
         state.turn += 1
         before = state.risk.state
-        everyday = _normalise(text) in self.everyday or is_short_reply(text)
+        # Frustration with the app ("I don't like you") is judged by the rules alone: the risk model read it as risk.
+        everyday = _normalise(text) in self.everyday or is_short_reply(text) or aimed_at_app(text)
         decision = self.safety.assess(state.risk, text, use_classifier=not everyday,
                                       check_in_model_only=True)
         decision, explore, withdrew = self._explore_step(state, text, decision, before)
