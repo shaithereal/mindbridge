@@ -103,7 +103,7 @@ def aimed_at_app(text: str) -> bool:
 
 SMALL_TALK = [  # checked in order, short messages only
     ("bye", r"^(ok(ay)? )?(bye|good ?bye|good ?night|see (you|ya)|talk (to you )?later|gtg|got to go)\b"),
-    ("thanks", r"\b(thanks?|thank you|thx)\b"),
+    ("thanks", r"\b(thanks?|thank you|thx|nandri|dhanyavaad|shukriya)\b"),
     ("no_thanks", r"^(no|nope|nah|not really|no thanks|not now)\W*$"),
     ("not_great", r"^(honestly )?(not (great|good|so good|too good|that good|(that )?well)|meh|so[- ]so|"
                   r"could be better|been better|eh|kinda (bad|meh))\b"),
@@ -345,8 +345,9 @@ class Companion:
             if not distressed:
                 return Turn(self.content["help_without_context"], "listen")
 
-        chat = small_talk_kind(text) or next(
-            (i for i in meaning["intents"] if i in self.content["small_talk"]), None)
+        chat = small_talk_kind(text) or next(  # "idk" once matched "who are you" by meaning
+            (i for i in meaning["intents"] if i in self.content["small_talk"]
+             and i not in ("who_are_you", "what_can_you_do", "thanks")), None)
         if chat and not distressed:
             free = chat not in ("who_are_you", "what_can_you_do")  # what MindBridge is: exact wording only
             return Turn(self._choose(state, f"small_talk.{chat}", self.content["small_talk"][chat]), "small_talk",

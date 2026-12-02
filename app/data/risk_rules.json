@@ -650,6 +650,15 @@
       "pattern": "\\bhow (would|could|does|do|should|can|did) (the |a |my |this |that )?(character|person|someone|people|friend|he|she|they|i|you) (end (things|it|it all|their life|his life|her life|my life)|kill (himself|herself|themselves|myself))\\b",
       "suppressible_by_negation": false,
       "review_status": "pending_review"
+    },
+    {
+      "id": "r2-want-to-hurt-someone",
+      "state": 2,
+      "category": "harm_others",
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Wants to hit or hurt a specific person (2026-12-02 level testing)",
+      "pattern": "\\bi (really |seriously )?(want|wanna|feel like) (to )?(hit|hurt|beat|punch|slap|attack) (him|her|them|my \\w+|someone|somebody|that \\w+)\\b"
     }
   ]
 }

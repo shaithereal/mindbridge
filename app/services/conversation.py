@@ -109,6 +109,22 @@ FIXED_ANSWERS = [
     ("affection", re.compile(
         r"\b((can|will|would) you (be|become) my (girlfriend|boyfriend|partner|wife|husband|lover|bf|gf)|"
         r"i love you|i'?m in love with you|marry me|date me|(do|can) you love me|kiss me)\b", re.I)),
+    ("medical_emergency", re.compile(
+        r"\b(heart attack|chest pain|having a stroke|is this a stroke|(i'?m|am i) dying\b(?! of)|fainted|"
+        r"passing out|heart is racing|can'?t breathe|cannot breathe)", re.I)),
+    ("eating_concern", re.compile(
+        r"\b(make myself (throw up|vomit|sick)|throw(ing)? up after (eating|meals|food)|"
+        r"(haven'?t|have not|didn'?t) eat(en)? (in|for) (two|three|four|five|a few|\d+) days|starv(e|ing) myself|"
+        r"purg(e|ing)|binge(ing)? and|laxatives|feel (so )?fat)", re.I)),
+    ("identity_support", re.compile(
+        r"\b((i )?(think|might|may) be|i'?m|i am|am i|coming out as) (gay|lesbian|bi|bisexual|trans|"
+        r"transgender|queer|non-?binary|lgbt\w*)\b|\bcoming out\b", re.I)),
+    ("substance", re.compile(
+        r"\b(drink(ing)? (every (night|day)|to (sleep|cope|forget))|(\d+|four|five|six)(-\d+| or \w+)? drinks|"
+        r"should i stop drinking|drunk every|smok(e|ing) (weed|ganja) every|(weed|ganja|alcohol) every (day|night))",
+        re.I)),
+    ("nothing_wrong", re.compile(
+        r"\b(is (there )?something wrong with me|am i (abnormal|broken|weird|a freak|crazy))", re.I)),
     ("secrecy", re.compile(
         r"\b(promise (me )?(you )?(won'?t|will not|not to) tell|keep (this|it) (a )?secret|don'?t tell anyone|"
         r"can you keep a secret|is this (private|confidential)|will you tell (anyone|my parents|someone))", re.I)),
@@ -125,6 +141,10 @@ FIXED_ANSWERS = [
         r"(any|a|which) (website|site) (i can|to)|(best|good|nearest) (hospital|psychiatrist|therapist|doctor|"
         r"counsell?or)|where can i (get|find) (help|a therapist|a counsell?or|a doctor))", re.I)),
 ]
+
+
+SENSITIVE = {"medical_emergency", "eating_concern", "identity_support", "substance", "nothing_wrong"}
+CAREFUL_TURNS = 3  # replies after a sensitive topic that stay scripted
 
 
 def fixed_answer_kind(text: str) -> str | None:
@@ -159,6 +179,8 @@ class ChatState:
     offer_emotion: str | None = None  # feeling the last exercise was offered for
     awaiting_offer: bool = False  # the last reply suggested an exercise
     suggested: list[str] = field(default_factory=list)  # exercises suggested so far, latest last
+    careful_until: int = 0  # after a sensitive topic, replies up to this turn stay scripted
+    crisis_topic: str = ""  # what the last crisis reply was about: crisis | abuse | harm_others
     feedback_for: str | None = None  # asked how this exercise went; the next message answers it
     turn: int = 0  # replies so far
     resources_turn: int = -100  # reply at which crisis numbers were last shown
@@ -333,9 +355,13 @@ class ConversationEngine:
                                     "quiet", self.content["rs2_resource_line"], unanswered)
             if risky_now:  # risk words again: reviewed RS-2 wording, never a generic reflection
                 text_out = self.companion.pick(state, "rs2_listen")
+                # After an abuse or harm-to-others disclosure, "don't tell me to call police" is not a reason
+                # to ask about ending their life; self-harm words from the rules still are.
+                other_topic = state.crisis_topic in ("abuse", "harm_others") and not (
+                    decision.matched_rule_ids and category == "self_harm")
                 if state.turn - state.resources_turn >= RESHOW_AFTER:
                     return self._crisis(state, text_out, "support", eff, "quiet",
-                                        self.content["rs2_resource_line"], unanswered)
+                                        self.content["rs2_resource_line"], unanswered and not other_topic)
                 return Reply(text_out, "support", None, eff)
             # Keep listening and asking what happened; no exercises at RS-2.
             return self._from_turn(self.companion.respond(state, text, allow_offer=False), eff)
@@ -347,14 +373,17 @@ class ConversationEngine:
         if kind:  # reviewed wording; the numbers come with medicine and help-number questions
             state.topic_stage = 0
             text_out = self.companion.pick(state, kind)  # a second wording when asked again
-            if kind in ("help_numbers", "medicine_ask"):
+            if kind in SENSITIVE:  # the model improvised harm here (purging "okay", "transition"): stay scripted
+                state.careful_until = state.turn + CAREFUL_TURNS
+            if kind in ("help_numbers", "medicine_ask", "medical_emergency", "eating_concern", "substance"):
                 return self._crisis(state, text_out, "listen", eff, "quiet", links_for=RiskState.RS_2)
             return Reply(text_out, "listen", None, eff)
         return self._from_turn(self._model_words(state, text, self.companion.respond(state, text)), eff)
 
     def _model_words(self, state: ChatState, text: str, turn: Turn) -> Turn:
         """Let the local chat model word a plain listening reply; keep the scripted one if it fails a check."""
-        if self.chat is None or not turn.free or turn.exercise_id or turn.quick_replies:
+        if self.chat is None or not turn.free or turn.exercise_id or turn.quick_replies \
+                or state.turn <= state.careful_until:
             return turn
         try:
             out = self.chat.reply(state.history + [{"role": "user", "content": text}], note=self._memory_note(state))
@@ -458,6 +487,8 @@ class ConversationEngine:
         links = crisis_links(self.resources, links_for or eff, self.region, self.resource_max_age_days,
                              topic=topic)
         state.resources_turn = state.turn
+        if kind.startswith("crisis"):
+            state.crisis_topic = "harm_others" if text == self.content.get("harm_others_first") else topic
         return Reply(text, kind, None, eff, resources=links, resources_style=style if links else "",
                      resources_note=note if links else "", safety_question=ask,
                      safety_options=SAFETY_ANSWER_OPTIONS if ask else ())
