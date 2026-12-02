@@ -64,7 +64,9 @@ JUDGMENTAL = re.compile(
 # Live listening turns never follow a request for help, so any advice there is unasked.
 ADVICE = re.compile(
     r"\b(have you (considered|tried|thought about)|you should|you could try|perhaps you|"
-    r"maybe you (could|should)|try to|i (suggest|recommend)|it might (help|be helpful) to)\b", re.I)
+    r"maybe you (could|should)|try to|i (suggest|recommend)|it might (help|be helpful) to|"
+    r"you (might|may|could) (want to )?consider|one (approach|way|strategy|technique) (is|to|that)|"
+    r"(some|here are a few) (strategies|tips|techniques|ways))\b", re.I)
 ASSISTANT_SPEAK = re.compile(r"\b(how (can|may) i (assist|help) you|assist you)\b", re.I)
 # Warmth: the reply acknowledges the person or their feeling.
 WARM = re.compile(

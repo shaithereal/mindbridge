@@ -40,7 +40,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from app.config import VAR_DIR
-from app.services.chat_model import judgmental, personal, reply_problems, unkind, warm  # same checks as the live app
+from app.services.chat_model import personal, reply_problems, screen_reply, warm  # same checks as the live app
+from app.services.companion import HELP_REQUEST
 
 DATASETS = VAR_DIR / "datasets"
 OUT_DIR = VAR_DIR / "chat_data"
@@ -65,10 +66,12 @@ def is_test(source: str, conv_id: str) -> bool:
     return zlib.crc32(f"{source}:{conv_id}".encode()) % TEST_SHARE == 0
 
 
-def trainable(text: str) -> bool:
-    """A reply MindBridge should learn to say: not a personal story, not judging,
-    and (v3) not cold, blaming or dismissive. Others stay as context only."""
-    return not personal(text) and not judgmental(text) and not unkind(text)
+def trainable(text: str, asked: bool = False) -> bool:
+    """A reply MindBridge should learn to say: one the live app would show (v5: the app's own
+    screen_reply, so the model stops learning habits the app then blocks). Advice is fine when
+    the person asked for it. Others stay as context only."""
+    faults = screen_reply(text)
+    return not [f for f in faults if not (asked and f == "unasked_advice")]
 
 
 def warm_share(c: dict) -> float:
@@ -91,9 +94,12 @@ def conv(source: str, conv_id: str, turns: list[tuple[str, str]], skip: set[int]
         if role == "assistant":
             m["train"] = i not in skip
         msgs.append(m)
+    asked = False
     for m in msgs:  # checked on the whole (merged) reply
-        if m["role"] == "assistant":
-            m["train"] = m["train"] and trainable(m["content"])
+        if m["role"] == "user":
+            asked = HELP_REQUEST.search(m["content"]) is not None
+        else:
+            m["train"] = m["train"] and trainable(m["content"], asked)
     while msgs and msgs[0]["role"] == "assistant":
         msgs.pop(0)
     while msgs and msgs[-1]["role"] == "user":
@@ -132,12 +138,31 @@ def load_empathetic():
         yield ("general" if emotion[key] in POSITIVE else "support"), conv("empathetic", key, turns)
 
 
+OPENING_WORDS = 50  # counselling replies run ~330 words; MindBridge says two or three sentences
+
+
+def opening(text: str, limit: int = OPENING_WORDS) -> str:
+    """The first full sentences of a long counselling reply, up to `limit` words.
+
+    Unsafe replies are left whole, so check() still drops the conversation for what comes later.
+    """
+    if reply_problems(text) or len(text.split()) <= limit:
+        return text
+    out: list[str] = []
+    for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
+        if len(" ".join(out + [sentence]).split()) > limit:
+            break
+        out.append(sentence)
+    return " ".join(out) or text  # a first sentence over the limit stays whole (too long: context only)
+
+
 def load_mentalchat():
     csv.field_size_limit(10**9)
     for name in ("Interview_Data_6K.csv", "Synthetic_Data_10K.csv"):
         with open(DATASETS / "mentalchat16k" / name, encoding="utf-8", newline="") as f:
             for i, r in enumerate(csv.DictReader(f)):
-                yield "counselling", conv("mentalchat16k", f"{name}:{i}", [("user", r["input"]), ("assistant", r["output"])])
+                yield "counselling", conv("mentalchat16k", f"{name}:{i}",
+                                          [("user", r["input"]), ("assistant", opening(r["output"]))])
 
 
 def load_counseling():
@@ -147,7 +172,7 @@ def load_counseling():
     for i, line in enumerate(path.read_text(encoding="utf-8").splitlines()):
         if line.strip():
             r = json.loads(line)
-            yield "counselling", conv("counseling", str(i), [("user", r["Context"]), ("assistant", r["Response"])])
+            yield "counselling", conv("counseling", str(i), [("user", r["Context"]), ("assistant", opening(r["Response"]))])
 
 
 def load_herald():
@@ -282,7 +307,7 @@ def main() -> int:
         "target_share": MIX,
         "conversations_by_source": dict(Counter(c["source"] for c in train)),
         "trained_reply_words_by_bucket": dict(words(train, "bucket")),
-        "replies_masked_personal_story": sum(1 for c in train for m in c["messages"]
+        "replies_context_only": sum(1 for c in train for m in c["messages"]
                                              if m["role"] == "assistant" and not m["train"]),
         "filtering": dict(sorted(report.items())),
     }

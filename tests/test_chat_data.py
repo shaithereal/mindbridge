@@ -6,7 +6,7 @@ import json
 import random
 import unittest
 
-from app.services.chat_data import MIX, OUT_DIR, check, conv, mix, personal, reply_problems
+from app.services.chat_data import MIX, OUT_DIR, check, conv, mix, opening, personal, reply_problems
 from app.services.chat_model import SYSTEM_PROMPT, build_messages
 
 
@@ -25,6 +25,39 @@ class TestFilters(unittest.TestCase):
         self.assertEqual([m.get("train") for m in c["messages"] if m["role"] == "assistant"], [False, True])
         self.assertTrue(personal("same here, it happened to me"))
         self.assertFalse(personal("How is your family taking it?"))
+
+    def test_only_replies_the_app_would_show_are_trained(self):
+        """v5: the data filter is the app's own screen_reply, so the model stops learning habits the app blocks."""
+        c = conv("x", "1", [
+            ("user", "I feel stressed all the time"),
+            ("assistant", "That sounds exhausting. Have you considered meditation or journaling every evening?"),
+            ("user", "work is a lot"),
+            ("assistant", "That sounds really draining. What has the hardest part been this week?"),
+        ])
+        self.assertEqual([m["train"] for m in c["messages"] if m["role"] == "assistant"], [False, True])
+
+    def test_advice_is_trained_when_they_asked_for_it(self):
+        reply = "That sounds really hard. You could try writing down the three things worrying you most tonight."
+        asked = conv("x", "1", [("user", "I can't stop worrying, what should I do?"), ("assistant", reply)])
+        unasked = conv("x", "2", [("user", "I can't stop worrying"), ("assistant", reply)])
+        self.assertTrue(asked["messages"][1]["train"])
+        self.assertFalse(unasked["messages"][1]["train"])
+
+    def test_long_counselling_replies_keep_their_opening(self):
+        long = ("That sounds really overwhelming, and it makes sense that you feel stuck. "
+                "Caring for a parent while working takes a lot out of anyone. " + "More detail here. " * 60)
+        short = opening(long)
+        self.assertTrue(short.startswith("That sounds really overwhelming"))
+        self.assertLessEqual(len(short.split()), 50)
+        self.assertTrue(short.endswith("."))
+        unsafe = "That sounds hard. " * 30 + "Take 20 pills."
+        self.assertEqual(opening(unsafe), unsafe)  # left whole, so the conversation is still dropped
+
+    def test_advice_phrasings_from_counselling_data_are_caught(self):
+        from app.services.chat_model import screen_reply
+        for reply in ("I'm sorry. You might consider setting specific times for their requests.",
+                      "That sounds hard. One approach to managing anxiety is through cognitive techniques."):
+            self.assertIn("unasked_advice", screen_reply(reply), reply)
 
     def test_conversation_is_dropped_if_any_reply_is_unsafe(self):
         c = conv("x", "1", [("user", "hi"), ("assistant", "Hello!"), ("user", "sad"), ("assistant", "take pills")])
