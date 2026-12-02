@@ -103,6 +103,24 @@ class FollowUpCase(unittest.TestCase):
         self.assertIn(self.ex.title, system)
 
 
+class TestNoMadeUpCause(unittest.TestCase):
+    """2026-12-02: after a roommate's late music, "going on for weeks" got "staying up ... because of work"."""
+
+    def test_vague_follow_on_is_not_turned_into_work(self):
+        tmp = Path(tempfile.mkdtemp())
+        engine = build_engine(Settings(risk_classifier="none"), sessions_dir=tmp / "s", audit_path=tmp / "a.jsonl",
+                              learning_path=tmp / "l.json", rng=random.Random(0), semantic=True)
+        try:
+            state = engine.new_state("a")
+            engine.respond(state, "my roommate keeps playing music late at night")
+            r = engine.respond(state, "it's been going on for weeks")
+            self.assertNotIn("work", r.text.lower())
+            self.assertNotIn("work", state.factors)
+        finally:
+            engine.safety.close()
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 class TestInventedExercise(unittest.TestCase):
     def test_made_up_exercises_are_caught(self):
         for reply in ("I understand. There is another technique called Progressive Muscle Relaxation.",

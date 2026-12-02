@@ -294,6 +294,7 @@ class Companion:
 
         now = find_factors(text)
         meaning = self.semantic.match(text) if self.semantic else {"factors": set(), "intents": set()}
+        guessed = not now
         if not now:  # keyword hits are surer; meaning-based matches fill in only when there are none
             now = {name: "" for name in PRIORITY if name in meaning["factors"]}
         self._note_factors(state, now)
@@ -330,8 +331,8 @@ class Companion:
 
         if now:
             main = next(n for n in PRIORITY if n in now)
-            if (main in CAUSES and "late_sleep" in state.factors and "ask:late_sleep:0" in state.asked
-                    and "because:late_sleep" not in state.asked):
+            if (main in CAUSES and not guessed and "late_sleep" in state.factors and "ask:late_sleep:0" in state.asked
+                    and "because:late_sleep" not in state.asked):  # "because of X" only for an X they named
                 # The answer to "what keeps you up that late?": connect the two.
                 state.asked.append("because:late_sleep")
                 now = {**now, "late_sleep": state.factors["late_sleep"]}
