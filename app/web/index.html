@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>MindBridge</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=3">
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -40,6 +40,11 @@
 
     <section id="chat" aria-labelledby="chat-title" hidden>
       <h1 id="chat-title" class="visually-hidden">Conversation with MindBridge</h1>
+      <div id="welcome" class="welcome" hidden>
+        <h2 id="welcome-title"></h2>
+        <p>How are you feeling today? Say anything, or start with one of these.</p>
+        <div class="starters quick" id="starters"></div>
+      </div>
       <p id="resumed" class="note" hidden>You’re continuing an earlier conversation. Earlier messages aren’t shown after a reload.</p>
       <ol id="log" class="log" aria-live="polite" aria-relevant="additions"></ol>
       <p id="status" class="status" role="status"></p>
@@ -98,6 +103,9 @@
     </div>
     <div id="ex-steps" hidden>
       <p id="ex-progress" class="small"></p>
+      <div id="ex-breath" class="breath" aria-hidden="true" hidden>
+        <span class="breath-circle"></span><span class="breath-word" id="ex-breath-word">Breathe in</span>
+      </div>
       <p id="ex-step" class="step" tabindex="-1"></p>
       <p id="ex-timer" class="timer" role="timer" aria-live="off"></p>
       <div class="row">

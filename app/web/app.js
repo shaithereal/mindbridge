@@ -6,6 +6,8 @@ const $ = (selector) => document.querySelector(selector);
 const KEY = "mindbridge.session"; // sessionStorage: cleared when the tab closes
 const CONSENT_VERSION = "2026-11-draft";
 const ANSWER_LABELS = { yes: "Yes", no: "No", not_sure: "Not sure", prefer_not_to_say: "I’d rather not say" };
+const STARTERS = ["I’m feeling stressed", "I can’t sleep", "I’ve been feeling low", "I just want to talk"];
+const MOOD_BANDS = ["very low", "low", "okay", "good", "very good"]; // 1-2, 3-4, 5-6, 7-8, 9-10
 const CONTEXT_LABELS = { check_in: "check-in", before_exercise: "before an exercise", after_exercise: "after an exercise" };
 
 let sessionId = sessionStorage.getItem(KEY);
@@ -105,8 +107,14 @@ function numbersBlock(reply) {
 
 // ----- conversation -----------------------------------------------------------
 
-function addUser(text) {
-  const li = el("li", { class: "msg user" }, el("span", { class: "who-label" }, "You"), text);
+function stamp(at = new Date()) {
+  return el("time", { class: "stamp", datetime: at.toISOString() },
+    at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+}
+
+function addUser(text, when = new Date()) {
+  const li = el("li", { class: "msg user" }, el("span", { class: "who-label" }, "You: "), text);
+  if (when) li.append(stamp(when));
   $("#log").append(li);
   li.scrollIntoView({ block: "nearest" });
 }
@@ -114,7 +122,7 @@ function addUser(text) {
 function addBot(reply) {
   const crisis = Boolean(reply.resources && reply.resources.length);
   const li = el("li", { class: reply.resources_style === "prominent" ? "msg bot crisis-msg" : "msg bot" },
-    el("span", { class: "who-label" }, "MindBridge"), reply.text);
+    el("span", { class: "who-label" }, "MindBridge: "), reply.text);
   if (crisis) li.append(numbersBlock(reply));
   if (reply.safety_question) li.append(safetyQuestion(reply));
   if (reply.exercise_id) li.append(exerciseCard(reply.exercise_id));
@@ -123,6 +131,7 @@ function addBot(reply) {
       ...reply.quick_replies.map((text) => el("button", { type: "button", class: "chip", onclick: () => send(text) }, text))));
   }
   if (reply.kind !== "greeting" && reply.kind !== "small_talk") li.append(feedbackRow(reply, crisis));
+  if (!reply.resumed) li.append(stamp());
   $("#log").append(li);
   li.scrollIntoView({ block: "nearest" });
 }
@@ -143,6 +152,7 @@ function setBusy(busy, message = "") {
 async function send(text) {
   addUser(text);
   document.querySelectorAll(".quick").forEach((row) => row.remove());
+  $("#welcome").hidden = true;
   setBusy(true, "MindBridge is replying…");
   const typing = showTyping();
   try {
@@ -234,10 +244,36 @@ function exerciseCard(id) {
 
 // ----- rating scales ------------------------------------------------------------
 
+// A small face per band, drawn as SVG (decorative: the number and the legend carry the meaning).
+function face(band) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "face");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const mouths = ["M8 17q4-4 8 0", "M8 16q4-2 8 0", "M8 15h8", "M8 14q4 2.5 8 0", "M7.5 13.5q4.5 4 9 0"];
+  for (const [tag, attrs] of [
+    ["circle", { cx: 12, cy: 12, r: 10 }],
+    ["circle", { cx: 9, cy: 10, r: 1.1, fill: "currentColor" }],
+    ["circle", { cx: 15, cy: 10, r: 1.1, fill: "currentColor" }],
+    ["path", { d: mouths[band] }],
+  ]) {
+    const node = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries({ fill: "none", stroke: "currentColor", "stroke-width": 1.6,
+      "stroke-linecap": "round", ...attrs })) node.setAttribute(k, v);
+    svg.append(node);
+  }
+  return svg;
+}
+
 function buildScale(container) {
   const name = container.dataset.scale;
   for (let i = 1; i <= 10; i++) {
-    container.append(el("label", {}, el("input", { type: "radio", name, value: String(i) }), el("span", {}, String(i))));
+    const band = Math.floor((i - 1) / 2);
+    container.append(el("label", { class: `band-${band + 1}`, title: MOOD_BANDS[band] },
+      el("input", { type: "radio", name, value: String(i), "aria-label": `${i}, ${MOOD_BANDS[band]}` }),
+      face(band), el("span", {}, String(i))));
   }
 }
 
@@ -288,7 +324,25 @@ async function openMood() {
 
 // ----- exercise player -----------------------------------------------------------
 
-const player = { ex: null, step: 0, timer: null, endsAt: 0 };
+const player = { ex: null, step: 0, timer: null, endsAt: 0, breath: null };
+
+// Breathing exercises: a circle grows for 4 seconds and shrinks for 6, matching the steps' counts.
+function startBreathing() {
+  const word = $("#ex-breath-word");
+  let inhale = true;
+  word.textContent = "Breathe in";
+  const flip = () => {
+    inhale = !inhale;
+    word.textContent = inhale ? "Breathe in" : "Breathe out";
+    player.breath = setTimeout(flip, inhale ? 4000 : 6000);
+  };
+  player.breath = setTimeout(flip, 4000);
+}
+
+function stopBreathing() {
+  clearTimeout(player.breath);
+  player.breath = null;
+}
 
 function exView(name) {
   for (const view of ["intro", "steps", "after"]) $(`#ex-${view}`).hidden = view !== name;
@@ -332,6 +386,7 @@ function renderStep() {
 
 function finishExercise(stopped) {
   clearInterval(player.timer);
+  stopBreathing();
   exView("after");
   $("#ex-after-text").textContent = stopped
     ? "You stopped early, and that’s completely fine."
@@ -349,6 +404,15 @@ function startChat() {
   $("#message").focus();
 }
 
+function showWelcome() {
+  const hour = new Date().getHours();
+  $("#welcome-title").textContent = hour < 5 ? "Still up? I’m here." : hour < 12 ? "Good morning"
+    : hour < 17 ? "Good afternoon" : "Good evening";
+  $("#starters").replaceChildren(...STARTERS.map((text) =>
+    el("button", { type: "button", class: "chip", onclick: () => send(text) }, text)));
+  $("#welcome").hidden = false;
+}
+
 async function resume() {
   let data;
   try {
@@ -360,8 +424,8 @@ async function resume() {
   }
   startChat();
   for (const m of data.history) {
-    if (m.role === "user") addUser(m.content);
-    else addBot({ text: m.content, kind: "greeting" });
+    if (m.role === "user") addUser(m.content, null); // times of earlier messages aren't kept
+    else addBot({ text: m.content, kind: "greeting", resumed: true });
   }
   if (!data.history.length) $("#resumed").hidden = false;
 }
@@ -416,6 +480,7 @@ function wire() {
       return;
     }
     startChat();
+    showWelcome();
     addBot(opening); // MindBridge starts the conversation
   });
 
@@ -454,6 +519,9 @@ function wire() {
     const before = scaleValue("ex-before");
     if (before) saveMood(before, "before_exercise", player.ex.id);
     exView("steps");
+    const breathing = player.ex.category === "breathing";
+    $("#ex-breath").hidden = !breathing;
+    if (breathing) startBreathing();
     player.endsAt = Date.now() + player.ex.duration_minutes * 60000;
     tick();
     player.timer = setInterval(tick, 1000);
@@ -470,7 +538,7 @@ function wire() {
     if (after) saveMood(after, "after_exercise", player.ex.id);
     $("#exercise").close();
   });
-  $("#exercise").addEventListener("close", () => clearInterval(player.timer));
+  $("#exercise").addEventListener("close", () => { clearInterval(player.timer); stopBreathing(); });
 
   $("#export").addEventListener("click", async () => {
     try {

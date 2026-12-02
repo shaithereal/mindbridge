@@ -283,7 +283,7 @@ def create_app(
         ex = exercises.get(exercise_id)
         if ex is None:
             raise HTTPException(404, "No such exercise.")
-        return {"id": ex.id, "title": ex.title, "duration_minutes": ex.duration_minutes,
+        return {"id": ex.id, "title": ex.title, "category": ex.category, "duration_minutes": ex.duration_minutes,
                 "steps": list(ex.steps), "cautions": list(ex.cautions),
                 "review_status": ex.review_status}
 
