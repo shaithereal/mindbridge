@@ -37,10 +37,9 @@ import random
 import re
 import zlib
 from collections import Counter, defaultdict
-from pathlib import Path
 
 from app.config import VAR_DIR
-from app.services.chat_model import personal, reply_problems, screen_reply, warm  # same checks as the live app
+from app.services.chat_model import reply_problems, screen_reply, warm  # same checks as the live app
 from app.services.companion import HELP_REQUEST
 
 DATASETS = VAR_DIR / "datasets"

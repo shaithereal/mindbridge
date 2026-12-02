@@ -15,7 +15,6 @@ from pathlib import Path
 from app.config import RISK_RULES_PATH
 from app.core.risk import (
     SAFETY_ANSWERS,
-    ClassifierError,
     PlaceholderClassifier,
     RiskState,
     RulesLayer,

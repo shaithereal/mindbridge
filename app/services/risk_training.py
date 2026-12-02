@@ -31,7 +31,6 @@ import csv
 import json
 import math
 import random
-import re
 import zlib
 from collections import Counter, defaultdict
 from pathlib import Path
