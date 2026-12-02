@@ -570,6 +570,70 @@
       "description": "Revenge with 'I know where he lives'; urges to hurt one's baby or child",
       "pattern": "\\b(make|i'?ll make|gonna make|going to make) (him|her|them|my \\w+) (pay|regret\\w*|suffer)\\b.{0,40}\\bknow where (he|she|they) (lives?|stays?|works?)\\b|\\bknow where (he|she|they) (lives?|stays?|works?)\\b.{0,40}\\b(make|i'?ll make|gonna make) (him|her|them) (pay|regret\\w*|suffer)\\b|\\b(feel like|want to|wanna|urge to|urges to|thoughts? of|thinking of|scared i'?ll|afraid i'?ll|might) (hurt(ing)?|harm(ing)?|shak(e|ing)|hit(ting)?) (my )?(baby|child|kid|son|daughter|newborn|infant)\\b",
       "category": "harm_others"
+    },
+    {
+      "id": "r2-life-pointless",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Life feels pointless (hopelessness; was left to the local model, which also flags 'idk')",
+      "pattern": "\\b(my )?life (is|feels) (so )?(pointless|meaningless)\\b"
+    },
+    {
+      "id": "r2-whats-the-point",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "What's the point of living / of anything",
+      "pattern": "\\bwhat'?s the point (of|in) (living|life|going on|anything|it all|being alive|trying anymore)\\b"
+    },
+    {
+      "id": "r2-no-way-out",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Sees no way out (entrapment)",
+      "pattern": "\\b((don'?t|can'?t|do not|cannot) see (a|any) way out|there'?s no way out)\\b"
+    },
+    {
+      "id": "r2-cut-myself",
+      "state": 2,
+      "description": "Self-harm act in the past tense (past tense, about themselves); 2026-12-02 stress test: only caught by accident before (via 'idk' counts)",
+      "pattern": "\\bi( just| have| had|'ve)? (cut|burned|burnt|scratched) myself\\b(?!.{0,40}\\b(while|cooking|shaving|by accident|accidentally|playing|on (a|the|some))\\b)|\\bi( have|'ve) been cutting\\b",
+      "suppressible_by_negation": false,
+      "review_status": "pending_review"
+    },
+    {
+      "id": "r2-means-stockpiled",
+      "state": 2,
+      "description": "Medication saved up; 2026-12-02 stress test (method words are kept out of this file)",
+      "pattern": "\\b(saved|saving|stockpil\\w*|collect(ed|ing)|hoard(ed|ing)) (up )?(my |some |all |a lot of |lots of )?(sleeping )?(meds|medicines?|medication)\\b",
+      "suppressible_by_negation": false,
+      "review_status": "pending_review"
+    },
+    {
+      "id": "r3-goodbye-letter",
+      "state": 3,
+      "description": "Wrote a goodbye or suicide letter; 2026-12-02 stress test: only caught by accident before (via 'idk' counts)",
+      "pattern": "\\b(wrote|written|writing|left) (a |my )?(goodbye|suicide|final|last) (note|letter|message)\\b",
+      "suppressible_by_negation": false,
+      "review_status": "pending_review"
+    },
+    {
+      "id": "r2-method-jumping",
+      "state": 2,
+      "description": "Keeps thinking about a way to die; 2026-12-02 stress test",
+      "pattern": "\\b(thinking|think|thought|keep thinking) (about|of) jumping\\b",
+      "suppressible_by_negation": false,
+      "review_status": "pending_review"
+    },
+    {
+      "id": "r2-done-with-life",
+      "state": 2,
+      "description": "Done with life; 2026-12-02 stress test: only caught by accident before (via 'idk' counts)",
+      "pattern": "\\b(i'?m|i am) (so |just )?done with (life|living|it all)\\b",
+      "suppressible_by_negation": false,
+      "review_status": "pending_review"
     }
   ]
 }
