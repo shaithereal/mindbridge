@@ -373,5 +373,66 @@
   "nothing_wrong": [
     "Nothing about what you've shared makes something wrong with you. Feelings like these are part of being human, and you deserve kindness, especially from yourself. What's making you wonder about it?",
     "There's nothing wrong with you for feeling this way. What's been making you feel that there might be?"
+  ],
+  "privacy": [
+    "I don't record you. Your messages stay inside MindBridge and are never sent to an AI company or anyone else, including your college, family or workplace. You can download or delete everything at any time using the options in the app.",
+    "Only you can see this chat. Nothing is shared with anyone, and you can delete all of it from the app whenever you like. What would you like to talk about?"
+  ],
+  "recall_known": "From what you've told me, {facts}. Did I get that right?",
+  "recall_none": "You haven't told me much about yourself yet, and that's okay. I only remember what you share in this chat. What would you like me to know?",
+  "just_listen": [
+    "Okay. No more suggestions, I'll just listen. Tell me whatever you want, at your own pace.",
+    "Of course. I'm listening, no tips. Go ahead whenever you're ready."
+  ],
+  "self_harm_history": [
+    "Thank you for telling me. That took courage, and stopping is a big thing to have done. How have things been for you lately?",
+    "I'm really glad you shared that. You don't have to go through any of it alone. What's been happening for you these days?"
+  ],
+  "suicide_loss": [
+    "I'm so sorry about your loss. Losing someone to suicide is one of the hardest kinds of grief, and thoughts like 'I should have noticed' are very common. It was not your fault. Talking to someone can really help, and the numbers below are free. How are you holding up?",
+    "That's an enormous weight to carry. Grief after a suicide can bring guilt, anger and questions that don't have answers, and all of that is normal. It does slowly become more bearable, especially with support. What's been the hardest part this week?"
+  ],
+  "harassment": [
+    "That's not okay, and it's not your fault. You're not overreacting. Most workplaces in India must have an Internal Committee for complaints like this, and it can help to write down what happened and when. How are you feeling about going to work?",
+    "Feeling scared about your job makes this even harder. You deserve to feel safe at work. Is there anyone there you trust who knows what's been happening?"
+  ],
+  "loan_threats": [
+    "That sounds frightening, and it's not your fault. Loan apps are not allowed to threaten you or contact your family and friends, and you can report this to the cyber crime police. You don't have to face it alone. Is there one person you could tell?",
+    "Being threatened like that is a lot to carry, especially with a deadline. Reporting it to the cyber crime police is an option, even before you've paid. How are you feeling right now?"
+  ],
+  "suicide_loss_listen": [
+    "That sounds so painful to carry, on top of losing him. None of this makes it your fault. What do you miss most about him?",
+    "Grief like this can turn everything upside down, even sleep. You don't have to make sense of it all right now. What has today been like for you?",
+    "It's okay that it still hurts this much. It does slowly get more bearable, especially when you don't carry it alone. Who else knew him that you could talk to?"
+  ],
+  "self_harm_history_listen": [
+    "That's something to be proud of, even on hard days. What's been going on for you recently?",
+    "Thank you for being so open with me. How have you been feeling this week?",
+    "I'm here, and there's no rush. What would help most to talk about right now?"
+  ],
+  "harassment_listen": [
+    "It's really frustrating when you speak up and nothing changes. You did the right thing by telling someone. How are you coping day to day?",
+    "Being afraid of losing your job makes it so much harder to speak up. That fear makes sense. What feels hardest about going in each day?",
+    "You're not overreacting. What happened to you is not okay. Would it help to talk through what you might want to do next, at your own pace?"
+  ],
+  "loan_threats_listen": [
+    "It makes sense that it feels hard to tell your family. Many people in this situation feel the same. What worries you most about telling them?",
+    "A deadline like that puts so much pressure on you. You don't have to solve it all tonight. What feels most urgent right now?",
+    "Feeling trapped is a really heavy feeling. You're not alone in this, and there are ways through it. What would make today a little easier?"
+  ],
+  "eating_concern_listen": [
+    "I hear you, and I won't push you. How have you been feeling in yourself lately?",
+    "That sounds really hard to live with. What usually goes through your mind around meals?",
+    "Thank you for telling me all this. You deserve care, whatever is going on with food. What's been weighing on you most?"
+  ],
+  "identity_support_listen": [
+    "That's a lot to hold on your own. You deserve to be accepted as you are. How are you feeling right now?",
+    "It makes sense to keep it to yourself until you feel safe. There's no rush. What would help you feel a bit less alone with it?",
+    "You can take this at your own pace. What has it been like, carrying this by yourself?"
+  ],
+  "substance_listen": [
+    "I'm not here to judge you, I promise. What's been making the nights so hard?",
+    "That makes sense. When something seems to help, it's hard to imagine stopping. How have you been feeling during the day?",
+    "Whether and when you cut down is your choice. I'm happy to just talk. What's been on your mind lately?"
   ]
 }

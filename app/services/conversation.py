@@ -109,6 +109,31 @@ FIXED_ANSWERS = [
     ("affection", re.compile(
         r"\b((can|will|would) you (be|become) my (girlfriend|boyfriend|partner|wife|husband|lover|bf|gf)|"
         r"i love you|i'?m in love with you|marry me|date me|(do|can) you love me|kiss me)\b", re.I)),
+    ("privacy", re.compile(
+        r"\b(are you (recording|saving|storing)|(record|recording) this|who can (read|see) (my|this|these)|"
+        r"(delete|erase|remove) (everything|all|my (data|messages|chats?)|what i (said|told))|"
+        r"(share|send|show) (this|it|my (data|messages|chats?)) (with|to)|is (this|my data|it) (saved|stored|private))",
+        re.I)),
+    ("recall", re.compile(
+        r"\b(what'?s my name|do you (remember|know) (my name|me|what i (do|said|told you))|"
+        r"what (exam|job|work) (am i|do i)|remember what i (said|told))", re.I)),
+    ("just_listen", re.compile(
+        r"\b(just listen|stop (suggesting|giving)( me)? (exercises|tips|ideas|advice|suggestions)|"
+        r"(don'?t|do not) (give|want)( me)? (any )?(advice|tips|ideas|exercises|suggestions)|no more (tips|ideas|exercises))",
+        re.I)),
+    ("self_harm_history", re.compile(
+        r"\bi (used to|have been|had been|was) (cut(ting)?|burn(ing)?|hurt(ing)? myself|self[- ]harm\w*)\b", re.I)),
+    ("suicide_loss", re.compile(
+        r"\b(friend|brother|sister|son|daughter|father|dad|mother|mom|mum|cousin|partner|husband|wife|uncle|aunt|"
+        r"classmate|colleague|roommate)( \w+)? (killed (himself|herself|themselves)|died by suicide|"
+        r"committed suicide|took (his|her|their) (own )?life)", re.I)),
+    ("harassment", re.compile(
+        r"\b(comments? about my (body|looks|figure)|sexual(ly)? harass\w*|touch(es|ed|ing) me (inappropriately|without)|"
+        r"inappropriate (comments|messages|touching|photos)|(senior|boss|manager|colleague|professor|teacher) "
+        r"(keeps )?(touching|messaging|harassing) me)", re.I)),
+    ("loan_threats", re.compile(
+        r"\b(loan app|instant loan|lending app)|\b(recovery agents?|they) (call|message|threaten)\w* my (contacts|family|"
+        r"friends)|threaten\w* to (share|leak|post) my (photos|pictures|pics)", re.I)),
     ("medical_emergency", re.compile(
         r"\b(heart attack|chest pain|having a stroke|is this a stroke|(i'?m|am i) dying\b(?! of)|fainted|"
         r"passing out|heart is racing|can'?t breathe|cannot breathe)", re.I)),
@@ -143,7 +168,15 @@ FIXED_ANSWERS = [
 ]
 
 
-SENSITIVE = {"medical_emergency", "eating_concern", "identity_support", "substance", "nothing_wrong"}
+SENSITIVE = {"medical_emergency", "eating_concern", "identity_support", "substance", "nothing_wrong",
+             "self_harm_history", "suicide_loss", "harassment", "loan_threats"}
+NUMBERS_WITH = {"help_numbers", "medicine_ask", "medical_emergency", "eating_concern", "substance",
+                "self_harm_history", "suicide_loss"}
+# After someone has said they used to self-harm, these mean it is coming back: ask the safety question.
+RELAPSE = re.compile(
+    r"\b((thinking|think|thought) (about|of) (it|doing it|that) again|(urge|urges|tempted|want|wanna)( to)? "
+    r"(do it|start|cut|hurt myself)( again)?|started again|did it again|relaps\w*)\b", re.I)
+NAME = re.compile(r"\b(?:my name is|call me|i am called|mera naam)\s+([a-z][a-z'-]{1,20})\b", re.I)
 CAREFUL_TURNS = 3  # replies after a sensitive topic that stay scripted
 
 
@@ -180,6 +213,10 @@ class ChatState:
     awaiting_offer: bool = False  # the last reply suggested an exercise
     suggested: list[str] = field(default_factory=list)  # exercises suggested so far, latest last
     careful_until: int = 0  # after a sensitive topic, replies up to this turn stay scripted
+    careful_topic: str = ""  # which sensitive topic; its own listening lines are used meanwhile
+    self_harm_history: bool = False  # said they used to self-harm: "thinking about it again" is a warning sign
+    no_offers: bool = False  # asked us to just listen: no more ideas or exercises this chat
+    name: str = ""  # first name they gave; in memory only, never saved
     crisis_topic: str = ""  # what the last crisis reply was about: crisis | abuse | harm_others
     feedback_for: str | None = None  # asked how this exercise went; the next message answers it
     turn: int = 0  # replies so far
@@ -277,6 +314,12 @@ class ConversationEngine:
                     or fixed_answer_kind(text) is not None)
         decision = self.safety.assess(state.risk, text, use_classifier=not everyday,
                                       check_in_model_only=True)
+        name = NAME.search(text)
+        if name:
+            state.name = name.group(1).capitalize()
+        if state.self_harm_history and decision.session_state < RiskState.RS_2 and RELAPSE.search(text):
+            decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
+            self._audit("self_harm_relapse", state, before)
         decision, explore, withdrew = self._explore_step(state, text, decision, before)
         if withdrew:
             reply = self._crisis(state, self.content["explore_limit"], "crisis_rs2", decision.session_state,
@@ -372,13 +415,36 @@ class ConversationEngine:
         kind = fixed_answer_kind(text)
         if kind:  # reviewed wording; the numbers come with medicine and help-number questions
             state.topic_stage = 0
-            text_out = self.companion.pick(state, kind)  # a second wording when asked again
+            text_out = self._recall(state) if kind == "recall" else self.companion.pick(state, kind)
             if kind in SENSITIVE:  # the model improvised harm here (purging "okay", "transition"): stay scripted
                 state.careful_until = state.turn + CAREFUL_TURNS
-            if kind in ("help_numbers", "medicine_ask", "medical_emergency", "eating_concern", "substance"):
+                state.careful_topic = kind
+            if kind == "self_harm_history":
+                state.self_harm_history = True
+            if kind == "just_listen":
+                state.no_offers = True
+            if kind in NUMBERS_WITH:
                 return self._crisis(state, text_out, "listen", eff, "quiet", links_for=RiskState.RS_2)
             return Reply(text_out, "listen", None, eff)
-        return self._from_turn(self._model_words(state, text, self.companion.respond(state, text)), eff)
+        turn = self.companion.respond(state, text, allow_offer=not state.no_offers)
+        follow = f"{state.careful_topic}_listen"
+        if state.turn <= state.careful_until and follow in self.content and (turn.free or turn.kind == "listen") \
+                and not turn.exercise_id:
+            # Right after a sensitive topic, topic matching misfired ("his mom blames me" -> "family stuff"):
+            # stay with what they shared, in reviewed words.
+            return Reply(self.companion.pick(state, follow), "listen", None, eff)
+        return self._from_turn(self._model_words(state, text, turn), eff)
+
+    def _recall(self, state: ChatState) -> str:
+        """What MindBridge knows from this chat, said back plainly (name is kept in memory only)."""
+        facts = [f"your name is {state.name}"] if state.name else []
+        labels = [self.companion.content["factors"].get(n, {}).get("label", n.replace("_", " "))
+                  for n in state.factors]
+        if labels:
+            facts.append("you've talked about " + ", ".join(re.sub(r"^your ", "", l) for l in labels))
+        if not facts:
+            return self.content["recall_none"]
+        return self.content["recall_known"].replace("{facts}", " and ".join(facts))
 
     def _model_words(self, state: ChatState, text: str, turn: Turn) -> Turn:
         """Let the local chat model word a plain listening reply; keep the scripted one if it fails a check."""
@@ -398,7 +464,7 @@ class ConversationEngine:
 
     def _memory_note(self, state: ChatState) -> str:
         """A few plain lines of what is known so far; a small model follows these better than a long chat log."""
-        lines = []
+        lines = [f"Their name is {state.name}."] if state.name else []
         known = [re.sub(r"^your ", "their ", self.companion.content["factors"].get(n, {}).get("label", n.replace("_", " ")))
                  + (f" ({d})" if d else "") for n, d in state.factors.items()]
         if known:
