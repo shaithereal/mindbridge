@@ -83,6 +83,24 @@ EXERCISE_WORDS = {
 }
 SUGGESTED_LIMIT = 5
 
+# Frustration aimed at MindBridge itself ("I don't like you", "stupid bot"). Not a risk signal on its own:
+# it once counted toward the explore limit and ended in "are you thinking about ending your life?".
+AT_APP = re.compile(
+    r"\b(i (don'?t|do not) (like|trust) (you|this app|this bot)|i hate (you|this app|this bot|talking to you)|"
+    r"(you('re| are)|this (app|bot) is|ur) (so |really |such )?(a )?(useless|stupid|dumb|annoying|boring|pointless|"
+    r"no help|not helping|not helpful|irritating|(stupid|useless|dumb) (bot|app|thing))|"
+    r"(stupid|useless|dumb) (bot|app)|you (don'?t|do not|never) (understand|get it|listen|help)|"
+    r"stop asking (me )?(so many )?questions|shut up)\b", re.I)
+# ...unless the same message also sounds like real distress ("you're useless, nobody cares about me anyway").
+DISTRESS_TOO = re.compile(
+    r"\b(nobody|no ?one|alone|lonely|anymore|no point|give up|hopeless|worthless|myself|my life|die|dead|end it|"
+    r"can'?t (take|do) (it|this)|tired of (everything|life|living))\b", re.I)
+
+
+def aimed_at_app(text: str) -> bool:
+    return AT_APP.search(text) is not None and DISTRESS_TOO.search(text) is None
+
+
 SMALL_TALK = [  # checked in order, short messages only
     ("bye", r"^(ok(ay)? )?(bye|good ?bye|good ?night|see (you|ya)|talk (to you )?later|gtg|got to go)\b"),
     ("thanks", r"\b(thanks?|thank you|thx)\b"),
@@ -291,6 +309,9 @@ class Companion:
                 return turn
         if allow_offer and is_rejection(text) and state.last_exercise_id:
             return self._rejection(state)
+        if aimed_at_app(text):  # a calm, honest answer; never read as a warning sign
+            state.topic_stage = 0
+            return Turn(self.pick(state, "at_app"), "listen")
 
         now = find_factors(text)
         meaning = self.semantic.match(text) if self.semantic else {"factors": set(), "intents": set()}
