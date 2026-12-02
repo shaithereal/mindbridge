@@ -321,5 +321,13 @@
   "at_app": [
     "That's fair, and thank you for saying it straight. I'm a simple app and I don't always get it right. We can keep talking, change the subject, or stop here, whatever feels best to you.",
     "I hear you, and I'm sorry I'm not being much help right now. You don't have to answer my questions. If you want, just tell me what's going on in your own words, or we can leave it for now."
+  ],
+  "acks": [
+    "I hear you.",
+    "Thank you for telling me that.",
+    "That makes sense.",
+    "I'm listening.",
+    "That's a lot to carry.",
+    "Okay, I'm with you."
   ]
 }
