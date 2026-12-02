@@ -104,6 +104,65 @@ def load_model(adapter: bool):
     return tok, model
 
 
+CHECKPOINT_FILES = ("step.txt", "adapter_config.json", "adapter_model.safetensors")
+
+
+def _complete(d) -> bool:
+    return all((d / f).exists() for f in CHECKPOINT_FILES)
+
+
+def save_checkpoint(model, ckpt, step: int) -> None:
+    """Save beside, then swap: a shutdown or a file locked by OneDrive keeps the last good snapshot.
+
+    A failed save is reported and training goes on; the next save tries again.
+    """
+    tmp = ckpt.with_name("checkpoint.tmp")
+    try:
+        (tmp / "step.txt").unlink(missing_ok=True)  # .tmp counts as complete only once step.txt is written last
+        shutil.rmtree(tmp, ignore_errors=True)
+        model.save_pretrained(str(tmp))
+        (tmp / "step.txt").write_text(str(step))
+        if ckpt.exists():
+            shutil.rmtree(ckpt)
+        tmp.rename(ckpt)
+    except OSError as exc:
+        print(f"checkpoint at step {step} not swapped in ({exc}); training goes on", flush=True)
+
+
+def checkpoint_to_resume(ckpt):
+    """The newest complete snapshot: checkpoint, or .tmp if a swap was cut short or blocked."""
+    tmp = ckpt.with_name("checkpoint.tmp")
+    found = [d for d in (ckpt, tmp) if _complete(d)]
+    if not found:
+        raise SystemExit(f"no complete checkpoint in {ckpt} to resume")
+    best = max(found, key=lambda d: int((d / "step.txt").read_text()))
+    if best == tmp:  # promote it, so the next save does not overwrite the folder being trained from
+        try:
+            if ckpt.exists():
+                shutil.rmtree(ckpt)
+            tmp.rename(ckpt)
+            best = ckpt
+        except OSError:
+            pass
+    return best
+
+
+def set_aside_checkpoints(ckpt) -> None:
+    """A fresh run never resumes an older snapshot, but keeps the newest as checkpoint.prev.
+
+    So running without --resume by mistake can be undone: rename checkpoint.prev back to checkpoint.
+    """
+    tmp, prev = ckpt.with_name("checkpoint.tmp"), ckpt.with_name("checkpoint.prev")
+    found = [d for d in (ckpt, tmp) if _complete(d)]
+    if found:
+        shutil.rmtree(prev, ignore_errors=True)
+        max(found, key=lambda d: int((d / "step.txt").read_text())).rename(prev)
+    for d in (ckpt, tmp):
+        shutil.rmtree(d, ignore_errors=True)
+        if d.exists():
+            raise SystemExit(f"could not clear {d} (a file is locked?); close what holds it and start again")
+
+
 def train(resume: bool = False) -> dict:
     import torch
     from peft import LoraConfig, get_peft_model
@@ -123,14 +182,12 @@ def train(resume: bool = False) -> dict:
     if resume:  # carry on from the last checkpoint after a crash or shutdown
         from peft import PeftModel
 
-        if not ckpt.exists():  # shut down between the swap's two steps: the finished save is still in .tmp
-            ckpt.with_name("checkpoint.tmp").rename(ckpt)
-        model = PeftModel.from_pretrained(model, str(ckpt), is_trainable=True)
-        start = int((ckpt / "step.txt").read_text())
+        found = checkpoint_to_resume(ckpt)
+        model = PeftModel.from_pretrained(model, str(found), is_trainable=True)
+        start = int((found / "step.txt").read_text())
         print(f"resuming from step {start}", flush=True)
     else:
-        for old in (ckpt, ckpt.with_name("checkpoint.tmp")):  # a fresh run must never resume an older run's snapshot
-            shutil.rmtree(old, ignore_errors=True)
+        set_aside_checkpoints(ckpt)
         model = get_peft_model(model, LoraConfig(task_type="CAUSAL_LM", **LORA))
     model.print_trainable_parameters()
 
@@ -176,13 +233,7 @@ def train(resume: bool = False) -> dict:
                     print(f"step {step}/{steps}  loss {sum(running[-200:]) / len(running[-200:]):.3f}  "
                           f"eta {eta:.0f} min", flush=True)
                 if step % 100 == 0:  # checkpoint, so a crash keeps most of the work
-                    # save beside, then swap: a shutdown mid-save must not destroy the last good snapshot
-                    tmp = ckpt.with_name("checkpoint.tmp")
-                    shutil.rmtree(tmp, ignore_errors=True)
-                    model.save_pretrained(str(tmp))
-                    (tmp / "step.txt").write_text(str(step))
-                    shutil.rmtree(ckpt, ignore_errors=True)
-                    tmp.rename(ckpt)
+                    save_checkpoint(model, ckpt, step)
     ADAPTER_DIR.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(str(ADAPTER_DIR))
     return {"steps": step, "minutes": round((time.time() - t0) / 60, 1),
