@@ -93,7 +93,18 @@ TAKES_SIDES = re.compile(
     r"(stable|secure|safe|practical) (career|job|option|future)|financial(ly)? (stability|security|stable|secure)|"
     r"(lead to|give you|offers?) (a )?better (job|jobs|career|future|opportunit\w*|prospects|life)|"
     r"consider both (paths|sides|options)|are you (really )?(sure|certain)|(what'?s|what is|anything) (keeping|stopping|holding) you( back)?|reasons? why you (aren'?t|are not|don'?t|do not|can'?t)|makes sense (to|for) (him|her|them)|"
-    r"but (maybe|perhaps|have you thought))\b", re.I)
+    r"but (maybe|perhaps|have you thought)|"
+    r"(we|you) (shouldn'?t|should not|mustn'?t) judge (him|her|them)|"
+    r"(he|she|they) (needs?|deserves?) (to )?(\w+ ){0,4}too\b|"
+    r"(he|she|they)( is|'s| are|'re) (doing|trying) (everything|(his|her|their) (best|hardest))|"
+    r"(from|on) (his|her) (side|point of view|perspective))\b", re.I)
+# Exercises the app does not have: the model must never make one up (v3 offered "Progressive Muscle Relaxation").
+INVENTED_EXERCISE = re.compile(
+    r"\b((technique|exercise|method|practice) (called|named|known as)|(progressive )?muscle relaxation|body scan|"
+    r"box breathing|4-7-8|meditat\w*|yoga|journal(ing)?|visuali[sz](e|ation)|mindfulness|affirmations?|"
+    r"gratitude (list|journal)|tapping|"
+    r"the more you practi[cs]e|(do|try|practi[cs]e|repeat) (it|this|that) (once|twice|every|a few times|daily)|"
+    r"once an hour|(works?|seems to work) best (if|when) you)\b", re.I)
 CURT_WORDS = 12  # a reply this short with no acknowledgement reads as cold
 
 
@@ -159,6 +170,8 @@ def screen_reply(text: str) -> list[str]:
         faults.append("unasked_advice")
     if ASSISTANT_SPEAK.search(text):
         faults.append("assistant_speak")
+    if INVENTED_EXERCISE.search(text):
+        faults.append("invented_exercise")
     if any(line in _norm(text) for line in SAFETY_LINES):
         faults.append("safety_line_copy")  # crisis wording belongs to crisis replies only
     faults += [f for f in unkind(text) if not (f == "blunt_why" and "judgmental" in faults)]
@@ -187,10 +200,15 @@ def best_of(candidates: list[str]) -> str:
     return min(candidates, key=score)
 
 
-def build_messages(history: list[dict]) -> list[dict]:
-    """System prompt + the last HISTORY_TURNS turns (roles 'user'/'assistant')."""
+NOTE_LEAD = ("\n\nWhat you already know from this conversation. Use it naturally so they feel remembered, "
+             "but never read it back as a list, and never suggest any exercise yourself:\n")
+
+
+def build_messages(history: list[dict], note: str = "") -> list[dict]:
+    """System prompt (+ a short note of what is known so far) + the last HISTORY_TURNS turns."""
     turns = [{"role": m["role"], "content": m["content"]} for m in history if m["role"] in ("user", "assistant")]
-    return [{"role": "system", "content": SYSTEM_PROMPT}] + turns[-HISTORY_TURNS:]
+    system = SYSTEM_PROMPT + (NOTE_LEAD + note if note else "")
+    return [{"role": "system", "content": system}] + turns[-HISTORY_TURNS:]
 
 
 class LocalChatModel:
@@ -228,8 +246,8 @@ class LocalChatModel:
         start = ids["input_ids"].shape[1]
         return [trim(self.tokenizer.decode(row[start:], skip_special_tokens=True)) for row in out]
 
-    def reply(self, history: list[dict]) -> str:
-        return best_of(self.candidates(build_messages(history)))
+    def reply(self, history: list[dict], note: str = "") -> str:
+        return best_of(self.candidates(build_messages(history, note)))
 
 
 _shared: LocalChatModel | None = None
