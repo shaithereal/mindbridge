@@ -187,6 +187,8 @@ class TestScreen(unittest.TestCase):
             "Maggi? Sounds very unhealthy.": "judgmental",
             "sounds interesting": "curt",
             "I understand. What makes you think that way?": "dismissive",
+            "I am sorry to hear that. Do you think you will pass?": "dismissive",
+            "I understand. Maybe we could talk more tomorrow?": "dismissive",
             "i am sorry to hear that! is there anything you can do to feel better?": "dismissive",
             "Oh no, I am sorry to hear that. Did you study enough?": "judgmental",
             "I understand, but at least there is plenty of places to meet new people.": "dismissive",

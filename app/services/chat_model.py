@@ -78,7 +78,9 @@ BLUNT_WHY = re.compile(r"(^|[.!?]\s*)why\b|\bwhy (do|did|does|is|are|would|can't
 DISMISSIVE = re.compile(
     r"\b(what can you do|i hope everything goes well|is there anything you can do|what makes you think|get over|not a big deal|don'?t worry about it|"
     r"just (relax|be (positive|happy|confident))|cheer up|could be worse|at least|"
-    r"(we|i) can'?t make (decisions|choices) for you)\b", re.I)
+    r"(we|i) can'?t make (decisions|choices) for you|"
+    r"do you (really )?think (you('ll| will| can)|you're going to) (pass|make it|do (it|well)|manage|cope|clear)|"
+    r"(talk|chat|speak) (more |about (it|this) )?(tomorrow|later|another time|some other time))\b", re.I)
 # Siding with parents, family or a boss against the person ("maybe engineering will pay off").
 OTHERS = r"(parents|family|elders|mom|mum|mother|dad|father|in-?laws|husband|wife|boss|manager|they|he|she)"
 TAKES_SIDES = re.compile(
