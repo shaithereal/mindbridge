@@ -95,6 +95,8 @@ class ChatState:
     recent: list[str] = field(default_factory=list)  # wording variants used lately
     offer_emotion: str | None = None  # feeling the last exercise was offered for
     awaiting_offer: bool = False  # the last reply suggested an exercise
+    suggested: list[str] = field(default_factory=list)  # exercises suggested so far, latest last
+    feedback_for: str | None = None  # asked how this exercise went; the next message answers it
     turn: int = 0  # replies so far
     resources_turn: int = -100  # reply at which crisis numbers were last shown
     pending_check: bool = False  # asked the safety question after a model-only signal (older sessions)
@@ -282,7 +284,7 @@ class ConversationEngine:
         if self.chat is None or not turn.free or turn.exercise_id or turn.quick_replies:
             return turn
         try:
-            out = self.chat.reply(state.history + [{"role": "user", "content": text}])
+            out = self.chat.reply(state.history + [{"role": "user", "content": text}], note=self._memory_note(state))
         except Exception as exc:  # generation failed: the scripted reply stands
             log.warning("chat model failed (%s)", type(exc).__name__)
             return turn
@@ -292,6 +294,29 @@ class ConversationEngine:
             return turn
         return replace(turn, text=out, kind="model")
 
+    def _memory_note(self, state: ChatState) -> str:
+        """A few plain lines of what is known so far; a small model follows these better than a long chat log."""
+        lines = []
+        known = [re.sub(r"^your ", "their ", self.companion.content["factors"].get(n, {}).get("label", n.replace("_", " ")))
+                 + (f" ({d})" if d else "") for n, d in state.factors.items()]
+        if known:
+            lines.append("They have talked about: " + ", ".join(known) + ".")
+        if state.last_emotion not in ("neutral", "uncertain"):
+            lines.append(f"They seem to be dealing with {state.last_emotion}.")
+        titles = {e.id: e.title for e in self.exercises}
+        for ex_id in state.suggested[-2:]:
+            line = f"MindBridge suggested the {titles.get(ex_id, ex_id)} exercise"
+            before = [m["rating"] for m in state.moods if m["exercise_id"] == ex_id and m["context"] == "before_exercise"]
+            after = [m["rating"] for m in state.moods if m["exercise_id"] == ex_id and m["context"] == "after_exercise"]
+            if before and after:
+                line += f"; they tried it and their mood went from {before[-1]} to {after[-1]} out of 10"
+            elif before:
+                line += "; they opened it"
+            if ex_id in state.rejected:
+                line += "; they said it did not help"
+            lines.append(line + ".")
+        return "\n".join(f"- {l}" for l in lines)
+
     # ----- exploring before calling it a crisis -------------------------
 
     def _explore_step(self, state: ChatState, text: str, decision, before: RiskState):
@@ -300,6 +325,9 @@ class ConversationEngine:
         Only for model-only signals: anything the rules catch is handled at once.
         """
         if decision.session_state >= RiskState.RS_2:
+            return decision, False, False
+        if self.companion.is_follow_up(state, text) and WITHDRAWAL.search(clean_text(text)) is None:
+            # "I tried it" after an exercise: a model-only signal here is a false alarm; answer about the exercise
             return decision, False, False
         if state.explore and state.turn - state.explore_turn > EXPLORE_FORGET_AFTER:
             state.explore = 0

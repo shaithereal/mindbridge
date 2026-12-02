@@ -52,6 +52,37 @@ STRUGGLE = re.compile(
     re.I,
 )
 
+# Talking about an exercise MindBridge suggested earlier ("I tried the breathing", "what was that exercise?").
+# "exercise" alone is not enough: "I exercise every morning" is about the gym.
+EXERCISE_REF = re.compile(
+    r"\b((the|that|this|your|ur) (exercise|breathing|grounding|thing|one|technique|activity)|breath\w*|grounding|"
+    r"5[- ]?4[- ]?3|colou?r anchor\w*|reframing|"
+    r"(you|u) (gave|suggested|told|showed|mentioned|said)|"
+    r"i (tried|did|finished|completed|followed|gave) (it|that|this|the|your|ur)|i tried)\b", re.I)
+RECALL = re.compile(
+    r"\b((what|which) (was|were|is) (the|that|those|this) (exercise|thing|one|technique|activity)s?|"
+    r"(remind|tell) me (what|which|the|again)|what did you (suggest|tell|give|say|recommend)|"
+    r"forgot (the|what|which)|what was it (called|again))", re.I)
+# Checked before HELPED: "not better" contains "better".
+NOT_HELPED = re.compile(
+    r"\b(still (feel(ing)? |am |so |really |pretty )*(anxious|stressed|bad|low|sad|tense|worried|the same|awful|"
+    r"panicky|nervous|upset|restless|scared|overwhelmed|not (ok|okay|fine|good|great))|"
+    r"not (really |much |any )?(better|helping|working|any better)|didn'?t (really )?(help|work|do (anything|much))|"
+    r"doesn'?t (help|work)|(no|not any) (different|better)|made (it|me|things) worse|feel(ing)? worse|"
+    r"isn'?t working|not for me|not really (fine|ok|okay|good))\b", re.I)
+HELPED = re.compile(
+    r"\b(better|calmer|relaxed|lighter|helped|helps|helpful|worked|works|good|great|nice|easier|settled|"
+    r"(ok|okay|fine) now|less (anxious|stressed|tense|worried))\b", re.I)
+# Words that name each exercise, so "the breathing one" finds the right suggestion.
+EXERCISE_WORDS = {
+    "breathing": ("breath",),
+    "grounding_5_4_3_2_1": ("5-4-3", "54321", "5 4 3", "grounding"),
+    "colour_anchoring": ("colour", "color"),
+    "sensory_grounding": ("sensory", "senses", "grounding"),
+    "thought_reframing": ("reframing", "reframe", "thought"),
+}
+SUGGESTED_LIMIT = 5
+
 SMALL_TALK = [  # checked in order, short messages only
     ("bye", r"^(ok(ay)? )?(bye|good ?bye|good ?night|see (you|ya)|talk (to you )?later|gtg|got to go)\b"),
     ("thanks", r"\b(thanks?|thank you|thx)\b"),
@@ -211,6 +242,7 @@ class Companion:
             state.last_exercise_id = ex.id
             state.offer_emotion = emotion
             state.awaiting_offer = True
+            self._remember(state, ex.id)
             lines.append(self.content["suggest_exercise"]
                          .replace("{title}", ex.title)
                          .replace("{minutes}", str(ex.duration_minutes))
@@ -247,6 +279,16 @@ class Companion:
                 return Turn(self.content["offer_accept"], "listen")
             if DECLINE.match(text):  # "not now" is not "it didn't help": nothing is learned
                 return Turn(self.content["offer_decline"], "listen")
+        if state.feedback_for:  # answer to "how did you feel after the exercise?"
+            ex, state.feedback_for = self.exercises.get(state.feedback_for), None
+            if ex is not None and allow_offer:
+                turn = self._feedback(state, text, ex, ask=False)
+                if turn is not None:
+                    return turn
+        if allow_offer and self.is_follow_up(state, text):
+            turn = self._follow_up(state, text)
+            if turn is not None:
+                return turn
         if allow_offer and is_rejection(text) and state.last_exercise_id:
             return self._rejection(state)
 
@@ -310,9 +352,10 @@ class Companion:
         q = question() if callable(question) else question
         return Turn(f"{empathy} {q}".strip(), "listen", free=True)
 
-    def _rejection(self, state) -> Turn:
+    def _rejection(self, state, ack: str | None = None) -> Turn:
         emotion = state.offer_emotion or state.last_emotion or "neutral"
-        self.bandit.record(emotion, state.last_exercise_id, helped=False)
+        if not self._rated_after(state, state.last_exercise_id):  # the mood slider already taught the bandit
+            self.bandit.record(emotion, state.last_exercise_id, helped=False)
         state.rejected.add(state.last_exercise_id)
         ex = self.bandit.choose(emotion, state.profile, state.rejected, self.rng)
         if ex is None:
@@ -320,7 +363,65 @@ class Companion:
             return Turn(self.content["no_more_exercises"], "exercise_exhausted")
         state.last_exercise_id = ex.id
         state.awaiting_offer = True
+        self._remember(state, ex.id)
         retry = (self.content["retry_exercise"].replace("{title}", ex.title)
                  .replace("{minutes}", str(ex.duration_minutes))
                  .replace("{benefit}", self.content["benefits"].get(ex.category, "")))
-        return Turn(f"{self.content['rejection_ack']} {retry}", "offer", ex.id)
+        return Turn(f"{ack or self.content['rejection_ack']} {retry}", "offer", ex.id)
+
+    # ----- exercises suggested earlier --------------------------------------
+
+    @staticmethod
+    def is_follow_up(state, text: str) -> bool:
+        """About an exercise MindBridge suggested earlier, or the answer to "how did it go?"."""
+        return bool(state.feedback_for) or bool(state.suggested) and bool(
+            EXERCISE_REF.search(text) or RECALL.search(text))
+
+    @staticmethod
+    def _remember(state, exercise_id: str) -> None:
+        state.suggested = ([i for i in state.suggested if i != exercise_id] + [exercise_id])[-SUGGESTED_LIMIT:]
+
+    @staticmethod
+    def _rated_after(state, exercise_id: str | None) -> bool:
+        return any(m["context"] == "after_exercise" and m["exercise_id"] == exercise_id for m in state.moods)
+
+    def _fill(self, key: str, ex: Exercise) -> str:
+        name = ex.title[0].lower() + ex.title[1:]  # used mid-sentence: "the paced breathing"
+        return (self.content[key].replace("{name}", name).replace("{minutes}", str(ex.duration_minutes))
+                .replace("{benefit}", self.content["benefits"].get(ex.category, "")))
+
+    def _referred_exercise(self, state, text: str) -> Exercise | None:
+        """The suggested exercise the person means: the latest one they name, else the latest suggested."""
+        lower = text.lower()
+        named = lambda ex: ex is not None and any(w in lower for w in EXERCISE_WORDS.get(ex.category, ()))
+        for ex_id in reversed(state.suggested):
+            if named(self.exercises.get(ex_id)):
+                return self.exercises[ex_id]
+        # They named one we never suggested (perhaps from the exercise list): that is the one they did.
+        other = next((ex for ex in self.exercises.values() if named(ex)), None)
+        return other or self.exercises.get(state.suggested[-1])
+
+    def _follow_up(self, state, text: str) -> Turn | None:
+        """Answer about an exercise suggested earlier: what it was, or how it went."""
+        ex = self._referred_exercise(state, text)
+        if ex is None:
+            return None
+        state.topic_stage = 0
+        if RECALL.search(text):
+            state.last_exercise_id, state.awaiting_offer = ex.id, True
+            return Turn(self._fill("exercise_recall", ex), "offer", ex.id)
+        return self._feedback(state, text, ex, ask=True)
+
+    def _feedback(self, state, text: str, ex: Exercise, ask: bool) -> Turn | None:
+        """How the exercise went: learn from it, and offer another one if it did not help."""
+        if NOT_HELPED.search(text):
+            state.last_exercise_id = ex.id
+            return self._rejection(state, ack=self._fill("exercise_not_helped", ex))
+        if HELPED.search(text):
+            if not self._rated_after(state, ex.id):
+                self.bandit.record(state.offer_emotion or state.last_emotion or "neutral", ex.id, helped=True)
+            return Turn(self._fill("exercise_helped", ex), "listen")
+        if not ask:
+            return None
+        state.feedback_for = ex.id
+        return Turn(self._fill("exercise_how_was_it", ex), "listen")

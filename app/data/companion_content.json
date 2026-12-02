@@ -1,6 +1,6 @@
 {
   "review_status": "pending_review",
-  "_note": "All wording MindBridge uses (no AI model). Placeholders: {time}, {cause}, {title}, {minutes}, {benefit}, {about}. Pending clinical review. Contains no method content.",
+  "_note": "All wording MindBridge uses (no AI model). Placeholders: {time}, {cause}, {title}, {name}, {minutes}, {benefit}, {about}. Pending clinical review. Contains no method content.",
   "greeting": "Hi, I'm MindBridge. This is a space to talk about anything, big or small. How's your day going?",
   "small_talk": {
     "greeting": [
@@ -313,5 +313,9 @@
   ],
   "abuse_first": "I'm really sorry this is happening to you, and thank you for telling me. It is not your fault, and you don't have to decide anything right now. Are you safe where you are at the moment?",
   "abuse_resource_line": "If you would like to talk to someone trained to help, these free helplines can listen and tell you about help near you.",
-  "harm_others_first": "It sounds like you're in a really painful place right now, and I'm glad you said it out loud. Let's slow down together. If you can, step away from the person or the situation for a few minutes. If anyone is in danger right now, please use the emergency number below. What is happening at the moment?"
+  "harm_others_first": "It sounds like you're in a really painful place right now, and I'm glad you said it out loud. Let's slow down together. If you can, step away from the person or the situation for a few minutes. If anyone is in danger right now, please use the emergency number below. What is happening at the moment?",
+  "exercise_recall": "It was the {name} exercise, about {minutes} minutes. {benefit} You can tap \"Try it\" whenever you like, and stop at any time.",
+  "exercise_how_was_it": "Thank you for giving the {name} a try. How did you feel afterwards?",
+  "exercise_helped": "I'm really glad the {name} helped a little. What felt different for you afterwards?",
+  "exercise_not_helped": "Thank you for trying the {name}, and for telling me honestly. Not every exercise suits everyone, and that's okay."
 }

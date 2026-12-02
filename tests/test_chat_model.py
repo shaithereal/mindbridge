@@ -18,10 +18,11 @@ class FakeChat:
     available = True
 
     def __init__(self, text):
-        self.text, self.calls = text, []
+        self.text, self.calls, self.notes = text, [], []
 
-    def reply(self, history):
+    def reply(self, history, note=""):
         self.calls.append(history)
+        self.notes.append(note)
         return self.text
 
 
@@ -154,6 +155,10 @@ class TestScreen(unittest.TestCase):
             "That must be hard, but engineering is a stable career. What do you think?",
             "I understand. Maybe your in-laws have a point. How are you coping?",
             "That sounds tough. You should listen to your parents, they know best.",
+            # 2026-12-02, about a roommate playing music at night
+            "I understand your frustration, but I think he needs to get some rest too. I don't believe we "
+            "should judge him for wanting to sleep well at night.",
+            "That sounds annoying. She is doing her best though. How do you feel about it?",
             "It's understandable that you would want to pursue your dreams, but studying engineering might lead "
             "to better job opportunities and financial stability. It's important to consider both paths.",
             "Sounds like your family is being a bit pushy. Are you sure you are ready?",

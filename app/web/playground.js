@@ -26,6 +26,7 @@ const FAULT_NAMES = {
   curt: "curt, no warmth",
   blunt_why: "blaming “why” question",
   takes_sides: "takes others' side",
+  invented_exercise: "made-up exercise",
   dismissive: "dismissive",
 };
 
