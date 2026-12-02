@@ -129,7 +129,8 @@ def train(resume: bool = False) -> dict:
         start = int((ckpt / "step.txt").read_text())
         print(f"resuming from step {start}", flush=True)
     else:
-        shutil.rmtree(ckpt, ignore_errors=True)  # a fresh run must never resume an older run's snapshot
+        for old in (ckpt, ckpt.with_name("checkpoint.tmp")):  # a fresh run must never resume an older run's snapshot
+            shutil.rmtree(old, ignore_errors=True)
         model = get_peft_model(model, LoraConfig(task_type="CAUSAL_LM", **LORA))
     model.print_trainable_parameters()
 
