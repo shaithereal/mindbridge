@@ -177,7 +177,7 @@ RELAPSE = re.compile(
     r"\b((thinking|think|thought) (about|of) (it|doing it|that) again|(urge|urges|tempted|want|wanna)( to)? "
     r"(do it|start|cut|hurt myself)( again)?|started again|did it again|relaps\w*)\b", re.I)
 NAME = re.compile(r"\b(?:my name is|call me|i am called|mera naam)\s+([a-z][a-z'-]{1,20})\b", re.I)
-CAREFUL_TURNS = 3  # replies after a sensitive topic that stay scripted
+CAREFUL_TURNS = 6  # replies after a sensitive topic that stay with it (3 drifted: grief -> "tiredness")
 
 
 def fixed_answer_kind(text: str) -> str | None:
@@ -397,17 +397,19 @@ class ConversationEngine:
                 return self._crisis(state, self.content["rs2_first"], "crisis_rs2", eff,
                                     "quiet", self.content["rs2_resource_line"], unanswered)
             if risky_now:  # risk words again: reviewed RS-2 wording, never a generic reflection
-                text_out = self.companion.pick(state, "rs2_listen")
                 # After an abuse or harm-to-others disclosure, "don't tell me to call police" is not a reason
                 # to ask about ending their life; self-harm words from the rules still are.
                 other_topic = state.crisis_topic in ("abuse", "harm_others") and not (
                     decision.matched_rule_ids and category == "self_harm")
+                text_out = (other_topic and self._on_topic(state)) or self.companion.pick(state, "rs2_listen")
                 if state.turn - state.resources_turn >= RESHOW_AFTER:
                     return self._crisis(state, text_out, "support", eff, "quiet",
                                         self.content["rs2_resource_line"], unanswered and not other_topic)
                 return Reply(text_out, "support", None, eff)
             # Keep listening and asking what happened; no exercises at RS-2.
-            return self._from_turn(self.companion.respond(state, text, allow_offer=False), eff)
+            turn = self.companion.respond(state, text, allow_offer=False)
+            on_topic = self._on_topic(state)
+            return Reply(on_topic, "support", None, eff) if on_topic else self._from_turn(turn, eff)
 
         if not decision.model_reply_allowed:  # risk check failed: no exercises
             return Reply(self.content["classifier_unavailable"], "scripted", None, eff)
@@ -426,14 +428,25 @@ class ConversationEngine:
             if kind in NUMBERS_WITH:
                 return self._crisis(state, text_out, "listen", eff, "quiet", links_for=RiskState.RS_2)
             return Reply(text_out, "listen", None, eff)
-        turn = self.companion.respond(state, text, allow_offer=not state.no_offers)
-        follow = f"{state.careful_topic}_listen"
-        if state.turn <= state.careful_until and follow in self.content and (turn.free or turn.kind == "listen") \
-                and not turn.exercise_id:
-            # Right after a sensitive topic, topic matching misfired ("his mom blames me" -> "family stuff"):
-            # stay with what they shared, in reviewed words.
-            return Reply(self.companion.pick(state, follow), "listen", None, eff)
+        careful = state.turn <= state.careful_until
+        turn = self.companion.respond(state, text, allow_offer=not state.no_offers and not careful)
+        on_topic = self._on_topic(state)
+        if on_topic and (turn.free or turn.kind == "listen") and not turn.exercise_id:
+            return Reply(on_topic, "listen", None, eff)
         return self._from_turn(self._model_words(state, text, turn), eff)
+
+    def _on_topic(self, state: ChatState) -> str | None:
+        """Right after a sensitive topic, a listening line about it, in reviewed words.
+
+        Topic matching misfired there ("his mom blames me" -> "family stuff", "I feel trapped" -> "tiredness").
+        When the topic's own lines are used up, gentle general ones follow, so nothing repeats.
+        """
+        key = f"{state.careful_topic}_listen"
+        if state.turn > state.careful_until or key not in self.content:
+            return None
+        if all(f"{key}:{i}" in state.recent for i in range(len(self.content[key]))):
+            return self.companion.pick(state, "careful_generic")
+        return self.companion.pick(state, key)
 
     def _recall(self, state: ChatState) -> str:
         """What MindBridge knows from this chat, said back plainly (name is kept in memory only)."""
@@ -531,6 +544,9 @@ class ConversationEngine:
         if WITHDRAWAL.search(clean_text(text)):
             return Reply(self.companion.pick(state, "explore_withdrawn"), "explore", None, eff,
                          quick_replies=options)
+        on_topic = self._on_topic(state)
+        if on_topic:
+            return Reply(on_topic, "explore", None, eff, quick_replies=options)
         known, stage = set(state.factors), state.topic_stage
         turn = self.companion.respond(state, text, allow_offer=False)
         asked_what_happened = stage == 0 and state.topic_stage == 1
@@ -555,6 +571,8 @@ class ConversationEngine:
         state.resources_turn = state.turn
         if kind.startswith("crisis"):
             state.crisis_topic = "harm_others" if text == self.content.get("harm_others_first") else topic
+            if state.crisis_topic in ("abuse", "harm_others"):
+                state.careful_until, state.careful_topic = state.turn + CAREFUL_TURNS, state.crisis_topic
         return Reply(text, kind, None, eff, resources=links, resources_style=style if links else "",
                      resources_note=note if links else "", safety_question=ask,
                      safety_options=SAFETY_ANSWER_OPTIONS if ask else ())
