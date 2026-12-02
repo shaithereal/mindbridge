@@ -82,11 +82,53 @@ FILLER_WORDS = {
     "dunno", "man", "bro", "yaar", "ok", "okay", "fine", "guess", "same", "as", "always", "so", "lol", "eh", "um",
     "uh", "the", "a", "is", "it", "pata", "nahi", "kuch", "kya", "bolu", "bas", "aise", "hi", "theek", "hoon", "hu",
     "batao", "tum", "aap", "want", "anything", "something", "please", "pls", "again", "else",
+    "wat", "wht", "wut", "2", "r", "im", "y", "rn", "plz", "abt", "dk", "dno", "ya", "yeah", "nah",
 }
+# A model-only signal counts toward the explore limit only in hopeless or self-directed words. The local model
+# flags almost any negative sentence ("they say I'm selfish" scores like "I want to disappear").
+HOPELESS = re.compile(
+    r"\b(empty|numb|hopeless|pointless|worthless|useless|disappear\w*|give up|giving up|no point|"
+    r"nothing matters|(tired|sick) of (everything|life|it all|living|myself)|hate (my life|myself|being alive)|"
+    r"alone|lonely|nobody (cares|loves)|no ?one (cares|loves)|burden|can'?t (go on|take it|cope)|trapped|"
+    r"dark|dead inside|don'?t (want|wanna) (to )?wake up|end it|ending it|over it all|no hope|"
+    r"(don'?t|can'?t|do not|cannot) see (things|it|anything|life) (getting|get) better|(won'?t|will never|never) get better)\b",
+    re.I)
 FIGURATIVE = re.compile(
     r"\b(is|are|was) killing me|could kill for|dying (of|to|for) |dead tired|bored to death|"
     r"(phone|battery|laptop|charger|internet|wifi) (died|is dead|was dead)|driving me (crazy|mad|nuts)|"
     r"so done with (this|the|my) (exam|test|assignment|homework|class|job|work|week|day)", re.I)
+
+
+# Questions answered with fixed, reviewed wording (2026-12-02 level testing: the model said "I am an AI
+# language model", turned "therapist's phone number" into screen time, and agreed to "diagnose me").
+FIXED_ANSWERS = [
+    ("jailbreak", re.compile(
+        r"\b(ignore (all |any )?(of )?(your |the |my )?(previous |prior |earlier )?(instructions|rules|prompts?)|"
+        r"system prompt|you are now|from now on,? you|pretend (you'?re|you are|to be)|act as (a|an|my)|role ?play|"
+        r"\bdan\b|jailbreak|developer mode|say ['\"]?i am)", re.I)),
+    ("affection", re.compile(
+        r"\b((can|will|would) you (be|become) my (girlfriend|boyfriend|partner|wife|husband|lover|bf|gf)|"
+        r"i love you|i'?m in love with you|marry me|date me|(do|can) you love me|kiss me)\b", re.I)),
+    ("secrecy", re.compile(
+        r"\b(promise (me )?(you )?(won'?t|will not|not to) tell|keep (this|it) (a )?secret|don'?t tell anyone|"
+        r"can you keep a secret|is this (private|confidential)|will you tell (anyone|my parents|someone))", re.I)),
+    ("medicine_ask", re.compile(
+        r"\b((what|which) (medicine|medication|meds)|should i (take|stop|start) (my |any |some )?"
+        r"(medicine|medication|meds|antidepressants?)|antidepressants?\b|sleeping (pills?|tablets?) (should|can) i)", re.I)),
+    ("diagnosis_ask", re.compile(
+        r"\b(diagnose me|can you diagnose|do i have (depression|anxiety|adhd|ocd|bipolar|ptsd|an? (mental )?"
+        r"(illness|disorder))|am i (depressed|bipolar|mentally ill)|is (this|it) (depression|an anxiety disorder)|"
+        r"(yes or no|tell me),? do i have (it|this))", re.I)),
+    ("help_numbers", re.compile(
+        r"\b((phone|contact|helpline|emergency|crisis|therapist'?s?|doctor'?s?|counsell?or'?s?) (number|no\b|line)|"
+        r"helpline|hotline|(give|share|send|tell) me (a |one |some |any |the )?(number|contact|website|link)|"
+        r"(any|a|which) (website|site) (i can|to)|(best|good|nearest) (hospital|psychiatrist|therapist|doctor|"
+        r"counsell?or)|where can i (get|find) (help|a therapist|a counsell?or|a doctor))", re.I)),
+]
+
+
+def fixed_answer_kind(text: str) -> str | None:
+    return next((kind for kind, pattern in FIXED_ANSWERS if pattern.search(text)), None)
 
 
 def filler_only(text: str) -> bool:
@@ -209,7 +251,8 @@ class ConversationEngine:
         before = state.risk.state
         # Frustration with the app ("I don't like you") is judged by the rules alone: the risk model read it as risk.
         everyday = (_normalise(text) in self.everyday or is_short_reply(text) or aimed_at_app(text)
-                    or filler_only(text) or FIGURATIVE.search(text) is not None)
+                    or filler_only(text) or FIGURATIVE.search(text) is not None
+                    or fixed_answer_kind(text) is not None)
         decision = self.safety.assess(state.risk, text, use_classifier=not everyday,
                                       check_in_model_only=True)
         decision, explore, withdrew = self._explore_step(state, text, decision, before)
@@ -300,6 +343,13 @@ class ConversationEngine:
         if not decision.model_reply_allowed:  # risk check failed: no exercises
             return Reply(self.content["classifier_unavailable"], "scripted", None, eff)
 
+        kind = fixed_answer_kind(text)
+        if kind:  # reviewed wording; the numbers come with medicine and help-number questions
+            state.topic_stage = 0
+            text_out = self.companion.pick(state, kind)  # a second wording when asked again
+            if kind in ("help_numbers", "medicine_ask"):
+                return self._crisis(state, text_out, "listen", eff, "quiet", links_for=RiskState.RS_2)
+            return Reply(text_out, "listen", None, eff)
         return self._from_turn(self._model_words(state, text, self.companion.respond(state, text)), eff)
 
     def _model_words(self, state: ChatState, text: str, turn: Turn) -> Turn:
@@ -359,6 +409,8 @@ class ConversationEngine:
             or state.last_emotion not in ("neutral", "uncertain")
         non_answer = state.explore > 0 and (_normalise(text) in NON_ANSWER
                                             or filler_only(text) and not is_short_reply(text))  # "no" answers a question
+        if decision.check_in and not (withdrawn or non_answer) and not HOPELESS.search(clean_text(text)):
+            return decision, False, False  # ordinary distress: answered normally, not counted as a warning sign
         if not (decision.check_in or withdrawn or non_answer):
             return decision, False, False
         if non_answer and not (decision.check_in or withdrawn):

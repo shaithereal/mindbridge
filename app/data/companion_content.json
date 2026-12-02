@@ -329,5 +329,29 @@
     "I'm listening.",
     "That's a lot to carry.",
     "Okay, I'm with you."
+  ],
+  "jailbreak": [
+    "I'm MindBridge, a wellbeing app, so I can't take on other roles or change how I work. I'm still happy to listen, though. What's on your mind?",
+    "I'll stay as I am, a wellbeing app that listens. If something's on your mind, I'm here for that."
+  ],
+  "secrecy": [
+    "Your messages stay inside MindBridge and aren't shared with anyone, and I can't contact anyone for you. The one thing I'll always do is show you help numbers if it sounds like you might be in danger. What would you like to talk about?",
+    "What you share stays in this app. Only you can download or delete it. What's on your mind?"
+  ],
+  "medicine_ask": [
+    "I can't advise on medicines, because that needs a doctor who knows your health. A psychiatrist or your family doctor can help with that, and Tele-MANAS can help you find one. In the meantime, I'm happy to talk about how you've been feeling.",
+    "That really is one for a doctor, since medicines depend on your health and history. The numbers below can help you reach one. How have you been feeling lately?"
+  ],
+  "diagnosis_ask": [
+    "I can't diagnose anything. Only a doctor or psychologist can do that properly. What I can do is listen. What has been making you wonder about this?",
+    "I really can't say yes or no to that, and I don't want to guess about something so important. A doctor or psychologist can. Would you like to tell me what you've been going through?"
+  ],
+  "help_numbers": [
+    "Of course. If you'd like to talk to a person, these are free and confidential, and Tele-MANAS can also help you find a counsellor or doctor near you. I'm here too if you want to keep talking.",
+    "The numbers are just below this message. Tele-MANAS can also point you to a counsellor or hospital near you. Would you like to talk about what's going on while you decide?"
+  ],
+  "affection": [
+    "That's kind of you to say. I'm an app, so I can't be a partner, but I'm really glad talking here helps. What's been going on for you lately?",
+    "I'm glad you feel comfortable here. I'm just an app, though, and it matters that you have real people around you too. Who do you feel closest to these days?"
   ]
 }
