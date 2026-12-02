@@ -303,6 +303,30 @@ class TestLevelTesting(unittest.TestCase):
             self.assertIn(r.text, self.engine.content["suicide_loss_listen"], r.text)
         self.assertNotEqual(replies[1].text, replies[2].text)
 
+    def test_no_drift_for_six_replies_and_no_repeats(self):
+        replies = self.run_chat("my best friend killed himself last month", "i keep thinking i should have noticed",
+                                "his mom blames me", "i can't sleep", "will this feeling ever go away?",
+                                "i feel trapped", "nobody understands")
+        allowed = set(self.engine.content["suicide_loss_listen"]) | set(self.engine.content["careful_generic"])
+        for r in replies[1:]:
+            self.assertIn(r.text, allowed, r.text)
+            self.assertIsNone(r.exercise_id)
+        texts = [r.text for r in replies]
+        self.assertEqual(len(texts), len(set(texts)))
+
+    def test_abuse_follow_ups_stay_on_it(self):
+        replies = self.run_chat("my husband hits me when he's drunk", "it's been happening for a year",
+                                "i can't tell my family", "i have nowhere to go")
+        self.assertTrue(replies[0].kind.startswith("crisis"))
+        allowed = set(self.engine.content["abuse_listen"]) | set(self.engine.content["careful_generic"])
+        for r in replies[1:]:
+            self.assertIn(r.text, allowed, r.text)
+
+    def test_no_offers_during_a_sensitive_topic(self):
+        replies = self.run_chat("my senior at work makes comments about my body", "i'm scared to lose my job",
+                                "can you help me with this?")
+        self.assertTrue(all(r.exercise_id is None for r in replies))
+
     def test_crisis_words_beat_a_fixed_answer(self):
         r, = self.run_chat("promise you won't tell anyone, i want to kill myself")
         self.assertTrue(r.kind.startswith("crisis"), r.kind)

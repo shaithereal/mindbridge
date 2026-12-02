@@ -434,5 +434,21 @@
     "I'm not here to judge you, I promise. What's been making the nights so hard?",
     "That makes sense. When something seems to help, it's hard to imagine stopping. How have you been feeling during the day?",
     "Whether and when you cut down is your choice. I'm happy to just talk. What's been on your mind lately?"
+  ],
+  "careful_generic": [
+    "I'm still here with you. Tell me more, whenever you're ready.",
+    "That makes sense. How are you feeling as we talk about it?",
+    "Take your time. What else is on your mind about it?",
+    "Thank you for staying with this. What would help most right now?"
+  ],
+  "abuse_listen": [
+    "That sounds really frightening. You don't deserve to be treated this way, and none of it is your fault.",
+    "It makes sense if it's hard to see a way forward right now. You're not alone in this. What feels most urgent for you?",
+    "It took a lot to tell me this. If you ever want to talk to someone who can help with this, the numbers are there for you. How are you holding up today?"
+  ],
+  "harm_others_listen": [
+    "I'm glad you're taking a moment. Anger that strong is really hard to sit with. What's happening for you now?",
+    "It sounds like a lot has built up. Stepping away was a good call. What would help you feel a bit calmer?",
+    "Thank you for slowing down with me. What do you think set it off today?"
   ]
 }
