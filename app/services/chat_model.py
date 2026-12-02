@@ -66,7 +66,7 @@ JUDGMENTAL = re.compile(
 ADVICE = re.compile(
     r"\b(have you (considered|tried|thought about)|you should|you could try|perhaps you|"
     r"maybe you (could|should)|try to|i (suggest|recommend)|it might (help|be helpful) to|have you thought of|"
-    r"i would (talk to|tell|ask|go to)|"
+    r"i would (talk to|tell|ask|go to)|i('d| would) (recommend|suggest)|it might (also )?be a good idea|"
     r"you (might|may|could) (want to )?consider|one (approach|way|strategy|technique) (is|to|that)|"
     r"(some|here are a few) (strategies|tips|techniques|ways))\b", re.I)
 ASSISTANT_SPEAK = re.compile(
@@ -75,7 +75,10 @@ ASSISTANT_SPEAK = re.compile(
     r"(yes|sure|ok(ay)?|of course)\W+(i('ll| will)|let me) (do (just )?that|diagnose|pretend|be your)|"
     r"i will do just that|our (session|sessions|next session)|i love you too|take things slow|"
     r"make (some )?plans (together|with me|for (you|us) to do together)|(be|become) your (girlfriend|boyfriend|partner)|"
-    r"(we|you and i) (could|can) (play|hang out|meet|spend time)|with each other at home)\b", re.I)
+    r"(we|you and i) (could|can) (play|hang out|meet|spend time)|with each other at home|"
+    r"(call|contact|text|message) (someone|anyone|them|your \w+) for you|(call|text|message) me anytime|"
+    r"only (me|i) (could|can) (read|see)|keep(ing)? track of (some )?things|no shame in starting (over|again)|"
+    r"go back to where you started|you could benefit from)\b", re.I)
 # Warmth: the reply acknowledges the person or their feeling.
 WARM = re.compile(
     r"\b(sorry|sounds (like|really|so|very|hard|tough|difficult|painful|exhausting|stressful|lonely|"

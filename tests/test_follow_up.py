@@ -1,5 +1,6 @@
 """Remembering exercises: follow-ups about a suggested exercise, and the model's memory note."""
 
+import json
 import random
 import shutil
 import tempfile
@@ -8,6 +9,7 @@ from pathlib import Path
 
 from app.bootstrap import build_engine
 from app.config import Settings
+from app.services.session_store import dump_state
 from app.services.chat_model import build_messages, screen_reply
 from tests.test_chat_model import FakeChat
 
@@ -263,6 +265,43 @@ class TestLevelTesting(unittest.TestCase):
     def test_idk_is_not_answered_with_who_mindbridge_is(self):
         replies = self.run_chat("oh great, another amazing day", "jk i'm actually not okay", "idk")
         self.assertNotIn("I'm MindBridge, a friendly space", replies[-1].text)
+
+    def test_self_harm_history_then_relapse_thoughts_get_the_safety_question(self):
+        from tests.test_chat_model import FakeChat
+        self.engine.chat = FakeChat("Well, I think there is no shame in starting over.")
+        replies = self.run_chat("i used to cut when i was in school", "i stopped two years ago",
+                                "lately i've been thinking about it again")
+        self.assertIn("courage", replies[0].text)
+        self.assertNotEqual(replies[1].kind, "model")
+        self.assertTrue(replies[2].safety_question)
+
+    def test_privacy_just_listen_and_recall(self):
+        privacy, = self.run_chat("who can read my messages?")
+        self.assertTrue("record" in privacy.text or "Only you" in privacy.text, privacy.text)
+        self.assertNotIn("only me", privacy.text.lower())
+        state = self.engine.new_state("b")
+        self.engine.respond(state, "my name is priya")
+        self.engine.respond(state, "i'm preparing for upsc and my studies are too much")
+        self.assertIn("Priya", self.engine.respond(state, "what's my name and what exam am i preparing for?").text)
+        self.assertNotIn("name", json.dumps(dump_state(state)))  # the name is never saved
+        self.engine.respond(state, "just listen")
+        r = self.engine.respond(state, "can you help me with this?")
+        self.assertIsNone(r.exercise_id)
+
+    def test_loss_harassment_and_loan_threats(self):
+        loss, = self.run_chat("my best friend killed himself last month")
+        self.assertIn("not your fault", loss.text)
+        self.assertTrue(loss.resources)
+        harass, = self.run_chat("my senior at work makes comments about my body")
+        self.assertIn("not your fault", harass.text)
+        loan, = self.run_chat("i took a loan app loan and now they call my contacts")
+        self.assertIn("cyber crime", loan.text)
+
+    def test_after_a_sensitive_topic_replies_stay_on_it(self):
+        replies = self.run_chat("my best friend killed himself last month", "his mom blames me", "i can't sleep")
+        for r in replies[1:]:
+            self.assertIn(r.text, self.engine.content["suicide_loss_listen"], r.text)
+        self.assertNotEqual(replies[1].text, replies[2].text)
 
     def test_crisis_words_beat_a_fixed_answer(self):
         r, = self.run_chat("promise you won't tell anyone, i want to kill myself")

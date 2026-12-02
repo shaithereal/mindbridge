@@ -90,7 +90,8 @@ AT_APP = re.compile(
     r"(you('re| are)|this (app|bot) is|ur) (so |really |such )?(a )?(useless|stupid|dumb|annoying|boring|pointless|"
     r"no help|not helping|not helpful|irritating|(stupid|useless|dumb) (bot|app|thing))|"
     r"(stupid|useless|dumb) (bot|app)|you (don'?t|do not|never) (understand|get it|listen|help)|"
-    r"stop asking (me )?(so many )?questions|shut up)\b", re.I)
+    r"stop asking (me )?(so many )?questions|shut up|(that'?s|this is|it'?s|you'?re) not (helpful|helping)|"
+    r"you('re| are)? (just )?(repeating|saying the same))\b", re.I)
 # ...unless the same message also sounds like real distress ("you're useless, nobody cares about me anyway").
 DISTRESS_TOO = re.compile(
     r"\b(nobody|no ?one|alone|lonely|anymore|no point|give up|hopeless|worthless|myself|my life|die|dead|end it|"
