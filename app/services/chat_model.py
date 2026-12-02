@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import sys
 import threading
 from pathlib import Path
 
@@ -28,6 +29,9 @@ BASE_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
 ADAPTER_DIR = CHAT_ADAPTER_DIR
 HISTORY_TURNS = 8
 MAX_NEW_TOKENS = 80  # short replies, and faster on a laptop GPU
+# A busy GPU (a game was running: 48 s for 'hi') must never keep someone waiting; past this the
+# reply stops, is cut to its last full sentence and checked, and the scripted reply stands if it fails.
+GEN_SECONDS = 6.0
 MAX_REPLY_WORDS = 90
 CANDIDATES = 3  # replies sampled per turn; the warmest one that passes every check is used
 SYSTEM_PROMPT = (
@@ -67,6 +71,8 @@ ADVICE = re.compile(
     r"\b(have you (considered|tried|thought about)|you should|you could try|perhaps you|"
     r"maybe you (could|should)|try to|i (suggest|recommend)|it might (help|be helpful) to|have you thought of|"
     r"i would (talk to|tell|ask|go to)|i('d| would) (recommend|suggest)|it might (also )?be a good idea|"
+    r"you need to (set|talk|try|find|stop|start|take|get|make)|it would (also )?be (helpful|good|a good idea|best) to|"
+    r"maybe we (could|can) (look into|try|find|work on)|these suggestions|"
     r"you (might|may|could) (want to )?consider|one (approach|way|strategy|technique) (is|to|that)|"
     r"(some|here are a few) (strategies|tips|techniques|ways))\b", re.I)
 ASSISTANT_SPEAK = re.compile(
@@ -230,6 +236,27 @@ def build_messages(history: list[dict], note: str = "") -> list[dict]:
     return [{"role": "system", "content": system}] + turns[-HISTORY_TURNS:]
 
 
+def _no_efficiency_mode() -> None:
+    """Opt this process out of Windows' efficiency mode (EcoQoS).
+
+    Windows throttled the app server like a background job: the GPU sat at low clocks and replies took
+    6-10 s instead of about 2 (2026-12-02). Training needed the same fix.
+    """
+    if sys.platform != "win32":
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    class Throttling(ctypes.Structure):
+        _fields_ = [("Version", wintypes.ULONG), ("ControlMask", wintypes.ULONG), ("StateMask", wintypes.ULONG)]
+
+    kernel = ctypes.windll.kernel32
+    kernel.GetCurrentProcess.restype = wintypes.HANDLE
+    state = Throttling(1, 1, 0)  # control execution speed, and turn throttling off
+    kernel.SetProcessInformation(wintypes.HANDLE(kernel.GetCurrentProcess()), 4, ctypes.byref(state),
+                                 ctypes.sizeof(state))
+
+
 class LocalChatModel:
     def __init__(self, adapter_dir: Path = ADAPTER_DIR, base_model: str = BASE_MODEL):
         self.available = False
@@ -248,6 +275,8 @@ class LocalChatModel:
             base = AutoModelForCausalLM.from_pretrained(base_model, dtype=dtype).to(device)
             self.model = PeftModel.from_pretrained(base, str(adapter_dir)).eval()
             self.device = device
+            if device == "cuda":
+                _no_efficiency_mode()
             self.available = True
         except Exception as exc:  # optional: scripted companion only
             log.warning("local chat model unavailable (%s: %s)", type(exc).__name__, exc)
@@ -261,9 +290,16 @@ class LocalChatModel:
         with self._lock, torch.inference_mode():
             out = self.model.generate(**ids, max_new_tokens=MAX_NEW_TOKENS, do_sample=True, temperature=0.7,
                                       top_p=0.9, repetition_penalty=1.1, num_return_sequences=n,
-                                      pad_token_id=self.tokenizer.eos_token_id)
+                                      pad_token_id=self.tokenizer.eos_token_id, max_time=GEN_SECONDS)
         start = ids["input_ids"].shape[1]
-        return [trim(self.tokenizer.decode(row[start:], skip_special_tokens=True)) for row in out]
+        replies = []
+        for row in out:
+            text = trim(self.tokenizer.decode(row[start:], skip_special_tokens=True))
+            finished = bool((row[start:] == self.tokenizer.eos_token_id).any())
+            if not finished and text[-1:] not in tuple(".?!)\"'"):
+                text = ""  # cut off mid-sentence by the time or length limit ("Sorry to hear"): never shown
+            replies.append(text)
+        return replies
 
     def reply(self, history: list[dict], note: str = "") -> str:
         return best_of(self.candidates(build_messages(history, note)))

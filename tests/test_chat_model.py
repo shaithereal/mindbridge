@@ -222,3 +222,50 @@ class TestScreen(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTimeLimit(unittest.TestCase):
+    def test_generation_is_capped_so_a_busy_gpu_never_stalls_a_reply(self):
+        import torch
+        from app.services import chat_model as cm
+
+        calls = {}
+
+        class Tok:
+            eos_token_id = 0
+            def apply_chat_template(self, *a, **k):
+                return {"input_ids": torch.zeros((1, 3), dtype=torch.long)}
+            def decode(self, row, **k):
+                return "That sounds really hard. What happened?"
+
+        class Model:
+            def generate(self, **kwargs):
+                calls.update(kwargs)
+                return torch.zeros((kwargs["num_return_sequences"], 5), dtype=torch.long)
+
+        m = object.__new__(cm.LocalChatModel)
+        m._torch, m.tokenizer, m.model, m.device, m._lock = torch, Tok(), Model(), "cpu", __import__("threading").Lock()
+        self.assertEqual(m.reply([{"role": "user", "content": "hi"}]), "That sounds really hard. What happened?")
+        self.assertLessEqual(calls["max_time"], 10)
+
+    def test_a_reply_cut_off_mid_sentence_is_never_shown(self):
+        import threading
+        import torch
+        from app.services import chat_model as cm
+
+        class Tok:
+            eos_token_id = 99  # never produced below: every row was cut off by the limit
+            def apply_chat_template(self, *a, **k):
+                return {"input_ids": torch.zeros((1, 3), dtype=torch.long)}
+            def decode(self, row, **k):
+                return "Sorry to hear"
+
+        class Model:
+            def generate(self, **kwargs):
+                return torch.zeros((kwargs["num_return_sequences"], 5), dtype=torch.long)
+
+        m = object.__new__(cm.LocalChatModel)
+        m._torch, m.tokenizer, m.model, m.device, m._lock = torch, Tok(), Model(), "cpu", threading.Lock()
+        reply = m.reply([{"role": "user", "content": "long day"}])
+        self.assertEqual(reply, "")
+        self.assertIn("empty", cm.screen_reply(reply))  # so the scripted reply is used
