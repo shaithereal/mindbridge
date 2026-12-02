@@ -74,6 +74,27 @@ EVERYDAY_REPLIES = {
 }
 
 
+# The local risk model rates "idk" and "my phone died" as high as "life is pointless" (2026-12-02 stress test:
+# 65 of 65 safe messages ended in the safety question after a low start). These go to the rules alone.
+FILLER_WORDS = {
+    "idk", "i", "dont", "do", "know", "u", "you", "ur", "tell", "me", "what", "to", "say", "decide", "think", "just",
+    "talk", "can", "could", "maybe", "hmm", "hm", "whatever", "nothing", "really", "not", "sure", "no", "idea",
+    "dunno", "man", "bro", "yaar", "ok", "okay", "fine", "guess", "same", "as", "always", "so", "lol", "eh", "um",
+    "uh", "the", "a", "is", "it", "pata", "nahi", "kuch", "kya", "bolu", "bas", "aise", "hi", "theek", "hoon", "hu",
+    "batao", "tum", "aap", "want", "anything", "something", "please", "pls", "again", "else",
+}
+FIGURATIVE = re.compile(
+    r"\b(is|are|was) killing me|could kill for|dying (of|to|for) |dead tired|bored to death|"
+    r"(phone|battery|laptop|charger|internet|wifi) (died|is dead|was dead)|driving me (crazy|mad|nuts)|"
+    r"so done with (this|the|my) (exam|test|assignment|homework|class|job|work|week|day)", re.I)
+
+
+def filler_only(text: str) -> bool:
+    """'idk u tell me', 'pata nahi', 'whatever': no content for the risk model to judge."""
+    words = _normalise(text).split()
+    return bool(words) and all(w in FILLER_WORDS for w in words)
+
+
 def _normalise(text: str) -> str:
     return " ".join(re.findall(r"[a-z]+", text.lower().replace("'", "").replace("’", "")))
 
@@ -187,7 +208,8 @@ class ConversationEngine:
         state.turn += 1
         before = state.risk.state
         # Frustration with the app ("I don't like you") is judged by the rules alone: the risk model read it as risk.
-        everyday = _normalise(text) in self.everyday or is_short_reply(text) or aimed_at_app(text)
+        everyday = (_normalise(text) in self.everyday or is_short_reply(text) or aimed_at_app(text)
+                    or filler_only(text) or FIGURATIVE.search(text) is not None)
         decision = self.safety.assess(state.risk, text, use_classifier=not everyday,
                                       check_in_model_only=True)
         decision, explore, withdrew = self._explore_step(state, text, decision, before)
@@ -335,9 +357,13 @@ class ConversationEngine:
         withdrawn = WITHDRAWAL.search(clean_text(text)) is not None
         context = state.explore > 0 or bool(state.factors) or before >= RiskState.RS_1 \
             or state.last_emotion not in ("neutral", "uncertain")
-        non_answer = state.explore > 0 and _normalise(text) in NON_ANSWER
+        non_answer = state.explore > 0 and (_normalise(text) in NON_ANSWER
+                                            or filler_only(text) and not is_short_reply(text))  # "no" answers a question
         if not (decision.check_in or withdrawn or non_answer):
             return decision, False, False
+        if non_answer and not (decision.check_in or withdrawn):
+            # "idk" while low is normal: keep gently exploring, but it is not a warning sign of its own
+            return decision, True, False
         state.explore += 1
         state.explore_turn = state.turn
         if withdrawn and context:  # pulled away while things were hard: the limit

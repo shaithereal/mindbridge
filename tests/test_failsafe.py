@@ -249,11 +249,21 @@ class TestExploreFirst(TempEngineCase):
         self.assertIn("Studies or work", r.quick_replies)
         self.assertEqual(r.resources, ())
 
-    def test_repeated_signals_and_non_answers_reach_the_limit(self):
+    def test_non_answers_keep_exploring_but_are_not_warning_signs(self):
+        """Changed 2026-12-02: "idk" counted toward the limit, and a stress test showed 65 of 65 safe messages
+        ending in the safety question after a low start ("crying", "idk", "idk"). Real signals still count."""
         state = self.chat()
         self.assertEqual(self.engine.respond(state, self.MODEL_ONLY).kind, "explore")
         self.assertEqual(self.engine.respond(state, "idk").kind, "explore")
         r = self.engine.respond(state, "nothing")
+        self.assertEqual(r.kind, "explore")
+        self.assertFalse(r.safety_question)
+
+    def test_repeated_real_signals_still_reach_the_limit(self):
+        state = self.chat()
+        for _ in range(2):
+            self.assertEqual(self.engine.respond(state, self.MODEL_ONLY).kind, "explore")
+        r = self.engine.respond(state, self.MODEL_ONLY)
         self.assertEqual((r.kind, r.session_state), ("crisis_rs2", RS.RS_2))
         self.assertTrue(r.safety_question)
 
