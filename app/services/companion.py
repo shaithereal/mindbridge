@@ -206,11 +206,20 @@ class Companion:
         for i, text in enumerate(options):
             if f"{tag}:{i}" not in state.recent:
                 break
-        else:
-            i = self.rng.randrange(len(options))
+        else:  # all used lately: the one said longest ago, never the one just said
+            last = {j: max(k for k, t in enumerate(state.recent) if t == f"{tag}:{j}") for j in range(len(options))}
+            i = min(last, key=last.get)
             text = options[i]
         state.recent = (state.recent + [f"{tag}:{i}"])[-RECENT_LIMIT:]
         return text
+
+    def _choose_one(self, state, tag: str, every: list[str], allowed: list[str]) -> str:
+        """Like _choose, but only from `allowed`, keeping tags indexed by position in `every`."""
+        for text in allowed:
+            if f"{tag}:{every.index(text)}" not in state.recent:
+                state.recent = (state.recent + [f"{tag}:{every.index(text)}"])[-RECENT_LIMIT:]
+                return text
+        return allowed[0]
 
     def pick(self, state, name: str) -> str:
         return self._choose(state, name, self.content[name])
@@ -233,7 +242,11 @@ class Companion:
         options = f["empathy"]
         if time == "that late":  # no time given: skip lines that need one
             options = [o for o in options if "{time}" not in o] or options
-        return self._choose(state, f"factors.{main}.empathy", options).replace("{time}", time)
+        tag = f"factors.{main}.empathy"
+        if all(f"{tag}:{f['empathy'].index(o)}" in state.recent for o in options):
+            return self.pick(state, "acks")  # topic already acknowledged: don't say the same line again
+        i = f["empathy"].index(self._choose_one(state, tag, f["empathy"], options))
+        return f["empathy"][i].replace("{time}", time)
 
     def _question(self, state, main: str, now: dict[str, str]) -> str:
         """A question about this factor, or about one that often goes with it."""

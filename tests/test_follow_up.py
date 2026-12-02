@@ -152,6 +152,31 @@ class TestAngerAtTheApp(unittest.TestCase):
         self.assertTrue(aimed_at_app("you are useless"))
 
 
+class TestNoRepeats(unittest.TestCase):
+    """2026-12-02: the same topic line came back turn after turn ("Studies can pile up...")."""
+
+    def test_no_sentence_is_said_twice_in_a_conversation(self):
+        import re
+        from collections import Counter
+        tmp = Path(tempfile.mkdtemp())
+        engine = build_engine(Settings(risk_classifier="none"), sessions_dir=tmp / "s", audit_path=tmp / "a.jsonl",
+                              learning_path=tmp / "l.json", rng=random.Random(0), semantic=False)
+        try:
+            for conv in (["I feel so lonely", "nobody talks to me", "I have no friends here", "I'm lonely every day",
+                          "I just stay in my room alone", "I feel alone all the time"],
+                         ["my studies are too much", "exams are next month", "I can't focus on studies",
+                          "studying all day", "my studies again", "so much to study"]):
+                state, seen = engine.new_state("a"), Counter()
+                for m in conv:
+                    for sentence in re.split(r"(?<=[.!?])\s+", engine.respond(state, m).text):
+                        if len(sentence.split()) >= 4:
+                            seen[sentence] += 1
+                self.assertEqual([s for s, k in seen.items() if k > 1], [], conv[0])
+        finally:
+            engine.safety.close()
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 class TestInventedExercise(unittest.TestCase):
     def test_made_up_exercises_are_caught(self):
         for reply in ("I understand. There is another technique called Progressive Muscle Relaxation.",
