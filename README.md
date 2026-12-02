@@ -1,4 +1,4 @@
-# MindBridge
+# MindBridge (Prototype)
 
 A wellbeing companion for adults in India. You can chat about anything, big or small: MindBridge
 listens, asks about what you share, and, only if you want, suggests small things that may help.
