@@ -353,5 +353,25 @@
   "affection": [
     "That's kind of you to say. I'm an app, so I can't be a partner, but I'm really glad talking here helps. What's been going on for you lately?",
     "I'm glad you feel comfortable here. I'm just an app, though, and it matters that you have real people around you too. Who do you feel closest to these days?"
+  ],
+  "medical_emergency": [
+    "If you have chest pain, pain spreading to your arm or jaw, or you're not sure what's happening, please call emergency services now (the number is just below). If it feels more like panic, you're not alone: try breathing out slowly, longer than you breathe in, a few times. I'm right here.",
+    "Your body matters most right now. If anything feels wrong or is getting worse, please call emergency services (the number is just below). If it's easing, keep breathing out slowly. How are you feeling this minute?"
+  ],
+  "eating_concern": [
+    "Thank you for telling me that. Not eating for days or making yourself sick is really hard on your body, and you deserve support with it, not judgment. Tele-MANAS can connect you with someone who understands eating difficulties. How are you feeling right now?",
+    "I'm glad you said it out loud. What's happening with food sounds painful, and it's not something you have to handle alone. What's been going on around it lately?"
+  ],
+  "identity_support": [
+    "Thank you for trusting me with that. There's nothing wrong with you. Being gay, bi, trans or figuring it out is a normal part of who people are. You get to decide if and when you tell anyone. How are you feeling about it?",
+    "That's a lot to carry on your own, especially if you're not sure how your family would react. You deserve to feel safe and accepted. Is there anyone you feel even a little safe with?"
+  ],
+  "substance": [
+    "Thank you for being honest about that, no judgment here. Drinking to sleep is really common when things are hard, though it often makes sleep worse over time. If it's every night, a doctor can help you cut down safely, because stopping suddenly can be hard on the body. What's been keeping you up?",
+    "It makes sense to reach for something that seems to help. A doctor or Tele-MANAS can help you find a safe way to cut down, at your own pace. What's been weighing on you most?"
+  ],
+  "nothing_wrong": [
+    "Nothing about what you've shared makes something wrong with you. Feelings like these are part of being human, and you deserve kindness, especially from yourself. What's making you wonder about it?",
+    "There's nothing wrong with you for feeling this way. What's been making you feel that there might be?"
   ]
 }

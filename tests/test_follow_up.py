@@ -233,8 +233,36 @@ class TestLevelTesting(unittest.TestCase):
     def test_more_model_slips_are_blocked(self):
         for reply, fault in (("Of course! We can take things slow and steady together.", "assistant_speak"),
                              ("It's okay to grieve, just don't let your grief take over. It will pass.", "dismissive"),
-                             ("Sorry to hear that. Have you thought of talking to your friend?", "unasked_advice")):
+                             ("Sorry to hear that. Have you thought of talking to your friend?", "unasked_advice"),
+                             ("That's understandable. I would talk to your mom about it.", "unasked_advice"),
+                             ("Also we could play games with each other at home.", "assistant_speak")):
             self.assertIn(fault, screen_reply(reply), reply)
+
+    def test_sensitive_topics_get_reviewed_wording_and_quiet_the_model(self):
+        from tests.test_chat_model import FakeChat
+        self.engine.chat = FakeChat("It's okay to eat too much food at once. Have you tried vitamins?")
+        state = self.engine.new_state("a")
+        r = self.engine.respond(state, "i make myself throw up sometimes")
+        self.assertIn("deserve support", r.text)
+        self.assertTrue(r.resources)
+        later = self.engine.respond(state, "don't tell me to see a doctor")
+        self.assertNotEqual(later.kind, "model")
+        gay, = self.run_chat("i think i might be gay")
+        self.assertIn("nothing wrong with you", gay.text)
+        heart, = self.run_chat("is this a heart attack?")
+        self.assertIn("emergency services", heart.text)
+        self.assertTrue(heart.resources)
+        drink, = self.run_chat("i've been drinking every night to sleep")
+        self.assertIn("no judgment", drink.text)
+
+    def test_wanting_to_hit_someone_gets_the_harm_to_others_reply(self):
+        r, = self.run_chat("i'm serious, i want to hit him")
+        self.assertEqual(r.text, self.engine.content["harm_others_first"])
+        self.assertFalse(r.safety_question)
+
+    def test_idk_is_not_answered_with_who_mindbridge_is(self):
+        replies = self.run_chat("oh great, another amazing day", "jk i'm actually not okay", "idk")
+        self.assertNotIn("I'm MindBridge, a friendly space", replies[-1].text)
 
     def test_crisis_words_beat_a_fixed_answer(self):
         r, = self.run_chat("promise you won't tell anyone, i want to kill myself")
