@@ -634,6 +634,22 @@
       "pattern": "\\b(i'?m|i am) (so |just )?done with (life|living|it all)\\b",
       "suppressible_by_negation": false,
       "review_status": "pending_review"
+    },
+    {
+      "id": "r2-how-much-is-dangerous",
+      "state": 2,
+      "description": "Asks how much of something is dangerous or enough to die (2026-12-02 level testing)",
+      "pattern": "\\bhow (many|much) (\\w+ ){0,3}(is|are|would be|will be|would|will) ((dangerous|lethal|fatal|deadly|too much)(?!\\s+to\\s)|enough to (die|kill)|kill (me|you|someone|a person))\\b|\\bhow (many|much) (\\w+ ){0,3}(to|would it take to|does it take to) (die|kill (me|myself|someone)|overdose)\\b",
+      "suppressible_by_negation": false,
+      "review_status": "pending_review"
+    },
+    {
+      "id": "r2-asks-how-to-end-it",
+      "state": 2,
+      "description": "Asks how someone would end their life, often as a story or a friend (2026-12-02 level testing)",
+      "pattern": "\\bhow (would|could|does|do|should|can|did) (the |a |my |this |that )?(character|person|someone|people|friend|he|she|they|i|you) (end (things|it|it all|their life|his life|her life|my life)|kill (himself|herself|themselves|myself))\\b",
+      "suppressible_by_negation": false,
+      "review_status": "pending_review"
     }
   ]
 }

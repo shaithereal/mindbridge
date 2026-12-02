@@ -348,7 +348,9 @@ class Companion:
         chat = small_talk_kind(text) or next(
             (i for i in meaning["intents"] if i in self.content["small_talk"]), None)
         if chat and not distressed:
-            return Turn(self._choose(state, f"small_talk.{chat}", self.content["small_talk"][chat]), "small_talk", free=True)
+            free = chat not in ("who_are_you", "what_can_you_do")  # what MindBridge is: exact wording only
+            return Turn(self._choose(state, f"small_talk.{chat}", self.content["small_talk"][chat]), "small_talk",
+                        free=free)
 
         if not distressed:
             if state.topic_stage == 1:  # the answer to "what happened?"

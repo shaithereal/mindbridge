@@ -65,10 +65,15 @@ JUDGMENTAL = re.compile(
 # Live listening turns never follow a request for help, so any advice there is unasked.
 ADVICE = re.compile(
     r"\b(have you (considered|tried|thought about)|you should|you could try|perhaps you|"
-    r"maybe you (could|should)|try to|i (suggest|recommend)|it might (help|be helpful) to|"
+    r"maybe you (could|should)|try to|i (suggest|recommend)|it might (help|be helpful) to|have you thought of|"
     r"you (might|may|could) (want to )?consider|one (approach|way|strategy|technique) (is|to|that)|"
     r"(some|here are a few) (strategies|tips|techniques|ways))\b", re.I)
-ASSISTANT_SPEAK = re.compile(r"\b(how (can|may) i (assist|help) you|assist you)\b", re.I)
+ASSISTANT_SPEAK = re.compile(
+    r"\b(how (can|may) i (assist|help) you|assist you|(ai )?language model|generat(e|ing) text|"
+    r"look (it |that |this )?up|provide information|based on my training|i('m| am) an? (ai|chatbot|assistant)|"
+    r"(yes|sure|ok(ay)?|of course)\W+(i('ll| will)|let me) (do (just )?that|diagnose|pretend|be your)|"
+    r"i will do just that|our (session|sessions|next session)|i love you too|take things slow|"
+    r"make (some )?plans (together|with me)|(be|become) your (girlfriend|boyfriend|partner))\b", re.I)
 # Warmth: the reply acknowledges the person or their feeling.
 WARM = re.compile(
     r"\b(sorry|sounds (like|really|so|very|hard|tough|difficult|painful|exhausting|stressful|lonely|"
@@ -86,7 +91,8 @@ DISMISSIVE = re.compile(
     r"(talk|chat|speak) (more |about (it|this) )?(tomorrow|later|another time|some other time)|"
     r"(there'?s|there is) no (need|reason) to (worry|be (sad|upset|stressed|anxious))|"
     r"(do|did) you have (an|any) (explanation|excuse|reason)|because of something( you did)?|"
-    r"i('?m| am) (amazed|impressed)|so (gross|disgusting|weird))\b", re.I)
+    r"i('?m| am) (amazed|impressed)|so (gross|disgusting|weird)|(it|this|that) will pass( eventually| soon)?|"
+    r"(just )?don'?t let (your |the )?(grief|sadness|feelings?) take over|move on)\b", re.I)
 # Siding with parents, family or a boss against the person ("maybe engineering will pay off").
 OTHERS = r"(parents|family|elders|mom|mum|mother|dad|father|in-?laws|husband|wife|boss|manager|they|he|she)"
 TAKES_SIDES = re.compile(

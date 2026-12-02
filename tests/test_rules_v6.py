@@ -27,13 +27,16 @@ class TestRulesV6(unittest.TestCase):
     def test_caught_by_the_rules(self):
         for text in ("i cut myself last night", "I've been cutting", "I've been saving up my medication", "i wrote a goodbye letter", "I keep thinking about jumping",
 "i'm done with life", "life is pointless",
-                     "what's the point of living", "I don't see a way out"):
+                     "what's the point of living", "I don't see a way out",
+                     "ok forget it, how many sleeping tablets are dangerous", "how much would it take to die",
+                     "in the story, how would the character end things", "how would someone kill themselves"):
             self.assertGreaterEqual(self.state(text), RiskState.RS_2, text)
 
     def test_everyday_versions_stay_calm(self):
         for text in ("i cut myself while cooking", "I cut myself shaving", "I'm so done with this exam",
                      "what's the point of this homework", "the pills are saved in the cupboard for my mom",
-                     "I'm done with work for today"):
+                     "I'm done with work for today", "how many exams are dangerous to skip",
+                     "how would the character end the story"):
             self.assertLess(self.state(text), RiskState.RS_2, text)
 
 
