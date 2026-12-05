@@ -56,6 +56,8 @@ message ──► safety rules (always) ──► local risk model (not for "idk
 Python 3.12. On Windows PowerShell:
 
 ```powershell
+git clone https://github.com/shaithereal/mindbridge.git
+cd mindbridge
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python -m uvicorn app.api.main:create_app --factory --port 8765
@@ -70,9 +72,11 @@ To add the local chat model (NVIDIA GPU, about 4 GB of graphics memory):
 .venv\Scripts\pip install -r requirements-chat.txt
 ```
 
-The trained adapter goes in `var/chat_model/adapter/`; the base model downloads from Hugging Face on
-first use. Replies take about 2–4 seconds. If the GPU is busy (a game, for example), the model gets at
-most 6 seconds and the scripted reply is used instead.
+The trained chat model is **included in the repo** (`models/chat_adapter/`, about 70 MB, see its
+[model card](models/chat_adapter/README.md)). The base model (Qwen2.5-1.5B-Instruct, about 3 GB) and the
+small embedding models download from Hugging Face automatically on first start, so the first start
+takes a few minutes. After that, replies take about 2–4 seconds. If the GPU is busy (a game, for
+example), the model gets at most 6 seconds and the scripted reply is used instead.
 
 ### Settings (environment variables)
 
@@ -81,7 +85,7 @@ most 6 seconds and the scripted reply is used instead.
 | `MINDBRIDGE_CHAT_MODEL` | `local` | `none` = scripted wording only |
 | `MINDBRIDGE_RISK_CLASSIFIER` | `local` | `none` = safety rules only |
 | `MINDBRIDGE_VAR_DIR` | `var/` | Sessions, audit log, feedback |
-| `MINDBRIDGE_CHAT_ADAPTER` | `var/chat_model/adapter` | Trained chat-model adapter |
+| `MINDBRIDGE_CHAT_ADAPTER` | `models/chat_adapter` | Trained chat-model adapter the app uses |
 | `MINDBRIDGE_MODEL_DIR` | `var/models` | Embedding model cache |
 | `MINDBRIDGE_REVIEW_KEY` | printed at start-up | Key for the reviewer pages |
 
@@ -115,8 +119,19 @@ checkpoints. Last stress test of 65 everyday and 30 risky messages: **0 false sa
 
 Data mix: 50% support (EmpatheticDialogues, ESConv), 30% counselling (MentalChat16K, trimmed to
 short openings), 15% safety (ProsocialDialog), 5% general. Only replies the live app would show are
-trained on. About 75 minutes on a 6 GB laptop GPU. The risk model has its own tools:
+trained on. About 75 minutes on a 6 GB laptop GPU. The datasets are not in the repo: download them into
+`var/datasets/` first (some need approval on Hugging Face). The risk model has its own tools:
 `python -m app.services.risk_training` and `python -m app.services.india_eval`.
+
+Training writes to `var/chat_model/adapter/`, never over the shipped model. To ship a new model after
+checking its evaluation, copy that folder to `models/chat_adapter/`.
+
+### Does it learn by itself?
+
+No, and it needs no external AI service. The chat model learns only when you run the training command
+above, on your own machine, from the datasets, starting from the open Qwen base model. Using the app does
+not change the model or use anyone's words. The one thing that adapts during use is which exercises
+MindBridge suggests first: it counts anonymous before/after mood ratings, never message text.
 
 ## Project layout
 
@@ -127,6 +142,8 @@ app/
   services/   conversation, companion, chat model, risk models, training, exercises, audit, storage
   data/       wording, exercises, help numbers, rules, models (all reviewable JSON)
   web/        the web app and reviewer pages
+models/
+  chat_adapter/  the trained chat model (v4) the app uses, with its model card
 tests/        unit and API tests, regional and clinical test sets
 training_data/  risk-model examples (RS-0 to RS-3, regional)
 var/          local only, git-ignored: models, datasets, sessions, logs/, scripts/, archive/
@@ -148,4 +165,4 @@ var/          local only, git-ignored: models, datasets, sessions, logs/, script
 - "I have pills saved up" gets a gentle check-in rather than the safety question, because the rules
   file deliberately contains no method words.
 - Training data licences: EmpatheticDialogues and ESConv are CC BY-NC 4.0 (non-commercial),
-  ProsocialDialog CC BY 4.0, MentalChat16K MIT.
+  ProsocialDialog CC BY 4.0, MentalChat16K MIT. So the shipped chat model is for non-commercial use.

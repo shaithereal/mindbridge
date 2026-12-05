@@ -30,8 +30,9 @@ SEMANTIC_EXAMPLES_PATH = DATA_DIR / "semantic_examples.json"
 # Sentence-embedding model files (downloaded once; git-ignored). Fixed path so
 # every run and test reuses the same download.
 MODEL_CACHE_DIR = Path(os.environ.get("MINDBRIDGE_MODEL_DIR", BASE_DIR / "var" / "models"))
-# Trained chat-model adapter (chat_finetune.py); shared by every run, like the embedding model.
-CHAT_ADAPTER_DIR = Path(os.environ.get("MINDBRIDGE_CHAT_ADAPTER", BASE_DIR / "var" / "chat_model" / "adapter"))
+# The trained chat-model adapter the app uses. Shipped in the repo so a fresh clone works;
+# training writes to var/chat_model/adapter instead and a new model is copied here on purpose.
+CHAT_ADAPTER_DIR = Path(os.environ.get("MINDBRIDGE_CHAT_ADAPTER", BASE_DIR / "models" / "chat_adapter"))
 
 # Phase 4 runtime data (git-ignored). Holds no message text.
 VAR_DIR = Path(os.environ.get("MINDBRIDGE_VAR_DIR", BASE_DIR / "var"))

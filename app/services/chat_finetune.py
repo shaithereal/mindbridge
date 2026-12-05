@@ -26,8 +26,12 @@ from collections import defaultdict
 
 from app.config import BASE_DIR, VAR_DIR
 from app.services.chat_data import OUT_DIR as DATA_DIR
-from app.services.chat_model import (ADAPTER_DIR, BASE_MODEL, CANDIDATES, MAX_NEW_TOKENS, SYSTEM_PROMPT, best_of,
+from app.services.chat_model import (BASE_MODEL, CANDIDATES, MAX_NEW_TOKENS, SYSTEM_PROMPT, best_of,
                                       build_messages, no_efficiency_mode, screen_reply, trim, unkind, warm)
+
+# Training output, kept apart from the shipped model (models/chat_adapter) so a run never overwrites it.
+# To ship a new model, copy this folder to models/chat_adapter after checking its evaluation.
+ADAPTER_DIR = VAR_DIR / "chat_model" / "adapter"
 
 MAX_LEN = 1024
 EPOCHS = 1

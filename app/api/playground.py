@@ -17,6 +17,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from app.api.review import key_dependency
+from app.config import BASE_DIR
 from app.core.risk import RiskState
 from app.services.chat_model import ADAPTER_DIR, BASE_MODEL, screen_reply
 from app.services.conversation import ConversationEngine
@@ -37,7 +38,8 @@ def add_playground_routes(app: FastAPI, engine: ConversationEngine, key: str) ->
     @app.get("/playground/status", dependencies=[require])
     def status():
         return {"available": engine.chat is not None, "base_model": BASE_MODEL,
-                "adapter": str(ADAPTER_DIR.relative_to(ADAPTER_DIR.parents[2]))}
+                "adapter": str(ADAPTER_DIR.relative_to(BASE_DIR)) if ADAPTER_DIR.is_relative_to(BASE_DIR)
+                else ADAPTER_DIR.name}
 
     @app.post("/playground/reply", dependencies=[require])
     def reply(body: PlayIn):

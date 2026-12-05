@@ -4,6 +4,6 @@
 #   pip install torch --index-url https://download.pytorch.org/whl/cu128
 #   pip install -r requirements-chat.txt
 torch>=2.6
-transformers>=4.56
+transformers==5.24.1  # tested; newer ones pull huggingface-hub 2.x, which fastembed does not support
 peft>=0.17
 accelerate>=1.0
