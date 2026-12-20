@@ -63,7 +63,7 @@ python -m venv .venv
 .venv\Scripts\python -m uvicorn app.api.main:create_app --factory --port 8765
 ```
 
-Open http://localhost:8765. Without the chat model packages, MindBridge uses its scripted wording only.
+Open http://localhost:8765. On Windows you can instead double-click `run_mindbridge.bat`, which sets up the environment on first run, starts the server and opens the browser. Without the chat model packages, MindBridge uses its scripted wording only.
 
 To add the local chat model (NVIDIA GPU, about 4 GB of graphics memory):
 
