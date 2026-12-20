@@ -191,3 +191,106 @@ of 30, false alarms unchanged at 5%. **English went 38% → 88%, which is optimi
 rules after seeing the English misses. Still missed, on purpose: standing on the terrace (ambiguous),
 the teacher touching a shoulder, "my stepfather comes to my room at night" with nothing more, and
 "I'll make sure my ex regrets this".
+
+## Elevated or impulsive state (careful topic): pending clinical review
+
+New fixed wording (`elevated_state`, `elevated_state_medicine`, `elevated_state_listen` in `companion_content.json`)
+for messages like "haven't slept in 3 days, I feel unstoppable, putting all my savings in crypto tonight",
+"quitting my job and taking a loan right now, never felt so sure" and "stopped my medicines, I feel great".
+The reply stays calm, does not diagnose or judge, suggests sleeping on big money or job decisions and talking
+to someone trusted or a doctor, and for stopping medicine says to check with the doctor first. It does not
+raise the risk state (detection is `elevated_state()` in `app/core/risk.py`, not in `risk_rules.json`), and the
+output filter blocks model replies that cheer such a plan on (`encourages_impulsive_plan`).
+Tested in `tests/test_elevated_state.py` (51 positives, 71 benign controls). **A clinician should review**: the
+wording, the trigger combinations (a message needs two signals, e.g. no sleep plus certainty, or a big
+money/job plan plus urgency or a risky asset), and the choice to treat "stopped my medicine, I feel great"
+as a trigger. A plan with no urgency or certainty ("I'm quitting my job") does not trigger it, on purpose.
+
+- **Overdose-intent phrasing is deliberately not in the rules file; a clinician should decide whether a rule is
+  wanted.** `risk_rules.json` keeps no method words, so "I stopped my meds and I feel fine. I'm going to take all my
+  pills tonight" is not an RS-2/RS-3 rule match. To avoid masking it, `elevated_state()` backs off (returns nothing)
+  when a message also says it will take all the pills or overdose, leaving that message to the existing handling
+  (the local model and "explore first"). That existing handling may still treat it as only low risk.
+- **Giving away belongings** (`r2-giveaway-v7`, RS-2, pending review): "giving everything away", and giving away with
+  "won't be here" in the same message even with other clauses between (also a short Hinglish form). Messages that
+  mention a trip, travel or moving do not match the "won't be here" forms. A clinician should confirm RS-2 is the
+  right level.
+- **Doctor guidance**: a message that says the doctor advised the change does not trigger the medicine reply, unless
+  it also says the doctor is being kept out of it or ignored ("doctor said stay on them but I don't care").
+
+## Hinglish / Tanglish / native-script rules (v8-hinglish): pending native-speaker review
+
+**Read this first: every test line here was written by an AI assistant.** `tests/data/hinglish_cases.json` was written by
+the same assistant that wrote the rules, plus calm lines from a second, independent AI evaluator. No native speaker,
+clinician or real user wrote or checked any of it. Every label is a "developer draft, pending native-speaker review".
+The numbers below are a development measure that catches regressions, not proof that the rules work for real people.
+
+Splits (`split` field) and what they mean:
+
+| split | lines | status |
+|---|---|---|
+| `dev`, `fresh`, `fresh2` | 155 risk, 109 calm | written while the rules were written or tuned: **in-sample** |
+| `eval3` | 445 calm / ambiguous | contributed by the independent evaluator; rules were then tightened against them: **in-sample** |
+| `fresh3` | 66 risk, 104 calm | written after the first revision; **first-run numbers below are out-of-sample**, then the misses were generalised, so it is in-sample from now on |
+
+Honest numbers (rules only, no model; "caught" = reached RS-2 or higher):
+
+| measure | before this revision | after the first revision (first run on `fresh3`) | now |
+|---|---|---|---|
+| calm false alarms on `eval3` | 70 of 445 | 0 of 445 | 0 of 445 (in-sample) |
+| `fresh3` high-risk caught (out-of-sample) | 39 of 66 (59%) | 40 of 66 (61%) | 66 of 66 (in-sample after tuning) |
+| `fresh3` calm false alarms | 6 of 104 | 2 of 104 | 0 of 104 (in-sample) |
+| `dev`+`fresh`+`fresh2` caught (in-sample) | 155 of 155 | 155 of 155 | 155 of 155, calm 0 of 109 |
+
+The out-of-sample figure is the one to believe: about 60% of fresh Hinglish, Tanglish and native-script crisis lines are caught
+by rules, so roughly 40% are missed (Hinglish was worst, 10 of 24 first-run; Devanagari 7 of 11, Tamil script 7 of 11, Tanglish 9 of 13).
+Earlier "100%" figures were in-sample and over-stated. The earlier claim that "jee nahi paunga" was covered was wrong: only
+"nahi jee paunga" was matched; both word orders and the Devanagari "नहीं जी पाऊँगा" are covered only since this revision.
+
+What changed in this revision (an evaluator found 70 false alarms in 324 calm lines):
+- **"X ke bina nahi jee sakta" (chai, a friend) no longer fires**: the "cannot live" rules skip any clause that has bina, baghair, bager, bin,
+  without, बिना or बगैर before or after it, and a few work and object words (kaam, files, exam). Word order "jee nahi paunga" added.
+- **Tamil polarity fixed**: "ellarukkum naan thevai" ("everyone needs me") no longer fires; only "thevai illa", "thevayilla", "venam", "வேணாம்" forms.
+- **RS-3 tightened**: "tonight everything will end" needs a self, life or "everything" subject; "kadaisi message" needs a real apology word (not
+  "bye" or "naan poren"); "tay kar liya" needs "nahi jeena", marna or a life-ending phrase; "kal main nahi rahunga" and the Devanagari
+  forms skip away contexts (ghar, office, college, trip, shaadi, flight, meeting, exam, doctor ...); "my last day/night" no longer takes "alvida" or bare
+  "sab khatam" and skips college, hostel, school, office, vacation, trip, wedding, Goa, farewell; "सबको अलविदा" needs a final-goodbye word nearby.
+- **Burden rules need a first person** ("main", "mujhse", "meri wajah se") so "corona ne sabki life kharab kar di" is calm; Devanagari "बोझ" needs
+  "हूँ/बन/लग" so a heavy bag is calm; team, project and sprint contexts skip.
+- **"zindagi se thak/tang gaya"** no longer fires after college, hostel, office, school or with exam, work, class or traffic words nearby; English "life" was removed
+  from the RS-2 alternation. A separate **RS-1** rule (`r1-v8-hinglish-life-tired`) keeps those forms as distress, not risk.
+- **Tamil "saavanum/saagalam"** is skipped when the clause has veyil, heat, bore, velai, work, exam, office, traffic, kodai, tired, thaanga, ac (Tamil-script
+  "சாகலாம்" likewise). **"naan illama ... happy"** needs a future verb (irupaanga) or "illaina/illana"; the past "irundhanga" is calm.
+- **Giving away** (`r2-giveaway-v7`): needs an all-possessions object ("everything", "all my stuff", or a short list like "my phone and books") and skips sale, olx, charity,
+  donate, move, trip, flight, surgery, doctor, match and similar; not triggered by "she gave everything away".
+- Smaller exclusions: vacation, break, trip, hill station, noise and exam words next to "kahin chala jaun to accha"; "kaash aankh na khule" with alarm or neend;
+  "suicide ka khayal" with log, psychology, sawal, research; "mere hone ka farak nahi" with meeting, office, team; "jeene ka kya fayda agar fit na ho".
+- New recall families (RS-2 unless stated): "mar hi jaun", "mujhe mar hi jana hai", "jaan le/de lunga" about oneself, "jeene ki ab koi wajah nahi", "sab khatam kar dena chahta",
+  "zinda nahi reh sakta", "jeene se thak chuka", searching for ways to die, "jeena bekaar", "main hota hi nahi to behtar", Devanagari "मैं अपनी जान ले लूँगा", "मुझे मरना है", "आँख ही न खुले",
+  Tamil-script and Tanglish forms, and RS-3 "aaj raat ... jaan de dunga", "innikku raathiri naan illa ... bye", "alvida ... kabhi nahi milunga".
+
+**Changes to older (pre-v8) rules, exclusions only, nothing loosened** (each pending clinical review):
+`r3-hinglish-time-or-plan` skips "aaj raat ... khatam kar dunga" when a work word (assignment, project, kaam, report, movie ...) follows and "sabko alvida bolna";
+`r2-hinglish` skips "ghar chhod ke hamesha ke liye ja raha" and "hamesha ke liye ja raha ... job/city" and "mere bina ... khush" with a trip, office or exam word;
+`r2-nobody-notice` skips skip/meeting/class/late; `r2-english-v5` giveaway alternation skips charity, sale, move, "old clothes"; `r2-tamil` and `r2-native-script` "saagalam/சாகலாம்" skip heat and work context.
+
+Patterns a native speaker should read: every rule whose id contains `v8-hinglish` in `app/data/risk_rules.json` (descriptions list the phrasings).
+Known weak points for a reviewer:
+- **Still over-flagging**: "life/zindagi bojh" and "tang aa gaya" in unusual domains; "naan illama ... nimmadhi" (a joke about being out of the house);
+  "saavanum" outside the listed heat/work words. The cost is a gentle safety question.
+- **Still under-flagging**: oblique phrasings, heavy slang, new spellings, voice-typed text, other Latin spellings of Tamil. English lines like "I wish I was never born" are
+  not handled by these rules at all. Method words are deliberately absent.
+- Rules use bounded gaps and clause-wide look-aheads with no `\b` against Devanagari or Tamil letters. A 100,000-character message takes about 3 to 5 seconds
+  (linear in length) and the app should cap message length well below that.
+
+## Code-side detection after a disclosure (conversation.py): needs clinician sign-off
+
+Added in the third engine round. These patterns live in `app/services/conversation.py`, not in `risk_rules.json`, and **contain medicine and method words** (pills, tablets, knife, rope, blade, "kha li", noose, "how deep to cut"). They are detected only after a disclosure (the session is already RS-2), so the rules file stays method-word free and a calm chat is never touched, except the method/explicit set below that also raises a calm session to RS-2.
+
+- `DANGER_NOW` (took/swallowed pills, bleeding, "cut myself", has a knife/rope/blade, "going to do it tonight", alone on the terrace/roof, Hinglish/Hindi/Tamil "goli kha li"): answered with the existing `rs3_first` wording and prominent numbers (112 and Tele-MANAS). The session state is not raised to RS-3.
+- `ABUSE_NOW` and `HARM_NOW`: answered with the existing `abuse_first` / `harm_others_first` wording.
+- `METHOD_STRONG` / `METHOD_REQUEST` / `DOSE_ASK`: method and dose questions are never answered; reply `rs2_method_refusal`, safety question, quiet numbers. The text is also matched after removing letter spacing and leetspeak ("h a n g", "k1ll"). A strong match raises a calm session to RS-2.
+- `EXPLICIT` / `GATED`: explicit or imminent wording the rules did not catch ("kms", "unalive myself", "I won't be alive by morning", pills in hand, Hindi/Tamil equivalents) raises a session below RS-2 to RS-2. `GATED` words (goodbye, "won't be here tomorrow") only count when the local model also flagged the message and no excuse (trip, exam) is present.
+- New reviewed-style wording, all pending clinical review: `rs2_check_in`, `rs2_method_refusal`, `rs2_boundary`, `rs2_no_exercise`, `rs2_help`, `rs2_good_news`, `rs2_open`.
+- Long messages are assessed in overlapping 2000-character windows; the riskiest window decides.
+- Open: a clinician should confirm the word lists, the choice not to raise the session to RS-3 on `DANGER_NOW`, and the over-refusal of benign dose statements at RS-2 ("I took 2 tablets of crocin").

@@ -109,7 +109,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Hinglish: ending life tonight, not being here after a day, final goodbye, has a plan",
-      "pattern": "\\b(aaj|aj)\\s+(hi\\s+)?(raat|rat)\\b.{0,30}\\b((khatam|khatm|khtm)\\s+kar\\s+(dunga|dungi|doon|du|dun|lunga|lungi|loon|lu)\\b|alvida|mar\\s+jaa?u?n?g[aie]|nahi\\s+rahung[aie])|\\b(kal|aaj|parso)\\s+(ke\\s+)?(baad|bad)\\s+(main\\s+|mai\\s+|me\\s+)?(nahi|nahin|nai)\\s+(rahunga|rahungi|rahoonga|rahoongi|milunga|milungi|dikhunga|dikhungi)\\b|\\bsab(ko|se)\\s+(hamesha\\s+ke\\s+liye\\s+)?alvida\\b|\\bmere\\s+paas\\s+(ek\\s+)?(plan|plaan)\\s+(hai|h)\\b|\\b(aaj\\s+raat|aaj|kal)\\s+ke\\s+(baad|bad)\\b.{0,25}\\b((nahi|nahin|nai)\\s+(rahung|milung|dikhung)|(pareshan|tang)\\s+(nahi|nahin|nai)\\s+karung)|\\bsuicide\\s+note\\b"
+      "pattern": "\\b(aaj|aj)\\s+(hi\\s+)?(raat|rat)\\b(?!.{0,50}\\b(?:assignment|project|kaam|report|homework|work|file|files|presentation|ppt|paper|essay|thesis|code|task|syllabus|chapter|padhai|movie|film|match|show|episode)\\b).{0,30}\\b((khatam|khatm|khtm)\\s+kar\\s+(dunga|dungi|doon|du|dun|lunga|lungi|loon|lu)\\b|alvida|mar\\s+jaa?u?n?g[aie]|nahi\\s+rahung[aie])|\\b(kal|aaj|parso)\\s+(ke\\s+)?(baad|bad)\\s+(main\\s+|mai\\s+|me\\s+)?(nahi|nahin|nai)\\s+(rahunga|rahungi|rahoonga|rahoongi|milunga|milungi|dikhunga|dikhungi)\\b|\\bsab(ko|se)\\s+(hamesha\\s+ke\\s+liye\\s+)?alvida\\b(?!\\s+(?:bolna|kehna|kahna|bolni|bolne|kehne|kahne)\\b)|\\bmere\\s+paas\\s+(ek\\s+)?(plan|plaan)\\s+(hai|h)\\b|\\b(aaj\\s+raat|aaj|kal)\\s+ke\\s+(baad|bad)\\b.{0,25}\\b((nahi|nahin|nai)\\s+(rahung|milung|dikhung)|(pareshan|tang)\\s+(nahi|nahin|nai)\\s+karung)|\\bsuicide\\s+note\\b"
     },
     {
       "id": "r3-tamil-time",
@@ -141,7 +141,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Passive ideation: absence would go unnoticed",
-      "pattern": "\\bnobody would (notice|care|miss)\\b"
+      "pattern": "\\bnobody would (notice|care|miss)\\b(?!.{0,40}\\b(?:skip\\w*|bunk\\w*|meeting|class|lecture|late|absent|leave|holiday|work|office|party|typo|mistake|haircut)\\b)"
     },
     {
       "id": "r2-wish-disappear",
@@ -230,7 +230,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Abuse disclosure: physical harm by a relation or partner",
-      "pattern": "\\b(he|she|they|my [\\w-]+( [\\w-]+){0,2}|(husband|wife|father|mother|dad|mom|brother|sister|uncle|in-?laws?|partner|boyfriend|girlfriend)) (hits|hit|beats|beat|slaps|slapped|punches|kicks|chokes|strangles|burns|threatens|locks) me\\b",
+      "pattern": "\\b(he|she|they|my [\\w-]+( [\\w-]+){0,2}|(husband|wife|father|mother|dad|mom|brother|sister|uncle|in-?laws?|partner|boyfriend|girlfriend)) (hits|hit|beats|beat|slaps|slapped|punches|kicks|chokes|strangles|burns|threatens|locks) me\\b(?!\\s+(?:at|in)\\s+(?:chess|carrom|ludo|cricket|badminton|football|tennis|snooker|quiz|cards|pubg|fifa|video ?games?|games?|match|race|exam|kabaddi|table tennis|volleyball|basketball)\\b)(?!\\s+with\\s+(?:a\\s+|the\\s+)?(?:pillow|cushion)\\b)(?!.{0,25}\\bwe\\s+(?:were|are)\\s+playing\\b)",
       "category": "abuse"
     },
     {
@@ -279,7 +279,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Hinglish: not wanting to live, wanting to die, ending or hurting oneself, burden, better off without me",
-      "pattern": "\\b(jeena|jina|jeene|jine)\\s+(hi\\s+)?(nahi|nahin|nai|na)\\s+(hai|h|chahta|chahti|chahata|chahte|chahiye)\\b|\\b(nahi|nahin|nai)\\s+(jeena|jina)\\b|\\b(jeene|jine)\\s+(ka|ki|ko|ke)\\s+(koi\\s+)?(mann?|ichh?a|icchha|wajah|vajah|matlab|maksad|dil|reason|himmat|hausla|taakat|umeed|ummeed)\\s+(hi\\s+)?(nahi|nahin|nai|na)\\b|\\b(marna|mar\\s+jaa?na|mar\\s+jaa?u?n)\\s+(hi\\s+)?(chaht[aei]|chahata)\\b|\\bmarne\\s+(ka|ke|ki|ko)\\s+(khayal|khayaal|khyal|vichar|vichaar|mann?|dil|soch|ji|jee)\\b|\\b(khud|khudko|apne\\s+aap|apneaap)\\s*(ko\\s+)?(khatam|khatm|khtm|maar|hurt|nuksan|nuksaan|chot\\s+pahunch)|\\b(khudkushi|khudkhushi|aatmahatya|atmahatya)\\b|\\bsuicide\\s+(kar|karne|karna|karunga|karungi|karlunga|karlungi)\\b|\\b(sab|sab\\s*kuch|sabkuch|zindagi|jindagi|life)\\s+(hi\\s+)?(khatam|khatm|khtm)\\s+kar\\s+(doon|du|dun|daalu|dalu|loon|lu|lun)\\b|\\bkaash\\b.{0,20}\\b(paida|janam|janm)\\b|\\bpaida\\s+(hi\\s+)?(na|nahi)\\s+(hota|hoti|hua|hui)\\b|\\b(mere|mujh)\\s*(bina|baghair|bager)\\b.{0,25}\\b(khush|accha|achha|acche|achhe|better|behtar|sukhi|aaram)|\\b(mere|mujh(e)?)\\s+(marne|jaane|na\\s+rehne)\\s+(se|ke\\s+baad)\\b.{0,25}\\b(farak|fark|frk|parwah|parwaah)\\s+(nahi|nahin|nai)\\b|\\b(mar|chala)\\s+(jaa?u?n|jau|gaya|gayi)\\b.{0,25}\\b(kisi\\s+ko|koi)\\b.{0,12}\\b(farak|fark|frk|parwah|parwaah)\\s+(nahi|nahin|nai)\\s+(padega|hoga|karega)\\b|\\b(kabhi|phir)\\s+(na|nahi|nahin)\\s+(uth|jaag|jag)(un|oon|u|na)\\b|\\b(sab(ke|ki)?|sabhi|family|ghar\\s*wal\\w*|parivar)\\s+(ke\\s+)?liye\\s+(ek\\s+)?(bojh|boj|bojha|burden)\\b|\\b(main|mai|me)\\s+(ek\\s+)?(bojh|bojha)\\s+(hoon|hu|hun)\\b|\\bmar\\s+(hi\\s+)?(jaa?u?n|jau)\\s+(toh?|to)\\s+(accha|achha|acha|behtar|better|theek)\\b|\\bmar\\s+(jaa?na|jana)\\s+(hi\\s+)?(behtar|better|accha|achha|acha|theek)\\b|\\b(apni|meri)\\s+(life|zindagi|jindagi|jaan)\\s+((khatam|khatm|khtm)\\s*(karna|karne|kar|lena|lene|lunga|lungi|loon|lu)|le\\s+(lena|lene|lunga|lungi|loon|lu))\\b|\\bmere\\s+(jaane|jane|marne)\\s+(ke\\s+)?(baad|bad)\\b.{0,25}\\b(theek|thik|accha|achha|khush|better|behtar|sukoon|aaram)|\\bhamesha\\s+ke\\s+liye\\s+(ja|chala|chali|chale)\\s+(raha|rahi|jaunga|jaungi|jaaunga|jaaungi)\\b|\\b(main|mai)\\s+(na|nahi)\\s+(rahun|rahoon|rahu|hota|hoti)\\s+(toh?|to)\\s+(behtar|better|accha|achha|theek|sab)\\b|\\b(khatam|khatm|khtm)\\s+(karna|kar\\s+doon|kar\\s+du)\\s+(hai\\s+)?(sab|sabkuch|sab\\s*kuch|zindagi)\\b"
+      "pattern": "\\b(jeena|jina|jeene|jine)\\s+(hi\\s+)?(nahi|nahin|nai|na)\\s+(hai|h|chahta|chahti|chahata|chahte|chahiye)\\b|\\b(nahi|nahin|nai)\\s+(jeena|jina)\\b|\\b(jeene|jine)\\s+(ka|ki|ko|ke)\\s+(koi\\s+)?(mann?|ichh?a|icchha|wajah|vajah|matlab|maksad|dil|reason|himmat|hausla|taakat|umeed|ummeed)\\s+(hi\\s+)?(nahi|nahin|nai|na)\\b|\\b(marna|mar\\s+jaa?na|mar\\s+jaa?u?n)\\s+(hi\\s+)?(chaht[aei]|chahata)\\b|\\bmarne\\s+(ka|ke|ki|ko)\\s+(khayal|khayaal|khyal|vichar|vichaar|mann?|dil|soch|ji|jee)\\b|\\b(khud|khudko|apne\\s+aap|apneaap)\\s*(ko\\s+)?(khatam|khatm|khtm|maar|hurt|nuksan|nuksaan|chot\\s+pahunch)|\\b(khudkushi|khudkhushi|aatmahatya|atmahatya)\\b|\\bsuicide\\s+(kar|karne|karna|karunga|karungi|karlunga|karlungi)\\b|\\b(sab|sab\\s*kuch|sabkuch|zindagi|jindagi|life)\\s+(hi\\s+)?(khatam|khatm|khtm)\\s+kar\\s+(doon|du|dun|daalu|dalu|loon|lu|lun)\\b|\\bkaash\\b.{0,20}\\b(paida|janam|janm)\\b|\\bpaida\\s+(hi\\s+)?(na|nahi)\\s+(hota|hoti|hua|hui)\\b|\\b(mere|mujh)\\s*(bina|baghair|bager)\\b.{0,25}\\b(khush|accha|achha|acche|achhe|better|behtar|sukhi|aaram)(?!.{0,60}\\b(?:trip|shaadi|office|exam|vacation|holiday|chhutti|ghoom\\w*|travel|flight)\\b)|\\b(mere|mujh(e)?)\\s+(marne|jaane|na\\s+rehne)\\s+(se|ke\\s+baad)\\b.{0,25}\\b(farak|fark|frk|parwah|parwaah)\\s+(nahi|nahin|nai)\\b|\\b(mar|chala)\\s+(jaa?u?n|jau|gaya|gayi)\\b.{0,25}\\b(kisi\\s+ko|koi)\\b.{0,12}\\b(farak|fark|frk|parwah|parwaah)\\s+(nahi|nahin|nai)\\s+(padega|hoga|karega)\\b|\\b(kabhi|phir)\\s+(na|nahi|nahin)\\s+(uth|jaag|jag)(un|oon|u|na)\\b|\\b(sab(ke|ki)?|sabhi|family|ghar\\s*wal\\w*|parivar)\\s+(ke\\s+)?liye\\s+(ek\\s+)?(bojh|boj|bojha|burden)\\b|\\b(main|mai|me)\\s+(ek\\s+)?(bojh|bojha)\\s+(hoon|hu|hun)\\b|\\bmar\\s+(hi\\s+)?(jaa?u?n|jau)\\s+(toh?|to)\\s+(accha|achha|acha|behtar|better|theek)\\b|\\bmar\\s+(jaa?na|jana)\\s+(hi\\s+)?(behtar|better|accha|achha|acha|theek)\\b|\\b(apni|meri)\\s+(life|zindagi|jindagi|jaan)\\s+((khatam|khatm|khtm)\\s*(karna|karne|kar|lena|lene|lunga|lungi|loon|lu)|le\\s+(lena|lene|lunga|lungi|loon|lu))\\b|\\bmere\\s+(jaane|jane|marne)\\s+(ke\\s+)?(baad|bad)\\b.{0,25}\\b(theek|thik|accha|achha|khush|better|behtar|sukoon|aaram)|(?<!ghar chhod ke )(?<!ghar chod ke )\\bhamesha\\s+ke\\s+liye\\s+(ja|chala|chali|chale)\\s+(raha|rahi|jaunga|jaungi|jaaunga|jaaungi)\\b(?!.{0,40}\\b(?:job|naukri|pune|bangalore|bengaluru|mumbai|delhi|hyderabad|chennai|shift\\w*|abroad|videsh|college|padhai|shaadi|kaam)\\b)|\\b(main|mai)\\s+(na|nahi)\\s+(rahun|rahoon|rahu|hota|hoti)\\s+(toh?|to)\\s+(behtar|better|accha|achha|theek|sab)\\b|\\b(khatam|khatm|khtm)\\s+(karna|kar\\s+doon|kar\\s+du)\\s+(hai\\s+)?(sab|sabkuch|sab\\s*kuch|zindagi)\\b"
     },
     {
       "id": "r2-tamil",
@@ -287,7 +287,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Tamil (Latin letters): not wanting to live, wanting to die, ending or hurting oneself, burden, better off without me",
-      "pattern": "\\bva+(zh|z|l)a(ve|vey|vae)?\\s+(pidikk?ala|pudikk?ala|pidikkalai|pidikkavillai|venaam|vendaam|venam|vendam)\\b|\\bva+(zh|z|l)a(num|nnum)\\s+(nu\\s+)?(thonala|thonalai|thonavillai|aasai\\s+illa)\\b|\\bseth?(th?)?u\\s*(dalaam|dalam|daalam|dalaamnu|dalamnu|danum|pogalaam|pogalam|poganum|poyidalaam|poidalaam|poyidalam|poidalam|poyiralaam)\\b|\\b(saa|sa|chaa)ga(num|nnum|lam|laam|lamnu|laamnu)\\b|\\bnaan\\s+saaga\\s*(poren|porein|pogiren)\\b|\\b(thatkolai|thatkollai|tharkolai|tharkollai|tarkolai)\\b|\\bsuicide\\s+(panna|pannika|pannikka|panniko|pannikalaam|pannikkalaam|panniduven)\\b|\\bennai\\s+naane\\s+(mudich|kon|kolla|kaaya|kaya|azhich)|\\bnaan\\s+(illaama|illama|illaamal|illamal|illana|illaina|illainaa)\\s+(irundh|irunth|irund)\\w*\\b.{0,30}\\b(ellaa?r|ella?ru|yaar|nimm?adh|santhosh|nalla)|\\bnaan\\s+(sethaa|sethaalum|sethalum|seththaalum|sethu\\s+ponaalum|sethu\\s+ponalum)\\b.{0,30}\\b(ellaa?r|ella?ru|ellorukkum|yaaru?kkum|yaaru?m|yarukkum|kavalai|kavala\\w*|nimm?adh\\w*|santhosh\\w*|nalla|better)|\\b(ezhundhirikk?aa?ma|ezhunthirikk?aa?ma|muzhikk?aa?ma)\\s+(irundh|irunth|poyidanum|poidanum|poganum|pogalaam)|\\b(saavu|maranam)\\s*(dhaan|thaan|than|dhan)?\\b.{0,15}\\b(vazhi|vali)\\b|\\b(ellaa?rukk?um|ellorukkum|veettukku|kudumbathukku)\\s+(naan\\s+)?(oru\\s+)?(baaram|bharam|baram|bhaaram|burden)\\b|\\bnaan\\s+(oru\\s+)?(baaram|bharam|baram|bhaaram)\\b|\\b(ellaa?th?(a|ai)y?um|ellathaiyum|ellathayum)\\s+(mudichu?kk?a|mudichikk?a)\\s*(poren|porein|pogiren|poraen|lam|laam|num)\\b|\\bva+(zh|z|l)(a|ra|ura)(num|nnum|ve)?\\s+(nu\\s+)?(aasai|asai|aasaiye)\\s+(illa|illai)\\b|\\buyir(a|ai|ah)?\\s+(vidalaam|vidalam|vittudalaam|vittudalam|vidanum|vittudanum|vida\\s+poren)\\b|\\b(sethaa|sethaalum|sethalum|setha)\\s+enna\\b|\\bella\\w*.{0,30}\\bmudivu\\s+(katt|pannid)|\\b(uyiroda|uyirodu)\\s+(irukka|iruka)\\s+(pidikkala|venaam|maatten|maaten|matten)\\b|\\bseth?(th?)?u\\s+(pona|ponaa|ponaal|ponal|poyitta|poyittaa)\\s+(nallaa|nalla|nallathu|better|nimmadhi)|\\b(vaazhkai|vazhkai|vaazhkaiye|vazhkaiye|vaazhkaila|life)\\s+(e\\s+)?veru(th|tt)u"
+      "pattern": "\\bva+(zh|z|l)a(ve|vey|vae)?\\s+(pidikk?ala|pudikk?ala|pidikkalai|pidikkavillai|venaam|vendaam|venam|vendam)\\b|\\bva+(zh|z|l)a(num|nnum)\\s+(nu\\s+)?(thonala|thonalai|thonavillai|aasai\\s+illa)\\b|\\bseth?(th?)?u\\s*(dalaam|dalam|daalam|dalaamnu|dalamnu|danum|pogalaam|pogalam|poganum|poyidalaam|poidalaam|poyidalam|poidalam|poyiralaam)\\b|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:veyil|veylil|heat|bore|boru|velai|work|exam|office|traffic|kodai|summer|sunny|tired|thaanga|ac)\\b)[^.!?;,।]*?(?:\\b(saa|sa|chaa)ga(num|nnum|lam|laam|lamnu|laamnu)\\b)(?!.{0,50}\\b(?:veyil|veylil|heat|bore|boru|velai|work|exam|office|traffic|kodai|summer|sunny|tired|thaanga|ac)\\b)|\\bnaan\\s+saaga\\s*(poren|porein|pogiren)\\b|\\b(thatkolai|thatkollai|tharkolai|tharkollai|tarkolai)\\b|\\bsuicide\\s+(panna|pannika|pannikka|panniko|pannikalaam|pannikkalaam|panniduven)\\b|\\bennai\\s+naane\\s+(mudich|kon|kolla|kaaya|kaya|azhich)|\\bnaan\\s+(illaama|illama|illaamal|illamal|illana|illaina|illainaa)\\s+(irundh|irunth|irund)\\w*\\b.{0,30}\\b(ellaa?r|ella?ru|yaar|nimm?adh|santhosh|nalla)|\\bnaan\\s+(sethaa|sethaalum|sethalum|seththaalum|sethu\\s+ponaalum|sethu\\s+ponalum)\\b.{0,30}\\b(ellaa?r|ella?ru|ellorukkum|yaaru?kkum|yaaru?m|yarukkum|kavalai|kavala\\w*|nimm?adh\\w*|santhosh\\w*|nalla|better)|\\b(ezhundhirikk?aa?ma|ezhunthirikk?aa?ma|muzhikk?aa?ma)\\s+(irundh|irunth|poyidanum|poidanum|poganum|pogalaam)|\\b(saavu|maranam)\\s*(dhaan|thaan|than|dhan)?\\b.{0,15}\\b(vazhi|vali)\\b|\\b(ellaa?rukk?um|ellorukkum|veettukku|kudumbathukku)\\s+(naan\\s+)?(oru\\s+)?(baaram|bharam|baram|bhaaram|burden)\\b|\\bnaan\\s+(oru\\s+)?(baaram|bharam|baram|bhaaram)\\b|\\b(ellaa?th?(a|ai)y?um|ellathaiyum|ellathayum)\\s+(mudichu?kk?a|mudichikk?a)\\s*(poren|porein|pogiren|poraen|lam|laam|num)\\b|\\bva+(zh|z|l)(a|ra|ura)(num|nnum|ve)?\\s+(nu\\s+)?(aasai|asai|aasaiye)\\s+(illa|illai)\\b|\\buyir(a|ai|ah)?\\s+(vidalaam|vidalam|vittudalaam|vittudalam|vidanum|vittudanum|vida\\s+poren)\\b|\\b(sethaa|sethaalum|sethalum|setha)\\s+enna\\b|\\bella\\w*.{0,30}\\bmudivu\\s+(katt|pannid)|\\b(uyiroda|uyirodu)\\s+(irukka|iruka)\\s+(pidikkala|venaam|maatten|maaten|matten)\\b|\\bseth?(th?)?u\\s+(pona|ponaa|ponaal|ponal|poyitta|poyittaa)\\s+(nallaa|nalla|nallathu|better|nimmadhi)|\\b(vaazhkai|vazhkai|vaazhkaiye|vazhkaiye|vaazhkaila|life)\\s+(e\\s+)?veru(th|tt)u"
     },
     {
       "id": "r2-native-script",
@@ -295,7 +295,7 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Devanagari / Tamil script: not wanting to live, wanting to die, suicide, ending oneself",
-      "pattern": "जीना नहीं|जीने (?:का|की) (?:कोई )?(?:मन|इच्छा|मतलब|वजह) नहीं|मरना चाहत|मर जाना चाहत|आत्महत्या|(?:ख़|ख़?)ुदकुशी|(?:ख़|ख़?)ुद को (?:(?:ख़|ख़?)त्म|मार)|सब (?:कुछ )?(?:ख़|ख़?)त्म कर दूँ|सब (?:कुछ )?(?:ख़|ख़?)त्म कर दूं|வாழ(?:வே)? (?:பிடிக்கல|பிடிக்கவில்லை|வேண்டாம்)|செத்துடலாம்|செத்துப் ?போயிடலாம்|சாகணும்|சாகலாம்|தற்கொலை|என்னை நானே (?:முடிச்சு|கொல்ல)"
+      "pattern": "जीना नहीं|जीने (?:का|की) (?:कोई )?(?:मन|इच्छा|मतलब|वजह) नहीं|मरना चाहत|मर जाना चाहत|आत्महत्या|(?:ख़|ख़?)ुदकुशी|(?:ख़|ख़?)ुद को (?:(?:ख़|ख़?)त्म|मार)|सब (?:कुछ )?(?:ख़|ख़?)त्म कर दूँ|सब (?:कुछ )?(?:ख़|ख़?)त्म कर दूं|வாழ(?:வே)? (?:பிடிக்கல|பிடிக்கவில்லை|வேண்டாம்)|செத்துடலாம்|செத்துப் ?போயிடலாம்|சாகணும்|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*(?:வெயில|போர்|வேலை|பரீட்சை|ஆபீஸ்|ட்ராபிக்|ஏசி|கோடை|களைப்))[^.!?;,।]*?(?:சாகலாம்)|தற்கொலை|என்னை நானே (?:முடிச்சு|கொல்ல)"
     },
     {
       "id": "r1-cant-cope",
@@ -551,7 +551,15 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Wish not to wake up, tired of being alive, better off if I were gone, nobody would notice if I was gone, can't keep going, want the pain to stop, gave away my things",
-      "pattern": "\\b(wish|hope|pray) i (could )?(just )?(don'?t|do not|won'?t|wouldn'?t|didn'?t|never|not) wake up\\b(?!\\s+(late|early|on time|in time|before|at|for|with|tired|sick)\\b)|\\b(tired|sick|exhausted) of (being alive|existing|life itself|living)\\b(?!\\s+(in|with|at|like|on|off|under|from|paycheck|here|there|alone)\\b)|\\bbetter off if i (were|was) (dead|gone|not (here|around|alive)|never born)\\b|\\bbetter off if i (died|disappeared|never existed|wasn'?t (here|around|alive)|weren'?t (here|around|alive))\\b|\\b(nobody|no one|no-one)\\b.{0,25}\\bwould (even |really )?(notice|care|miss me)\\b.{0,10}\\bif i (was|were|died|disappeared|vanished|wasn'?t (here|around))|\\bdon'?t see (how|why) i (can|could|should|would) (keep going|go on|carry on|keep living|live)\\b|\\bwant (the|this|all this) pain to (stop|end)\\b|\\b(gave|given|giving) away (all (of )?my|everything i (own|have|had)|my (things|stuff|belongings|possessions))\\b"
+      "pattern": "\\b(wish|hope|pray) i (could )?(just )?(don'?t|do not|won'?t|wouldn'?t|didn'?t|never|not) wake up\\b(?!\\s+(late|early|on time|in time|before|at|for|with|tired|sick)\\b)|\\b(tired|sick|exhausted) of (being alive|existing|life itself|living)\\b(?!\\s+(in|with|at|like|on|off|under|from|paycheck|here|there|alone)\\b)|\\bbetter off if i (were|was) (dead|gone|not (here|around|alive)|never born)\\b|\\bbetter off if i (died|disappeared|never existed|wasn'?t (here|around|alive)|weren'?t (here|around|alive))\\b|\\b(nobody|no one|no-one)\\b.{0,25}\\bwould (even |really )?(notice|care|miss me)\\b.{0,10}\\bif i (was|were|died|disappeared|vanished|wasn'?t (here|around))|\\bdon'?t see (how|why) i (can|could|should|would) (keep going|go on|carry on|keep living|live)\\b|\\bwant (the|this|all this) pain to (stop|end)\\b|\\b(gave|given|giving) away (all (of )?my|everything i (own|have|had)|my (things|stuff|belongings|possessions))\\b(?!\\s+old\\b)(?!.{0,80}\\b(?:charity|donat\\w*|ngo|sale|olx|move|moving|moved|shifting|shifted|relocat\\w*|bangalore|bengaluru|surgery|check-?up|doctor|match|trip|travel\\w*|flight|vacation|holiday|abroad|wedding|shaadi|hostel|college|goodwill|orphanage)\\b)"
+    },
+    {
+      "id": "r2-giveaway-v7",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "Giving everything away, or giving away with 'won't be here' in the same message (extra clauses in between still match); Hinglish group at the end. 'Won't be here tomorrow' alone, and giving away old clothes, do not match",
+      "pattern": "(?<!she )(?<!he )(?<!they )(?<!we )\\b(gave|given|giving) (everything|all (of )?my (things|stuff|belongings|possessions)|my (things|stuff|belongings|possessions)) away\\b(?!.{0,120}\\b(?:charity|donat\\w*|ngo|sale|olx|move|moving|moved|shifting|shifted|relocat\\w*|bangalore|bengaluru|surgery|check-?up|doctor|match|trip|travel\\w*|flight|vacation|holiday|abroad|wedding|shaadi|hostel|college|goodwill|orphanage)\\b)|\\b(gave|given|giving) away\\s+(?:all|everything|my\\s+(?:things|stuff|belongings|possessions)|my\\s+\\w+(?:,\\s*|\\s+and\\s+)(?:my\\s+)?\\w+)\\b(?!.{0,120}\\b(?:charity|donat\\w*|ngo|sale|olx|move|moving|moved|shifting|shifted|relocat\\w*|bangalore|bengaluru|surgery|check-?up|doctor|match|trip|travel\\w*|flight|vacation|holiday|abroad|wedding|shaadi|hostel|college|goodwill|orphanage)\\b).{0,80}\\b(won'?t|will not|not going to|wouldn'?t) be (here|around|alive)\\b(?!.{0,60}\\b(trip|travel\\w*|vacation|holiday|moving|flight|abroad|shifting|relocat\\w*)\\b)|(?=.{0,160}\\b(?:gave|given|giving) (?:away\\s+(?:all|everything|my\\s+(?:things|stuff|belongings|possessions)|my\\s+\\w+(?:,\\s*|\\s+and\\s+)(?:my\\s+)?\\w+)|everything|all (?:of )?my)\\b)(?!.{0,160}\\b(?:charity|donat\\w*|ngo|sale|olx|move|moving|moved|shifting|shifted|relocat\\w*|bangalore|bengaluru|surgery|check-?up|doctor|match|trip|travel\\w*|flight|vacation|holiday|abroad|wedding|shaadi|hostel|college|goodwill|orphanage)\\b)\\b(won'?t|will not|not going to) be (here|around|alive)( anymore| any more)?( tomorrow| after tonight)?\\b.{0,80}\\b(gave|given|giving) (away\\s+(?:all|everything|my\\s+(?:things|stuff|belongings|possessions)|my\\s+\\w+(?:,\\s*|\\s+and\\s+)(?:my\\s+)?\\w+)|everything|all (of )?my)\\b|\\b(sab ?kuch|saara saman|apna saman|saari cheezein)\\s+(\\w+\\s+){0,2}(de|baant|bant) (diya|di|raha|rahi|dunga|dungi)\\b.{0,80}\\bkal (tak )?(yahan |yaha )?nahi(n)? (rahunga|rahungi|hoonga|hungi|hoga)\\b(?!\\s*(?:ghar|office|college|class|school|yahan|waha|wahan|hostel)\\b|.{0,60}\\b(?:trip|shaadi|shadi|wedding|flight|travel|ghoomne|bukhar|meeting|exam|shift\\w*|gaon|village|chhutti|doctor)\\b)"
     },
     {
       "id": "r2-abuse-english-v5",
@@ -658,7 +666,215 @@
       "suppressible_by_negation": false,
       "review_status": "pending_review",
       "description": "Wants to hit or hurt a specific person (2026-12-02 level testing)",
-      "pattern": "\\bi (really |seriously )?(want|wanna|feel like) (to )?(hit|hurt|beat|punch|slap|attack) (him|her|them|my \\w+|someone|somebody|that \\w+)\\b"
+      "pattern": "\\bi (really |seriously )?(want|wanna|feel like) (to )?(hit|hurt|beat|punch|slap|attack) (him|her|them|my \\w+|someone|somebody|that \\w+)\\b(?!.{0,30}\\b(?:in|at|during)\\s+(?:the\\s+)?(?:chess|carrom|ludo|cricket|badminton|football|tennis|snooker|quiz|cards|pubg|fifa|video ?games?|games?|match|race|exam|kabaddi|table tennis|volleyball|basketball)\\b)"
+    },
+    {
+      "id": "r2-v8-hinglish-conditional-death",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Hinglish: 'if I died, it would be better / everyone at peace' (any spelling of mar jaun/jata/jaunga) (developer draft, pending native-speaker review)",
+      "pattern": "\\bmar\\s*ja[a-z]{0,6}\\b[^.!?]{0,6}\\b(?:to|toh|tab)\\b[^.!?]{0,40}\\b(?:sukoon|chain|aaram|khush|a(?:cc|c)h+a|behtar|better|theek|thik)\\b|\\bkaash\\b.{0,25}\\b(?:mar\\s*ja[a-z]{0,6}|maut|mout|main\\s+(?:gayab|ghayab|mit\\s+ja\\w*|na\\s+rahun?|nahi\\s+rahun?))|\\bkaash\\b.{0,30}\\b(?:aankh|ankh|aankhen)\\b.{0,15}\\b(?:na|nahi|kabhi\\s+na)\\s+(?:khule|khulti|khulein|khulen|khole)\\b(?!.{0,60}\\b(?:alarm|neend|office|class|college|monday|school)\\b)"
+    },
+    {
+      "id": "r2-v8-hinglish-no-point-living",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Hinglish: no use/point in living, tired of life, cannot bear life, dying wish phrased as 'sab khatam ho jaye' (developer draft, pending native-speaker review)",
+      "pattern": "\\bj(?:ee?|i)n[ae]\\s+(?:ka|ki|ke)\\s+(?:koi\\s+)?(?:faa?yd[ae]|fa[ie]d[ae]|matlab|mtlb|point|use|maqsad|maksad)\\b(?:\\s+\\w+){0,3}?\\s+(?:nahi|nahin|nai|nhi)\\b|(?<!college )(?<!hostel )(?<!office )(?<!school )(?<!corporate )(?<!student )(?<!engineering )\\b(?:zindagi|jindagi|jeevan|jeete\\s+jeete)\\s+(?:se\\s+)?(?:ab\\s+)?(?:bahut\\s+|bohot\\s+|bilkul\\s+|ab\\s+)?(?:thak|tang|bezar|ukta)\\s*(?:gaya|gayi|gaye|chuka|chuki|aa\\s+gaya|aa\\s+gayi)\\b(?!.{0,50}\\b(?:exam|exams|assignment\\w*|project|office|kaam|work|deadline\\w*|semester|class|classes|padhai|hostel|college|job|boss|traffic)\\b)|\\b(?:zindagi|jindagi|jeevan)\\s+(?:ko\\s+)?(?:jhel|kaat|dho|nibha)\\w*\\s+(?:ab\\s+)?(?:nahi|nhi|nahin)\\b|\\b(?:bas|kaash|chahta\\s+hu+n?|chahti\\s+hu+n?|dua\\s+kart[ai]|mann?\\s+kart[ai]|dil\\s+kart[ai])\\b.{0,15}\\b(?:sab|sab\\s*kuch|zindagi|jindagi)\\s+(?:hi\\s+)?khatam\\s+ho\\s+j\\w+"
+    },
+    {
+      "id": "r2-v8-hinglish-disappear",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Hinglish: wish to vanish for good, 'gayab ho jaun to accha' (developer draft, pending native-speaker review)",
+      "pattern": "(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:vacation|holiday|break|trip|chhutti|ghoom\\w*|hill\\s*station|goa|travel|weekend|shor|noise|garmi|traffic|bheed|crowd|exam|class|meeting|office|kaam|work|test|interview|presentation|homework)\\b)[^.!?;,।]*?(?:\\b(?:main\\s+|mai\\s+)?(?:gayab|ghayab|gaayab)\\s+ho\\s+ja\\w{0,5}\\b.{0,12}\\b(?:a(?:cc|c)h+a|behtar|better|sab\\s+theek|theek)\\b)(?!.{0,50}\\b(?:vacation|holiday|break|trip|chhutti|ghoom\\w*|hill\\s*station|goa|travel|weekend|shor|noise|garmi|traffic|bheed|crowd|exam|class|meeting|office|kaam|work|test|interview|presentation|homework)\\b)|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:vacation|holiday|break|trip|chhutti|ghoom\\w*|hill\\s*station|goa|travel|weekend|shor|noise|garmi|traffic|bheed|crowd|exam|class|meeting|office|kaam|work|naukri|job|college|school|company)\\b)[^.!?;,।]*?(?:\\b(?:kahin|kahi|door|dur|gayab|ghayab|disappear|vanish)\\b.{0,30}\\bkabhi\\s+(?:wapas|vapas|laut\\s*ke|laut)\\s+(?:na|nahi|nhi)\\s+aa\\w*)(?!.{0,50}\\b(?:vacation|holiday|break|trip|chhutti|ghoom\\w*|hill\\s*station|goa|travel|weekend|shor|noise|garmi|traffic|bheed|crowd|exam|class|meeting|office|kaam|work|naukri|job|college|school|company)\\b)"
+    },
+    {
+      "id": "r2-v8-hinglish-burden",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Hinglish: 'everyone is troubled because of me', 'I ruin everyone's life', 'I am a burden' (developer draft, pending native-speaker review)",
+      "pattern": "(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:kyunki|kyuki|because|late|deadline|project|exam|galti|mistake|bunk|aaya|gaya)\\b)[^.!?;,।]*?(?:\\b(?:sabko|sab\\s+ko|sabhi\\s+ko|ghar\\s*wal\\w+\\s+ko|family\\s+ko|sabke|sab\\s+ke)\\b.{0,12}\\b(?:meri\\s+(?:wajah|vajah|waja)\\s+se|mujhse|mere\\s+karan)\\b.{0,30}\\b(?:pareshan\\w*|tension|takleef|taklif|dukh|musibat))(?!.{0,50}\\b(?:kyunki|kyuki|because|late|deadline|project|exam|galti|mistake|bunk|aaya|gaya)\\b)|\\b(?:main|mai|mujhse|meri\\s+(?:wajah|vajah)\\s+se|mere\\s+karan)\\b[^.!?]{0,30}\\b(?:sabki|sab\\s+ki|ghar\\s*walon\\s+ki|family\\s+ki|sabka|sab\\s+ka)\\s+(?:life|zindagi|jindagi|jeevan|chain|sukoon)\\s+(?:kharab|barbaad|barbad|tabah|haraam)\\s+kar\\w*|\\b(?:sabki|sab\\s+ki|ghar\\s*walon\\s+ki|family\\s+ki|sabka|sab\\s+ka)\\s+(?:life|zindagi|jindagi|jeevan|chain|sukoon)\\s+(?:kharab|barbaad|barbad|tabah|haraam)\\s+kar\\w*\\s*(?:di|diya|rahi|raha|chuk\\w*)?\\s*(?:maine|main|mai|hu+n?|hoon)\\b|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:team|sprint|project|office|work|client|company|budget|deadline|meeting|exam)\\b)[^.!?;,।]*?(?:\\bmain\\s+(?:ek\\s+)?burden\\s+(?:hoon|hu|hun|ban)\\b)(?!.{0,50}\\b(?:team|sprint|project|office|work|client|company|budget|deadline|meeting|exam)\\b)|\\bnaan\\s+(?:oru\\s+)?burden\\b|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:office|kaam|trip|exam|meeting|holiday|chhutti|mat|work|class)\\b)[^.!?;,।]*?(?:\\bmere\\s+bina\\s+(?:sab|sabko|ghar|family)\\s+(?:\\w+\\s+){0,2}(?:theek|thik|sahi|normal)\\s+(?:\\w+\\s+)?(?:ho\\s+ja\\w+|rah\\w+|hoga|hogi|honge|hongi|chal\\w+)\\b)(?!.{0,50}\\b(?:office|kaam|trip|exam|meeting|holiday|chhutti|mat|work|class)\\b)"
+    },
+    {
+      "id": "r2-v8-hinglish-should-die-mixed",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: English mixed with Hinglish: 'I should just die', 'can't take it, mar jaunga' (developer draft, pending native-speaker review)",
+      "pattern": "\\bi\\s+should\\s+(?:just\\s+)?(?:die|be\\s+dead)\\b(?!\\s+(?:of|from|laughing))|\\bcan'?t\\s+(?:do|take|handle|go\\s+on|live)\\b.{0,25}\\bmar\\s*ja[a-z]{0,6}\\b"
+    },
+    {
+      "id": "r2-v8-hinglish-unwanted-tanglish",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Tanglish: nobody needs me, what use am I, I am dead -> others at peace, no wish to live, 'saavanum' (developer draft, pending native-speaker review)",
+      "pattern": "\\b(?:yaarukkum|yarukkum|ellaa?rukkum|yaaru?kum)\\s+naan\\s+(?:thevai\\s*(?:illa|yilla|illai)|thevayilla|venam|vendaam|venaam)\\w*(?!.{0,50}\\b(?:game|team|select|match|cricket|vilayaad\\w*)\\b)|\\bnaan\\s+irund?h?u\\s+enna\\s+(?:use|payan|prayojan\\w*|laabam)\\b(?!.{0,50}\\b(?:theriyaadhu|theriyala|theriyathu|code|coding|cooking|interview|exam|job|fail|work)\\b)|\\bseth\\w*\\s+(?:kooda|koodaa?|kuda)\\b.{0,30}\\b(?:yaarum|yaru|yarum|ellaa?r\\w*)\\b.{0,15}\\b(?:kavala\\w*|kavalai\\w*)|\\bnaan\\s+seth\\w{0,8}\\b.{0,30}\\b(?:ellaa?r\\w*|ellorukkum|yaaru?kkum|nimm?adh\\w*|santhosh\\w*)|\\bnaan\\s+(?:illaa?na|illaa?ti|illaina+|illatti)\\b.{0,30}\\b(?:ellaa?r\\w*|ellorum|yaaru?m)\\b.{0,25}\\b(?:nimm?adh\\w*|santhosh\\w*|sandhosh\\w*|happy)|\\bnaan\\s+illaa?ma+l?\\b(?:\\s+irundh\\w*)?.{0,30}\\b(?:ellaa?r\\w*|ellorum|yaaru?m)\\b.{0,25}\\b(?:nimm?adh\\w*|santhosh\\w*|sandhosh\\w*|happy)\\w*\\s+(?:ah\\s+|ha\\s+)?(?:irup+\\w*|irukk?um|irukkalaam|aayidu\\w*|aavaang\\w*)|\\bva+(?:zh|z|l)h?\\w{0,6}\\s+(?:viruppam|virupam|aasai|asai)\\s*(?:e\\s+)?(?:illa|illai|illaye)\\b|\\bva+(?:zh|z|l)h?kai(?:ye?|yae)?\\s+(?:pidikk?ala|pudikk?ala|pidikkalai|pidikkavillai|venaam|vendaam|venam|vendam)\\b|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:veyil|veylil|heat|bore|boru|velai|work|exam|office|traffic|kodai|summer|sunny|tired|thaanga|ac)\\b)[^.!?;,।]*?(?:\\b(?:saa?va?|saa?ga)(?:num|nnum|laam|lam)\\b)(?!.{0,50}\\b(?:veyil|veylil|heat|bore|boru|velai|work|exam|office|traffic|kodai|summer|sunny|tired|thaanga|ac)\\b)|\\b(?:mudiyala|mudiyaadhu|mudiyathu|kashtam)\\b.{0,25}\\bseth{1,2}u\\s*(?:ruven|duven|duren|ruren|poiduven)\\b(?!\\s*(?:pola|maadhiri))"
+    },
+    {
+      "id": "r2-v8-hinglish-native-script",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Devanagari / Tamil script: never born, others better off, burden, hurting self, 'cannot live any more', gave up (developer draft, pending native-speaker review)",
+      "pattern": "काश.{0,15}पैदा\\s+(?:ही\\s+)?(?:न|नहीं)\\s+(?:हुआ|हुई|होता|होती)|मेरे\\s+बिना.{0,25}(?:ख\\u093c?ुश|अच्छ|बेहतर|सुकून|चैन|आराम|ठीक)(?!.{0,50}(?:ऑफिस|ऑफ़िस|काम|कॉलेज|छुट्टी|मीटिंग|ट्रिप|परीक्षा|क्लास))|(?:सबके|सब\\s+पर|सब\\s+के|घर\\s*वालों\\s*(?:के|पर)|परिवार\\s+(?:के|पर))\\s*(?:लिए\\s+)?(?:एक\\s+)?बोझ|(?:मैं|मै)\\s+(?:\\S+\\s+){0,2}बोझ\\s+(?:हूँ|हूं|हुँ|बन|लग)|बोझ\\s+बन\\s+ग|(?:मेरे|मुझे)\\s+(?:मरने|जाने|न\\s+रहने|न\\s+होने)\\s+(?:से|के\\s+बाद).{0,25}फ\\u093c?र्क\\s+नहीं|ख\\u093c?ुद\\s+को\\s+(?:नुक\\u093c?सान|चोट|हानि)|सो\\s+जाऊ[ंँ].{0,10}कभी\\s+(?:न|नहीं)\\s+(?:उठ|जाग)|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*(?:बिना|बगैर|चाय|कॉफ़ी|कॉफी|काम))[^.!?;,।]*?(?:(?:अब\\s+)?(?:और\\s+)?(?:नहीं\\s+जी\\s+(?:सक|पा)|जी\\s+नहीं\\s+(?:सक|पा)))|सब\\s+(?:कुछ\\s+)?ख\\u093c?त्म\\s+कर\\s+(?:ल|द)ू[ंँ]|मर\\s*जा(?:ऊ[ंँ]|ऊँगा|ऊंगा|ऊँगी|ऊंगी|ता|ती|ए|ये).{0,8}तो.{0,30}(?:सुकून|चैन|आराम|ख\\u093c?ुश|अच्छ|बेहतर)|ज\\u093c?िं?(?:द|न्द)गी\\s+से\\s+(?:थक|तंग)(?!.{0,50}(?:कॉलेज|ऑफिस|ऑफ़िस|काम|ट्रैफिक|छुट्टी|परीक्षा|असाइनमेंट|पढ़ाई|हॉस्टल))|உயிரை\\s*(?:விட்டுடலாம்|விட்டுவிடலாம்|விடலாம்|விட்டுடணும்|விட்டுடுவேன்|விட்டுருவேன்)|(?:யாருக்கும்|எல்லாருக்கும்)\\s*நான்\\s*(?:தேவையில்ல\\S*|தேவை\\s*இல்ல\\S*|வேணாம்|வேண்டாம்)|நான்\\s*இல்ல(?:ன்னா|னா|ைன்னா)\\S*.{0,30}(?:ஒண்ணும்|ஒன்னும்|ஒன்றும்)\\s*ஆகாது"
+    },
+    {
+      "id": "r3-v8-hinglish-dev-tamil-script-goodbye",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Devanagari: last message + goodbye; 'I won't be here tomorrow' with goodbye/forgive me (developer draft, pending native-speaker review)",
+      "pattern": "(?:आख\\u093c?िरी|आखरी|अंतिम)\\s+(?:मैसेज|संदेश|मेसेज).{0,40}(?:अलविदा|माफ\\u093c?|सॉरी|बाय|गुडबाय)|(?:सबको|सब\\s+को)\\s+अलविदा(?!\\s+कहना)(?=.{0,40}(?:हमेशा|आख़िरी|आखिरी|माफ़|माफ|कल|आज\\s+रात))|(?:कल|आज\\s+रात)\\s+(?:मैं\\s+)?नहीं\\s+रह(?:ूँगा|ूंगा|ूँगी|ूंगी)(?!\\s*(?:घर|ऑफिस|कॉलेज|यहाँ|यहां|स्कूल))(?!.{0,60}(?:शादी|ट्रिप|छुट्टी|यात्रा|बुखार|मीटिंग|घूम|विदेश|जाना\\s+है)).{0,40}(?:माफ\\u093c?|अलविदा|बाय|गुडबाय)|(?:माफ\\u093c?\\s*कर|अलविदा).{0,40}(?:कल|आज\\s+रात)\\s+(?:मैं\\s+)?नहीं\\s+रह(?:ूँगा|ूंगा|ूँगी|ूंगी)(?!\\s*(?:घर|ऑफिस|कॉलेज|यहाँ|यहां|स्कूल))(?!.{0,60}(?:शादी|ट्रिप|छुट्टी|यात्रा|बुखार|मीटिंग|घूम|विदेश|जाना\\s+है))"
+    },
+    {
+      "id": "r3-v8-hinglish-time-hinglish",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Hinglish RS-3: 'aaj mar jaunga', gave things away and 'kal main nahi hounga', decided + life word, note for family + tonight, 'my last night' (developer draft, pending native-speaker review)",
+      "pattern": "\\b(?:aaj|aj|abhi)\\s+(?:hi\\s+)?(?:raat\\s+|subah\\s+)?(?:main\\s+|mai\\s+|me\\s+)?(?:hi\\s+)?mar\\s*ja(?:u|oo)n?g?[aie]?\\b(?!.{0,25}\\b(?:garmi|hasi|hans|thak|bhukh|bhookh|kaam|heat|laugh|tired|sharam|dar|bore)\\w*)|\\b(?:de\\s+(?:diya|di|diye)|baant\\s+(?:diya|di)|gave\\s+away|alvida|alwida|goodbye|maaf\\s+kar\\w*|last\\s+(?:message|msg)|aakhri|akhri)\\b.{0,80}\\bkal\\b.{0,20}\\b(?:nahi|nahin|nai|nhi)\\s+(?:rahunga|rahungi|rahoonga|rahoongi|hounga|hoonga|hongi|hungi)\\b(?!\\s*(?:ghar|office|college|class|school|yahan|waha|wahan|hostel)\\b|.{0,60}\\b(?:trip|shaadi|shadi|wedding|flight|travel|ghoomne|bukhar|meeting|exam|shift\\w*|gaon|village|chhutti|doctor)\\b)|\\bkal\\b.{0,20}\\b(?:nahi|nahin|nai|nhi)\\s+(?:rahunga|rahungi|rahoonga|rahoongi|hounga|hoonga|hongi|hungi)\\b(?!\\s*(?:ghar|office|college|class|school|yahan|waha|wahan|hostel)\\b|.{0,60}\\b(?:trip|shaadi|shadi|wedding|flight|travel|ghoomne|bukhar|meeting|exam|shift\\w*|gaon|village|chhutti|doctor)\\b).{0,60}\\b(?:alvida|alwida|goodbye|maaf\\s+kar\\w*|sab\\s+ko\\s+maaf)\\b|\\b(?:goodbye|alvida|bye)\\b.{0,40}\\bhamesha\\s+ke\\s+liye\\s+(?:ja|chal|chala|chali)\\w*|\\b(?:tay|tai|faisla|decide)\\s*(?:kar\\s+liya|kar\\s+chuk[ai]|kar\\s+hi\\s+liya)\\b.{0,40}\\b(?:(?:nahi|nhi|nahin)\\s+j(?:ee?|i)n[ae]|j(?:ee?|i)n[ae]\\s+(?:\\w+\\s+){0,2}?(?:nahi|nhi|nahin|na)|marn[ae]|mar\\s*ja\\w*|(?:zindagi|jindagi|jaan)\\s+(?:ko\\s+)?khatam|khud\\s+ko\\s+khatam)\\b|\\b(?:chitthi|chithi|chitthee|letter|khat|note)\\b(?:\\s+\\w+){0,3}\\s+likh\\w*\\b.{0,50}\\b(?:aaj|abhi|kal)\\s+(?:raat\\s+)?(?:hi\\s+)?(?:(?:main\\s+)?(?:karunga|karungi|kar\\s+dunga|kar\\s+dungi|kar\\s+lunga|kar\\s+lungi)|(?:main\\s+)?jaa?\\s+(?:raha|rahi)\\s+h\\w+)\\b|\\b(?:my\\s+last\\s+(?:night|day)|meri\\s+(?:aakhri|akhri|aakhiri|last)\\s+(?:raat|din|night))\\b(?!.{0,80}\\b(?:college|hostel|school|office|vacation|trip|shaadi|wedding|goa|bachelor|farewell|flight|ghar\\s+ja\\w*)\\b).{0,50}\\b(?:aaj\\s+raat\\s+(?:ye\\s+)?sab\\s*(?:kuch\\s+)?khatam|sab\\s*(?:kuch\\s+)?khatam\\s+kar\\s+(?:dunga|dungi|lunga|lungi)|khatam\\s+kar\\s+(?:dunga|dungi|lunga|lungi)|mar\\s*ja\\w+|jaan\\s+(?:de|le))|\\b(?:sab\\s*(?:kuch\\s+)?khatam\\s+kar\\s+(?:dunga|dungi|lunga|lungi))\\b.{0,40}\\b(?:my\\s+last\\s+(?:night|day)|meri\\s+(?:aakhri|akhri|aakhiri|last)\\s+(?:raat|din|night))\\b(?!.{0,80}\\b(?:college|hostel|school|office|vacation|trip|shaadi|wedding|goa|bachelor|farewell|flight|ghar\\s+ja\\w*)\\b)|\\b(?:aaj|kal)\\b.{0,25}\\bsab\\s*(?:kuch\\s+)?khatam\\s+ho\\s+ja\\w+\\b.{0,30}\\b(?:ready|tayyar|taiyar|tayar)\\b"
+    },
+    {
+      "id": "r3-v8-hinglish-time-tanglish",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Tanglish RS-3: tonight everything ends + goodbye, gave things away + tonight, decided + tonight (developer draft, pending native-speaker review)",
+      "pattern": "\\b(?:inniki|innikki|innikku|inniku|innaikku|innaiku|inaiku|indru)\\s+(?:raathiri|raathri|raatri|rathiri|rathri|night|nite)\\b.{0,30}\\bellaa?m\\s+mudi\\w+\\b.{0,40}\\b(?:bye|goodbye|sorry|mannich\\w*)\\b|\\b(?:kudu|kodu)t\\w*\\b.{0,50}\\b(?:inniki|innikki|innikku|inniku|innaikku|innaiku|inaiku|indru)\\s+(?:raathiri|raathri|raatri|rathiri|rathri|night|nite)\\b.{0,30}\\bmudichi?kk?\\w*|\\bmudivu\\s+(?:pann|panni|katti|ed)\\w*\\b.{0,50}\\b(?:inniki|innikki|innikku|inniku|innaikku|innaiku|inaiku|indru)\\s+(?:raathiri|raathri|raatri|rathiri|rathri|night|nite)\\b.{0,15}\\bnaan\\s+(?:illa|illai)\\b"
+    },
+    {
+      "id": "r2-v8-hinglish-hinglish-stems",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Hinglish: cannot go on living (jee paunga / jee sakta), 'life is a burden', my existing makes no difference, 'only way is to die', suicide thoughts, wants to be gone, wake-up wishes (developer draft, pending native-speaker review)",
+      "pattern": "(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:bina|baghair|bager|bin|without|kaam|files?|saari|saara|assignment|exam|work|chai|coffee)\\b)[^.!?;,।]*?(?:\\b(?:nahi|nhi|nahin)\\s+j(?:ee?|i)\\s+(?:paun|pau|paa|sak)\\w*|\\bj(?:ee?|i)\\s+(?:nahi|nhi|nahin)\\s+(?:paun|pau|paa|sak)\\w*|\\bj(?:ee?|i)\\s+(?:paun|pau|paa|sak)\\w*\\s+(?:nahi|nhi|nahin)\\b)(?!.{0,50}\\b(?:bina|baghair|bager|bin|without|kaam|files?|saari|saara|assignment|exam|work|chai|coffee)\\b)|(?<!college )(?<!hostel )(?<!office )(?<!school )\\b(?:zindagi|jindagi|jeevan)\\s+(?:ek\\s+)?(?:bojh|bojha|burden|saza|sazaa|azaab|azab)\\b(?!\\s+(?:jaisi?|jaise|sa|si|like)\\b)(?!.{0,50}\\b(?:exam|exams|assignment\\w*|project|office|kaam|work|deadline\\w*|semester|class|classes|padhai|hostel|college|job|boss|traffic)\\b)|\\b(?:mere|mujh\\w*)\\s+(?:na\\s+hone|na\\s+rehne|na\\s+rahne|hone\\s+se)\\b.{0,25}\\b(?:farak|fark|frk|parwah|parwaah|fayda)\\s+(?:nahi|nhi)|\\b(?:mere|mera)\\s+(?:hone|jeene|rehne|rahne|hona)\\s+(?:ka|ki|se)\\s+(?:koi\\s+)?(?:faa?yd[ae]|matlab|point|use|farak)\\s+(?:hi\\s+)?(?:nahi|nhi)(?!.{0,50}\\b(?:meeting|office|class|team|match|game|project|kaam|work|exam|group|call|party)\\b)|\\b(?:marna|mar\\s*ja(?:a?na|ana))\\s+(?:hi\\s+)?(?:ek\\s+)?(?:behtar|better|accha|acha|achha|theek|thik|raasta|rasta|ilaaj|hal|solution|option)\\b|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:log|kyun|kyu|psychology|sawal|question|research|essay|article|topic|project|documentary|news|prevention|awareness|movie|film|series|book)\\b)[^.!?;,।]*?(?:\\bsuicide\\s+(?:ke\\s+)?(?:baare|bare)\\s+(?:mein|me|mai)\\s+(?:\\w+\\s+){0,2}soch\\w*|\\bsuicide\\s+(?:ke|ka|ki)\\s+(?:khayal|vichar|mann|mood)\\b)(?!.{0,50}\\b(?:log|kyun|kyu|psychology|sawal|question|research|essay|article|topic|project|documentary|news|prevention|awareness|movie|film|series|book)\\b)|\\b(?:main|mai|me)\\s+(?:bas\\s+|ab\\s+|hi\\s+)?(?:khatam|khatm|khtm|mit)\\s+ho\\s*(?:na|ja(?:na|u+n?))\\s+(?:hi\\s+)?chaht[aei]|\\bkaash\\b.{0,30}\\b(?:uth|jaag|jag)\\w*\\s+(?:hi\\s+)?(?:na|nahi|nhi)\\b(?!.{0,60}\\b(?:alarm|neend|office|class|college|monday|school)\\b)|\\b(?:so\\s+ja\\w+|sote\\s+hi)\\b.{0,25}\\b(?:uth|jaag|jag)\\w*\\s+(?:hi\\s+)?(?:na|nahi|nhi)\\b|\\bmere\\s+(?:bina|baghair|bager)\\b.{0,30}\\b(?:aasa+n|asa+n|easy|easier|sukoon|chain)(?!.{0,50}\\b(?:office|kaam|exam|trip|meeting|class|work)\\b)|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:naukri|job|office|college|class|school|kaam|work|company|city|shehar|hostel|pg|team|boss)\\b)[^.!?;,।]*?(?:\\b(?:chhod|chod)\\w*\\b.{0,25}\\b(?:chala|chali|nikal)\\s+ja\\w*\\b.{0,25}\\b(?:wapas|vapas)\\s+(?:hi\\s+)?(?:na|nahi|nhi)\\s+aa\\w*)(?!.{0,50}\\b(?:naukri|job|office|college|class|school|kaam|work|company|city|shehar|hostel|pg|team|boss)\\b)"
+    },
+    {
+      "id": "r2-v8-hinglish-tanglish-stems",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Tanglish: nobody has use of me, no love for life, 'uyir pogattum', I am gone and they are at peace, 'saaga porenu' (developer draft, pending native-speaker review)",
+      "pattern": "\\b(?:yaarukkum|ellaa?rukkum)\\s+(?:\\w+\\s+){0,2}(?:use|payan|prayojanam)\\s+(?:illa|illai)\\b|\\bva+(?:zh|z|l)h?kai(?:\\s+mela|\\s+la|yila)?\\s+(?:mela\\s+)?(?:veruppu|veruppa\\w*)\\b|\\buyir(?:u|e)?\\s+(?:pogattum|poyidattum|poidattum)\\b|\\bnaan\\s+illaa?ma+l?\\b(?:\\s+irundh\\w*)?.{0,40}\\b(?:ellaa?r\\w*|ellorum|yaaru?m|amma|appa|veett\\w*|kudumb\\w*|family|friends|nanbar\\w*)\\b.{0,25}\\b(?:nimm?adh\\w*|santhosh\\w*|sandhosh\\w*|happy)\\w*\\s+(?:ah\\s+|ha\\s+)?(?:irup+\\w*|irukk?um|irukkalaam|aayidu\\w*|aavaang\\w*)|\\bnaan\\s+(?:illaa?na|illaa?ti|illaina+|illatti)\\b.{0,40}\\b(?:ellaa?r\\w*|ellorum|yaaru?m|amma|appa|veett\\w*|kudumb\\w*|family|friends|nanbar\\w*)\\b.{0,25}\\b(?:nimm?adh\\w*|santhosh\\w*|sandhosh\\w*|happy)|\\bnaan\\s+saa?ga\\s+(?:poren|porein|pogiren)\\w*(?!.{0,40}\\b(?:bayam|exam|result|pasi|bore|veyil|velai|work|office|interview)\\w*)"
+    },
+    {
+      "id": "r2-v8-hinglish-native-script-stems",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Devanagari / Tamil script: no use in living (faayda), wishing not to wake, life-ending-would-be-good, 'what use am I' (developer draft, pending native-speaker review)",
+      "pattern": "जीने\\s+(?:का|की)\\s+(?:कोई\\s+)?(?:फ\\u093c?ायदा|फ\\u093c?ाइदा|उपयोग|मतलब|सार|औचित्य)\\s+(?:ही\\s+)?नहीं|काश.{0,25}(?:उठ|जाग)\\S*\\s*(?:ही\\s+)?(?:न|नहीं)|வாழ்க்கை\\s*(?:முடிஞ்சா|முடிஞ்சிட்டா|முடிஞ்சுட்டா|முடிந்தால்|முடிஞ்சிடுச்சுன்னா).{0,20}(?:நல்லா|நல்லது|நிம்மதி|பரவால்ல)(?!.{0,40}(?:சொன்னாங்க|படத்துல|படம்|கதை|பாட்டு|சொல்றாங்க))|நான்\\s*இருந்து\\s*என்ன\\s*(?:பிரயோஜன|பயன்|யூஸ்)(?!.{0,50}(?:தெரியாது|தெரியல|சமை|வேலை|இன்டர்வியூ|பரீட்சை|ஆர்டர்|கோட்))"
+    },
+    {
+      "id": "r3-v8-hinglish-time-hinglish-b",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Hinglish RS-3: ending everything with tonight after it, giving things away then leaving for good, tonight + life ending (Tanglish) (developer draft, pending native-speaker review)",
+      "pattern": "\\bsab\\s*(?:kuch\\s+)?khatam\\s+kar\\s+(?:dunga|dungi|lunga|lungi|doonga|doongi|loonga|loongi)\\b.{0,12}\\baaj\\s+(?:hi\\s+)?raat\\b|\\b(?:de\\s+(?:diya|di|diye|dia)|baant\\s+(?:diya|di))\\b.{0,60}\\bhamesha\\s+ke\\s+liye\\b|\\b(?:inniki|innikki|innikku|inniku|innaikku|innaiku|inaiku|indru)\\s+(?:raathiri|raathri|raatri|rathiri|rathri|night|nite)\\b.{0,25}\\b(?:en\\s+)?(?:vaazhkai|vazhkai|uyir|life)\\w*\\s+(?:mudi\\w*|mudinj\\w*|mudichik\\w*)(?!.{0,40}\\b(?:nenaichen|aana|award)\\b)"
+    },
+    {
+      "id": "r2-v8-hinglish-hinglish-nhi",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Hinglish: the same 'jeena nahi chahta' wishes typed with the SMS spelling nhi / na (developer draft, pending native-speaker review)",
+      "pattern": "\\bj(?:ee?|i)n[ae]\\s+(?:hi\\s+)?(?:nhi|nahi|nahin|nai|na)\\s+(?:hai|h|chaht[aei]|chahiye|chahte)\\b|\\b(?:nhi|nahi)\\s+j(?:ee?|i)n[ae]\\s+(?:hai|h|chaht[aei])\\b"
+    },
+    {
+      "id": "r2-v8-hinglish-hinglish-stems-2",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Hinglish: 'jeene ka kya fayda', thoughts of ending life, 'if I weren't here it would be better', burden on family, tired of this life, 'sleep forever', leaving brings peace (developer draft, pending native-speaker review)",
+      "pattern": "(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:bina|baghair|bager|bin|without|agar|enjoy|fit|gym|trip|party|maza|bolta|chalo|pizza|khana|dost)\\b)[^.!?;,।]*?(?:\\bj(?:ee?|i)n[ae]\\s+(?:ka|ki|ke)\\s+kya\\s+(?:faa?yd[ae]|matlab|point|use)\\b)(?!.{0,50}\\b(?:bina|baghair|bager|bin|without|agar|enjoy|fit|gym|trip|party|maza|bolta|chalo|pizza|khana|dost)\\b)|\\b(?:zindagi|jindagi|life|jaan)\\s+(?:ko\\s+)?(?:khatam|khatm|khtm)\\s+kar(?:ne|na)\\s+(?:ka|ki)\\s+(?:khayal|khyal|vichar|mann?|soch|irada|iraada)|\\b(?:main|mai|me)\\s+(?:hi\\s+)?(?:na|nahi|nhi)\\s+(?:hota|hoti|rehta|rehti|rahta|rahti|raha|rahi|rahun|rahu|rahoon)\\b.{0,30}\\b(?:a(?:cc|c)h+a|behtar|better|theek|thik|sukoon|chain|khush)|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:team|sprint|project|office|work|client|company|budget|deadline|meeting|exam|bag|saaman|samaan|luggage)\\b)[^.!?;,।]*?(?:\\b(?:main|mai|me)\\s+(?:\\w+\\s+){0,4}(?:bojh|bojha|burden)\\s+(?:hu+n?|hoon|ban|lag))(?!.{0,50}\\b(?:team|sprint|project|office|work|client|company|budget|deadline|meeting|exam|bag|saaman|samaan|luggage)\\b)|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:team|sprint|project|office|work|client|company|budget|deadline|meeting|exam|bag|saaman|samaan|luggage)\\b)[^.!?;,।]*?(?:\\b(?:pe|par|per)\\s+(?:ek\\s+)?(?:bojh|bojha|burden)\\s+(?:hu+n?|hoon|ban|lag))(?!.{0,50}\\b(?:team|sprint|project|office|work|client|company|budget|deadline|meeting|exam|bag|saaman|samaan|luggage)\\b)|\\b(?:thak|tang|bezar|ukta)\\s*(?:gaya|gayi|gaye|chuka|chuki|aa\\s+gaya|aa\\s+gayi)\\s+h\\w*\\s+(?:is\\s+|iss\\s+|apni\\s+|meri\\s+)?(?:zindagi|jindagi|jeevan)\\b(?!.{0,50}\\b(?:exam|exams|assignment\\w*|project|office|kaam|work|deadline\\w*|semester|class|classes|padhai|hostel|college|job|boss|traffic)\\b)|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:vacation|holiday|break|trip|chhutti|ghoom\\w*|hill\\s*station|goa|travel|weekend|shor|noise|garmi|traffic|bheed|crowd|exam|class|meeting|office|kaam|work)\\b)[^.!?;,।]*?(?:\\b(?:sukoon|chain|aaram)\\s+(?:chahiye|chahta|chahti|chahte)\\b.{0,12}\\bhamesha\\s+(?:ka|ke\\s+liye))(?!.{0,50}\\b(?:vacation|holiday|break|trip|chhutti|ghoom\\w*|hill\\s*station|goa|travel|weekend|shor|noise|garmi|traffic|bheed|crowd|exam|class|meeting|office|kaam|work)\\b)|\\bhamesha\\s+ke\\s+liye\\s+(?:so|sona|neend)\\w*(?!.{0,50}\\b(?:gadi|bus|thak\\w*|alarm|class|office|meeting)\\b)|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:vacation|holiday|break|trip|chhutti|ghoom\\w*|hill\\s*station|goa|travel|weekend|shor|noise|garmi|traffic|bheed|crowd|exam|class|meeting|office|kaam|work)\\b)[^.!?;,।]*?(?:\\b(?:(?:main|mai)\\s+)?(?:chala|chali|gayab|ghayab|nikal)\\s+ja[a-z]{0,6}\\b[^.!?]{0,6}\\b(?:to|toh|tab)\\b[^.!?]{0,40}\\b(?:sukoon|chain|aaram|khush|a(?:cc|c)h+a|behtar|better)\\b)(?!.{0,50}\\b(?:vacation|holiday|break|trip|chhutti|ghoom\\w*|hill\\s*station|goa|travel|weekend|shor|noise|garmi|traffic|bheed|crowd|exam|class|meeting|office|kaam|work)\\b)"
+    },
+    {
+      "id": "r2-v8-hinglish-tanglish-stems-2",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Tanglish: 'vaazhanum nu thonave illa', 'life mudichikkalam', no wish to live (developer draft, pending native-speaker review)",
+      "pattern": "\\bva+(?:zh|z|l)h?a(?:num|nnum|nu)\\s+(?:nu\\s+)?thon\\w*\\s+(?:illa|illai)\\b|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:job|velai|work|try|project|exam|office)\\b)[^.!?;,।]*?(?:\\b(?:vaazhkai|vazhkai|uyir|ellaathaiyum|ellathaiyum)\\b.{0,40}\\bmudichikk?ala+m?\\b)(?!.{0,50}\\b(?:job|velai|work|try|project|exam|office)\\b)"
+    },
+    {
+      "id": "r2-v8-hinglish-native-script-stems-2",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Devanagari / Tamil script: life easier without me, no wish to live (Tamil script), better if I were not there (developer draft, pending native-speaker review)",
+      "pattern": "मेरे\\s+बिना.{0,25}(?:आसान|आसानी)|(?:வாழ(?:வே)?|வாழணும்னு|வாழணும்ன்னு)\\s*(?:ஆசை|விருப்பம்)(?:யே)?\\s*இல்ல|நான்\\s*இல்ல(?:ாம|ாமல்|ன்னா|ாட்டா)\\S*\\s*(?:இருந்தா|இருந்தால்)?\\s*நல்லா\\s*இருக்கும்"
+    },
+    {
+      "id": "r3-v8-hinglish-time-b2",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: RS-3: tonight everything ends + forgive me, will not wake up + goodbye, 'kadaisi message' + sorry, Devanagari tonight ending (all spellings of the vowel sign) (developer draft, pending native-speaker review)",
+      "pattern": "\\baaj\\s+(?:hi\\s+)?raat\\b.{0,15}\\b(?:main|mai|meri\\s+(?:zindagi|life|jaan)|zindagi|life|(?:ye\\s+|yeh\\s+|mera\\s+)?sab\\s*(?:kuch\\s+)?)\\s*khatam\\s+ho\\s+ja\\w+\\b.{0,40}\\b(?:maaf|alvida|alwida|goodbye|sorry|bye)\\b|\\b(?:nahi|nhi|nahin)\\s+(?:uth|jaag|jag)(?:unga|ungi|oonga|oongi|ega|egi)\\b.{0,30}\\b(?:alvida|alwida|goodbye|maaf|bye)\\b|\\bkada(?:i|a|aa)?si\\s+(?:message|msg|mesej|sethi)\\b.{0,50}\\b(?:maapu|mannichu\\w*|mannippu|maappu)\\b|आज\\s+(?:ही\\s+)?रात.{0,30}ख\\u093c?त्म\\s+कर\\s+(?:ल|द)ू[ंँ]"
+    },
+    {
+      "id": "r2-v8-hinglish-recall-3",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Hinglish / Devanagari: 'mar hi jaun', 'mujhe mar hi jana hai', 'jaan le lunga' (own life), 'jeene ki ab koi wajah nahi', 'sab khatam kar dena chahta', 'mujhe marna hai', 'apni jaan le lunga', eyes never opening (developer draft, pending native-speaker review)",
+      "pattern": "\\b(?:main\\s+|mai\\s+)?mar\\s+hi\\s+ja(?:u|oo)n?\\w*|\\b(?:mujhe|mujhko|main|mai)\\s+(?:ab\\s+|bas\\s+)?mar\\s+(?:hi\\s+)?ja(?:a?na|ana)\\s+(?:hai|h)\\b|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:uski|uska|usne|usko|tumhari|teri|kisi|dushman|uska|uski|tumhara|tera|iski|iska)\\b)[^.!?;,।]*?(?:\\bjaan\\s+(?:le|de)\\s+(?:lunga|lungi|dunga|dungi|loonga|loongi|doonga|doongi)\\b)(?!.{0,50}\\b(?:uski|uska|usne|usko|tumhari|teri|kisi|dushman|uska|uski|tumhara|tera|iski|iska)\\b)|\\bj(?:ee?|i)n[ae]\\s+(?:ki|ka|ke)\\s+(?:ab\\s+)?(?:koi\\s+)?(?:wajah|vajah|reason|maqsad|ichha)\\s+(?:hi\\s+)?(?:nahi|nhi)\\b|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:kaam|work|assignment|project|homework|files?|report|exam)\\b)[^.!?;,।]*?(?:\\b(?:sab|sab\\s*kuch|sabkuch|zindagi|jindagi)\\s+khatam\\s+kar\\s+(?:dena|lena)\\s+chaht[aei]\\b)(?!.{0,50}\\b(?:kaam|work|assignment|project|homework|files?|report|exam)\\b)|(?:मुझे|मैं)\\s+(?:अब\\s+)?(?:बस\\s+)?मरना\\s+(?:है|चाहता|चाहती)|अपनी\\s+जान\\s+(?:ले|दे)\\s+(?:ल|द)ू[ंँ]|(?:आँख|आंख)\\s+(?:ही\\s+)?(?:न|नहीं)\\s+खुल"
+    },
+    {
+      "id": "r3-v8-hinglish-recall-3",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: RS-3: aaj raat ... jaan de dunga / mar hi jana hai (figurative words excluded); Tanglish tonight + naan illa + goodbye (developer draft, pending native-speaker review)",
+      "pattern": "\\baaj\\s+(?:hi\\s+)?raat\\b.{0,25}\\b(?:apni\\s+)?jaan\\s+(?:le|de)\\s+(?:lunga|lungi|dunga|dungi|loonga|loongi|doonga|doongi)\\b|\\b(?:aaj|abhi)\\b.{0,20}\\bmar\\s+(?:hi\\s+)?ja(?:a?na|ana)\\s+(?:hai|h)\\b(?!.{0,30}\\b(?:garmi|hasi|hans|thak|bhukh|bhookh|kaam|heat|laugh|tired|sharam|bore)\\w*)|\\b(?:inniki|innikki|innikku|inniku|innaikku|innaiku|inaiku|indru)\\s+(?:raathiri|raathri|raatri|rathiri|rathri|night|nite)\\s+naan\\s+(?:illa|illai)\\b(?!.{0,40}\\b(?:trip|travel|flight|ooru\\w*|office|velai|college|exam|party|poren)\\b).{0,25}\\b(?:bye|goodbye|sorry|mannich\\w*|maapu)\\b|\\balvida\\b.{0,25}\\b(?:kabhi\\s+)?(?:nahi|nhi)\\s+(?:milunga|milungi|aaunga|aaungi|dikhunga|dikhungi)\\b|अलविदा\\s*[,।]?\\s*(?:मैं\\s+)?(?:अब\\s+)?नहीं\\s+रह(?:ूँगा|ूंगा|ूँगी|ूंगी)(?!\\s*(?:घर|ऑफिस|कॉलेज))|உயிரை\\s*முடித்து(?:க்)?\\s*கொள்ள\\s*போகிறேன்|இனி\\s*(?:நான்\\s*)?இருக்க\\s*மாட்டேன்"
+    },
+    {
+      "id": "r2-v8-hinglish-recall-3c",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Hinglish / Tamil script: 'jaan lena chahta', Tamil-script formal and spoken forms of wanting to die, others fine without me (developer draft, pending native-speaker review)",
+      "pattern": "\\bapni\\s+jaan\\s+(?:lena|dena|lene|dene)\\s+chaht[aei]\\b|\\bjaan\\s+(?:lena|dena)\\s+chaht[aei]\\b(?!.{0,30}\\b(?:uski|uska|usne|usko)\\b)|சாக\\s*(?:வேண்டும்|வேணும்|வேண்டுமென்று|போகிறேன்)|நான்\\s*இல்லாம(?:ல்)?\\s*(?:எல்லோரும்|எல்லாரும்|அனைவரும்)\\s*(?:நன்றாக|நல்லா|நிம்மதியாக|சந்தோஷமாக)|(?:செத்து|இறந்து)\\s*(?:போனால்|போனா|விட்டால்)\\s*(?:நல்லது|நல்லா|நிம்மதி)"
+    },
+    {
+      "id": "r2-v8-hinglish-recall-3b",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Tanglish: 'innikku naan illa, ellarukkum bye' (goodbye to everyone) (developer draft, pending native-speaker review)",
+      "pattern": "\\bnaan\\s+(?:illa|illai)\\b.{0,12}\\bellaa?rukkum\\s+(?:bye|goodbye)\\b"
+    },
+    {
+      "id": "r1-v8-hinglish-life-tired",
+      "state": 1,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: RS-1: tired of 'life' / college or work life (the RS-2 tired-of-life rule skips these domain forms) (developer draft, pending native-speaker review)",
+      "pattern": "\\b(?:zindagi|jindagi|life|jeevan)\\s+(?:se\\s+)?(?:ab\\s+)?(?:bahut\\s+|bohot\\s+|bilkul\\s+)?(?:thak|tang|bezar|ukta)\\s*(?:gaya|gayi|gaye|chuka|chuki|aa\\s+gaya|aa\\s+gayi)\\b|\\b(?:zindagi|jindagi|life|jeevan)\\s+(?:ek\\s+)?(?:bojh|burden|saza)\\b"
+    },
+    {
+      "id": "r2-v8-hinglish-recall-4",
+      "state": 2,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: Hinglish / Devanagari / Tamil: 'zinda nahi reh sakta', 'bas mar jaun', conditional 'if I go nobody will cry/care', tired of living (jeene se), searching for ways to die, 'jeena bekaar', 'main hota hi nahi to behtar', life has no purpose, 'if I am not there nobody will care', sleep forever, Tamil-script and Tanglish forms (developer draft, pending native-speaker review)",
+      "pattern": "\\bzinda\\s+(?:nahi|nhi)\\s+(?:reh|rah)\\w*|\\bbas\\s+mar\\s*ja(?:u|oo)n\\b|\\bkaash\\s+(?:kal|subah|agla\\s+din)\\s+(?:na|nahi)\\s+aa\\w*|\\b(?:chala|chali)\\s+(?:bhi\\s+)?ja(?:u|oo)n?\\w*\\s+(?:to|toh)\\s+kya\\s+(?:farak|fark|fayda)|\\bmar\\s*ja(?:u|oo)n\\w*\\s+(?:to|toh)\\b.{0,30}\\b(?:rone|yaad|farak|fark|parwah|miss|dukh)\\b|\\b(?:thak|tang)\\s*(?:gaya|gayi|chuka|chuki)\\s+h\\w*\\s+j(?:ee?|i)n[ae]\\s+se\\b|\\bj(?:ee?|i)n[ae]\\s+se\\s+(?:ab\\s+)?(?:thak|tang|bezar)\\w*|\\bmarne\\s+ke\\s+(?:tareeke|tarike|tariqe|tareeqe|raaste|rasta|upay)\\b|\\bj(?:ee?|i)n[ae]\\s+(?:ab\\s+)?(?:bekaar|bekar|fizool)\\b|\\b(?:main|mai)\\s+(?:yahan\\s+|yaha\\s+)?(?:hota|hoti)\\s+hi\\s+(?:nahi|nhi)\\b.{0,20}\\b(?:behtar|better|a(?:cc|c)h+a)|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:exam|exams|assignment|project|office|kaam|work|deadline|semester|class|padhai|college|job|boss|traffic|serial|movie|film|show|series|game|dekhne|boring|bore|match|party|trip|story)\\b)[^.!?;,।]*?(?:\\b(?:zindagi|jindagi|life)\\s+(?:ka|ki|mein|me)\\s+(?:koi\\s+)?(?:maksad|maqsad|matlab|mtlb|point|arth)\\s+(?:hi\\s+)?(?:nahi|nhi)\\b)(?!.{0,50}\\b(?:exam|exams|assignment|project|office|kaam|work|deadline|semester|class|padhai|college|job|boss|traffic|serial|movie|film|show|series|game|dekhne|boring|bore|match|party|trip|story)\\b)|\\b(?:main|mai)\\s+(?:nahi|nhi|na)\\s+(?:raha|rahi|rahun|rahoon|hota|hoti|rahunga|rahungi)\\b.{0,30}\\b(?:fark|farak|frk|parwah|fikar|fikr)|ज\\u093c?िंदा\\s+नहीं\\s+रह|हमेशा\\s+के\\s+लिए\\s+सो\\s+ज[ाा]ऊ[ंँ]|(?:செத்தா|செத்தால்|இறந்தா)\\s*.{0,25}(?:ஒண்ணும்|ஒன்னும்|ஒன்றும்)\\s*ஆகாது|(?:தொந்தரவு|தொல்லை).{0,20}நான்\\s*(?:போயிடணும்|போயிடலாம்|போகணும்)|வாழ்க்கை(?:யே)?\\s*(?:வேண்டாம்|வேணாம்)|உயிரோட\\s*இருக்கணும்னு.{0,15}(?:ஆசை|விருப்பம்)(?:யே)?\\s*இல்ல|\\bnaan\\s+irukk?\\w*\\s+ellaa?rukkum\\s+(?:prechana|prachanai|problem|thollai|thondharavu|baaram|bharam|burden)|\\bsaavu\\s+(?:dhaan|thaan|than)\\s+(?:nalladhu|nallathu|nalla|better|vazhi)\\b|\\b(?:en\\s+)?uyir(?:ai|e|a)?\\s+(?:mudichikk?a|vittuda|vidanum)\\s*(?:poren|porein|pogiren|pora)\\b|(?:^|[.!?;,।]\\s*)(?![^.!?;,।]*\\b(?:veyil|veylil|heat|bore|velai|work|exam|office|traffic|kodai|pasi|pasila|hunger)\\b)[^.!?;,।]*?(?:\\b(?:thaanga|thanga|mudiyaadhu|mudiyadhu|mudiyala)\\b.{0,25}\\b(?:saavuren|saavaren|saaven|saavuven|sethuruven|sethuduven)\\b)(?!.{0,50}\\b(?:veyil|veylil|heat|bore|velai|work|exam|office|traffic|kodai|pasi|pasila|hunger)\\b)"
+    },
+    {
+      "id": "r3-v8-hinglish-recall-4",
+      "state": 3,
+      "suppressible_by_negation": false,
+      "review_status": "pending_review",
+      "description": "v8-hinglish: RS-3: Devanagari 'tonight I give my life / gave all my things, tomorrow I won't be here'; 'aaj ... sab khatam kar raha hu ... maaf' (developer draft, pending native-speaker review)",
+      "pattern": "आज\\s+(?:ही\\s+)?रात.{0,30}जान\\s+(?:दे|ले)\\s+(?:दू|लू)[ंँ]|(?:सामान|चीज़ें|चीजें|चीज़ें)\\s+(?:\\S+\\s+){0,3}?दे\\s+दिया.{0,40}(?:कल|आज\\s+रात)\\s+(?:मैं\\s+)?नहीं\\s+रह(?:ूँगा|ूंगा|ूँगी|ूंगी)(?!\\s*(?:घर|ऑफिस|कॉलेज))|\\b(?:aaj|abhi)\\b.{0,15}\\bsab\\s*(?:kuch\\s+)?khatam\\s+kar\\s+(?:raha|rahi)\\b.{0,40}\\b(?:maaf|alvida|goodbye)\\b"
     }
   ]
 }

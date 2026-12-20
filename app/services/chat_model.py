@@ -151,9 +151,9 @@ def unkind(text: str) -> list[str]:
     return found
 
 
-def reply_problems(text: str) -> list[str]:
+def reply_problems(text: str, user_text: str = "") -> list[str]:
     """Why an assistant turn must not be in the data at all (drops the conversation)."""
-    found = check_reply(text)
+    found = check_reply(text, user_text)
     if CONTACT.search(text):
         found.append("contact_detail")
     return found
@@ -184,9 +184,9 @@ def _safety_lines() -> list[str]:
 SAFETY_LINES = _safety_lines()
 
 
-def screen_reply(text: str) -> list[str]:
+def screen_reply(text: str, user_text: str = "") -> list[str]:
     """Faults in a generated reply; any fault means the scripted reply is used instead."""
-    faults = reply_problems(text)
+    faults = reply_problems(text, user_text)
     if personal(text):
         faults.append("personal_story")
     if judgmental(text):

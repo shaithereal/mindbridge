@@ -37,6 +37,8 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi import Path as PathParam
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -179,6 +181,11 @@ def create_app(
         engine = build_engine(settings, chat=settings.chat_model == "local")
 
     app = FastAPI(title="MindBridge prototype API", version="0.5")
+
+    @app.exception_handler(RequestValidationError)
+    async def bad_request(request: Request, exc: RequestValidationError):
+        # The default handler echoes the input back; a lone surrogate in it crashed the response (500).
+        return JSONResponse({"detail": [{"loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()]}, 422)
     app.state.engine = engine
     chats: OrderedDict[str, ChatState] = OrderedDict()  # live sessions (in-memory history), oldest first
     session_locks: dict[str, threading.Lock] = defaultdict(threading.Lock)

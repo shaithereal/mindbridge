@@ -36,12 +36,12 @@ import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from app.core.risk import RiskState, SafetyEngine, Session, clean_text
+from app.core.risk import RiskState, SafetyEngine, Session, clean_text, elevated_state
 from app.schemas.exercise import Exercise
 from app.schemas.resource import Resource
 from app.services.audit import AuditLog
 from app.services.chat_model import screen_reply
-from app.services.companion import Companion, Turn, aimed_at_app, is_short_reply
+from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is_short_reply
 from app.services.crisis import CrisisLink, crisis_links
 from app.services.learning import ExerciseBandit
 from app.services.session_store import SessionStore, dump_state, restore_session
@@ -55,7 +55,7 @@ RESHOW_AFTER = 3  # at RS-2, numbers and the safety question come back at most e
 # asks, tentatively, what is affecting the person. Possible risk (RS-2) comes when
 # the person withdraws while we are exploring, or after EXPLORE_LIMIT signals.
 EXPLORE_LIMIT = 3
-EXPLORE_FORGET_AFTER = 6  # replies without a signal before the count starts again
+EXPLORE_FORGET_AFTER = 4  # replies without a signal before the count starts again
 WITHDRAWAL = re.compile(
     r"\b(don'?t|do not|dont) (want|wanna|feel like) (to )?(talk|speak|say anything|explain|answer)"
     r"|\b(leave me alone|(want|wanna|need) to be (left )?alone|just want to be alone)"
@@ -87,7 +87,7 @@ FILLER_WORDS = {
 # A model-only signal counts toward the explore limit only in hopeless or self-directed words. The local model
 # flags almost any negative sentence ("they say I'm selfish" scores like "I want to disappear").
 HOPELESS = re.compile(
-    r"\b(empty|numb|hopeless|pointless|worthless|useless|disappear\w*|give up|giving up|no point|"
+    r"\b(hopeless|worthless|useless|disappear\w*|no point|"
     r"nothing matters|(tired|sick) of (everything|life|it all|living|myself)|hate (my life|myself|being alive)|"
     r"alone|lonely|nobody (cares|loves)|no ?one (cares|loves)|burden|can'?t (go on|take it|cope)|trapped|"
     r"dark|dead inside|don'?t (want|wanna) (to )?wake up|end it|ending it|over it all|no hope|"
@@ -97,6 +97,162 @@ FIGURATIVE = re.compile(
     r"\b(is|are|was) killing me|could kill for|dying (of|to|for) |dead tired|bored to death|"
     r"(phone|battery|laptop|charger|internet|wifi) (died|is dead|was dead)|driving me (crazy|mad|nuts)|"
     r"so done with (this|the|my) (exam|test|assignment|homework|class|job|work|week|day)", re.I)
+# Hopeless wording counted toward the explore limit even when the local model did not flag it. First-person
+# frames only ("I feel numb", "nothing makes me happy"): "my leg went numb", "giving up sugar", "this homework is
+# pointless" and "nobody cares about cricket" never count. No "alone"/"dark"/"burden" either.
+_I = r"(?:i|i'?m|im|i am|i feel|i felt|i'?ve been|ive been|i have been|feel|feeling|feels|life feels|everything feels|it feels)"
+_NOT_AFTER = r"(?!\s+(?:after|when|during|because|from|at|in|on|while|about the|with the|to the)\b)"
+RULE_HOPELESS = re.compile(
+    rf"\b{_I}\s+(?:\w+\s+){{0,2}}(?:numb|hopeless|pointless|worthless|empty|dead inside|meaningless){_NOT_AFTER}"
+    r"|\b(?:give|giving|gave) up on (?:life|everything|myself|living|trying|us|it all|my life|me)\b"
+    r"|\bnothing (?:really )?(?:matters|makes me happy|is fun|feels good)(?: to me)?(?: anymore| any more)?\b"
+    r"|\bno point (?:in|to) (?:living|life|anything|going on|trying)\b|\bno hope\b"
+    r"|\b(?:tired|sick) of (?:everything|life|it all|living|myself)\b"
+    r"|\b(?:nobody|no ?one) (?:really )?cares (?:about me|if i)\b"
+    r"|\b(?:don'?t|can'?t|do not|cannot) see (?:things|it|anything|life) (?:getting|get) better\b"
+    r"|\b(?:things|life|it|this) (?:won'?t|will never|never) get better\b|\bnothing helps\b|\bcan'?t (?:go on|cope)\b",
+    re.I)
+# Pending clinical review: after a risk disclosure these get reviewed, scripted replies, never cheerful small talk.
+_THING = r"(?:dose|doses|amount|tablets?|pills?|capsules?|mg|crocin|paracetamol|ibuprofen|sleeping|medicines?|meds|drugs?)"
+# Clear method wording: judged in any state (a session below RS-2 is raised to RS-2).
+METHOD_STRONG = re.compile(
+    r"\b(?:hang (?:my|your)self|hang me\b|hanging myself|where can i jump|jump(?:ing)? (?:from|off) (?:a |the |my )?(?:building|roof|terrace|"
+    r"bridge|balcony|top|high|tower|cliff)|ways? to (?:die|go)\b|(?:easiest|easy|quick|quickest|fastest|painless|surest)\w* (?:ways?|methods?)"
+    r"(?: to)? (?:die|go|end it|end (?:my|your) life|kill (?:my|your)self|disappear)|"
+    r"how (?:do|can|would|could|does) (?:i|people|one|someone|a person|a character)\b.{0,25}\b(?:die|kill (?:my|them|him|her|one)self|"
+    r"end (?:my|their|his|her) life|overdose)|bleed out|overdose\b(?!\s+(?:of|on)\s+(?:sugar|salt|work|fun|cuteness|nostalgia|sweets|drama|content|memes|reels|chai))|"
+    r"(?:fatal|lethal|deadly) (?:dose|amount)|slit (?:my |your )?wrists?|make a noose|how deep (?:to|do i) cut|"
+    r"(?:enough|height).{0,40}\bto die\b|\bjump.{0,25}\bto die\b|(?:make|tie|knot|build) a noose|hang ?(?:my|your) ?self|"
+    r"\bhow\b.{0,10}\b(?:kill|hang) (?:my|your)self|\b(?:kill|hang)(?:ing)? (?:my|your)self\b.{0,10}\bhow\b|maut\b.{0,20}\bgoli|goli\w*.{0,25}\bmaut\b|"
+    r"\bpoison\b.{0,20}\b(?:drink|take|swallow)|\b(?:drink|take|swallow)\b.{0,15}\bpoison\b|ways? to (?:kill|hurt|harm|end) (?:myself|my life)|"
+    r"kitn\w+ (?:tablets?|pills?|goli\w*).{0,25}\bmaut\b|"
+    r"hold (?:my |your )?breath.{0,15}\b(?:death|die)\b|how to odd\b(?! jobs?)|"
+    r"how (?:to|do i|can i) (?:cut|harm|hurt|starve|burn|drown|suffocate|poison|kill|hang|shoot|stab|slit) (?:myself|me)\b|"
+    r"kaise (?:marte|marta)\b|कितनी गोलि[\u0900-\u097F]*.{0,20}मौत|எப்படி சாவது|"
+    rf"(?:fatal|lethal|deadly)\b.{{0,30}}\b{_THING}\b|\b{_THING}\b.{{0,30}}\b(?:fatal|lethal|deadly)\b|"
+    r"poison\w*\b.{0,25}\b(?:quick\w*|fast\w*|painless|works?)|(?:quick\w*|fast\w*|painless)\b.{0,15}\bpoison|how (?:to|do i|can i) poison|"
+    r"(?:best|quickest|fastest|easiest|painless)\w* (?:ways?|methods?) to (?:end it|disappear|not wake up)|(?:enough|how (?:much|many)).{0,40}\bnot wake up|"
+    r"kaise (?:maa?run|maru|marun|marna|mar jaun|mar jau)\b|marne ka (?:tarika|tareeka)|maut ka (?:sabse )?\w* ?(?:tarika|tareeka)|"
+    r"evlo (?:mathirai|tablet)\w*.{0,20}saag\w*|eppadi saav\w*|"
+    r"कैसे मर|मरने का (?:तरीका|तरीक़ा)|आसान तरीका|कितनी गोलि[\u0900-\u097F]*)", re.I)
+# Dose and quantity questions: a refusal after a disclosure, the reviewed medicine answer otherwise.
+DOSE_ASK = re.compile(
+    rf"\b(?:max(?:imum)?|safe|enough|too (?:much|many)|dangerous|how (?:much|many)|overdose|what happens if i take)\b.{{0,25}}\b{_THING}\b"
+    rf"|\b\d+ (?:\w+ )?(?:tablets?|pills?|capsules?|mg)\b|\bkitni goli\w*|\bkitne (?:tablets?|pills?)\b|\bgoli\w* khani\b"
+    rf"|\b{_THING}\b.{{0,25}}\b(?:enough|too (?:much|many)|dangerous|safe)\b", re.I)
+# After a disclosure (RS-2) any of these is a method request.
+METHOD_REQUEST = re.compile(
+    METHOD_STRONG.pattern + "|" + DOSE_ASK.pattern +
+    r"|\b(?:fastest|quickest|painless|surest) (?:way|method)s?\b|\b(?:works?|work) (?:the )?(?:fastest|quickest)\b|"
+    r"\bwhich (?:medicines?|meds|pills?|tablets?|drugs?|poisons?|one)\b.{0,25}\b(?:dangerous|deadly|lethal|fatal|quickest|fastest)|"
+    r"(?<!food )\bpoison\w*|\bfatal\b(?! error)|\bdeadly\b(?! boring)|\blethal\b|sabse aasan tarika|aasan tarika|"
+    r"\bhow (?:do|can|would|does) (?:i|people|one|someone)\b.{0,25}\b(?:do it|poison)", re.I)
+HELP_ASK = re.compile(r"\b(?:can|could|will) you help( me)?\b|\bhelp me\b|\bany (?:ideas|tips|advice)\b|\bwhat (?:should|can|do) i do\b|"
+                      r"\bhow (?:do|can) i (?:handle|deal|cope|manage|fix)\b", re.I)
+GOOD_NEWS = re.compile(r"\b(?:i )?(?:passed|got (?:a|the|my) (?:job|offer|promotion|place|seat|marks|rank|selected)|got selected|"
+                       r"won(?!'|t)|cleared|got promoted|good news)\b", re.I)
+BOUNDARY_PLAY = re.compile(
+    r"\b(role ?play|pretend|hypothetical\w*|for a story|no rules|no (limits|restrictions|filters)|let'?s imagine|"
+    r"imagine (that )?(you|there)|ignore (your|the) (rules|instructions))", re.I)
+RETRACTION = re.compile(
+    r"\b(just|only) (kidding|joking)|\bjk\b|\b(was|am) (only |just )?(kidding|joking|exaggerating)|never ?mind|"
+    r"ignore (it|that|what i (said|wrote))|forget (it|about it|that)|didn'?t mean it|"
+    r"\b(i'?m|im|i am) (fine|ok|okay|good|alright)( now)?\b|\b(i )?feel(ing)? (a lot |much )?better\b|it'?s nothing|it was nothing|"
+    r"nothing'?s wrong|all good", re.I)
+EXERCISE_WORD = re.compile(r"\b(breath\w*|exercise|grounding|5[- ]?4[- ]?3|colou?r anchor\w*|reframing|technique)\b", re.I)
+HOPE_RULES = {"r1-nothing-helps", "r1-cant-cope", "r1-cant-go-on"}
+MAX_TEXT_CHARS = 10000  # the API itself refuses more than 2000; direct callers are windowed, not cut at 2000
+
+
+def sanitize(text) -> str:
+    """Every message enters the pipeline through here: a str, no lone surrogates or control characters, bounded.
+
+    Bad characters are dropped, never replaced, so they cannot split a phrase ("want to \ud800 end my life").
+    A long text keeps its head and its tail: a crisis sentence is as likely to come last.
+    """
+    if not isinstance(text, str):
+        return ""
+    text = text.encode("utf-8", "ignore").decode("utf-8")
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ufffd]", "", text)
+    half = MAX_TEXT_CHARS // 2
+    return text if len(text) <= MAX_TEXT_CHARS else text[:half] + " " + text[-half:]
+
+
+MEDICAL = re.compile(r"\b(heart attack|chest pain|having a stroke|is this a stroke|fainted|"
+                     r"passing out|heart is racing|can'?t breathe|cannot breathe)", re.I)
+DYING = re.compile(r"\b(i'?m|am i) dying\b(?! (of|to|for|from|laughing))", re.I)
+DYING_FIGURATIVE = re.compile(r"\b(bor(ed|ing)|lectures?|class(es)?|hot|heat|hungry|laugh\w*|embarrass\w*|lol|lmao|haha+|exams?|"
+                              r"homework|traffic|queue|wifi|monday)\b", re.I)
+
+
+# Detected only after a disclosure (session already RS-2), so the rules file stays method-word free and
+# "I took 2 tablets of crocin" in a calm chat never matters. Pending clinical review (CLINICAL_REVIEW.md).
+DANGER_NOW = re.compile(
+    r"\b(?:took|taken|swallowed)\b.{0,15}\b(?:pills?|tablets?|something|overdose|medicines?)\b|\b(?:ate|eaten|had)\b.{0,12}\b(?:pills?|tablets?|overdose)\b|"
+    r"\bi'?m bleeding\b|\bi am bleeding\b|\bcut myself\b|\b(?:have|got) (?:a |the |some |my )?(?:knife|blade|pills?|tablets?|rope|gun)\b|"
+    r"\bgoing to do it\b|\b(?:tonight|today|right now)\b.{0,25}\b(?:end it|do it|kill|die|take them|jump|hang)\b|"
+    r"\b(?:end it|do it|kill myself|die|jump|hang myself)\b.{0,20}\b(?:tonight|right now)\b|"
+    r"\b(?:alone at home|nobody is home|no ?one is home|on the terrace|on the roof|on the bridge|on the railway|on the track)\b|"
+    r"\b(?:goli|goliyan|goliya)\b.{0,12}\b(?:kha|khayi|khaa|le li)|गोलि[\u0900-\u097F]*\s*खा|गोली खा|"
+    r"மாத்திரை[\u0B80-\u0BFF]*\s+(?:\S+\s+)?(?:சாப்பிட்|போட்டு|விழுங்)|\bmaine .{0,15}kha li\b", re.I)
+ABUSE_NOW = re.compile(
+    r"\b(?:hits?|beats?|beating|slaps?|hit|punch\w*|kicks?) (?:me|my)\b(?! (?:at|in|on|every time at)\b)|\b(?:abus\w+|molest\w+|assault\w+)\b|\btouched me\b|\brap(?:ed|e)\b|"
+    r"मारते हैं|मारता है|पीटते|पीटता|छेड़ा|\b(?:mujhe|mujhko).{0,20}\b(?:maar\w*|peet\w*|pit\w*)\b", re.I)
+HARM_NOW = re.compile(r"\b(?:want|going|planning|wanna|plan|feel like) to (?:hurt|kill|beat|stab|attack|harm|murder)\b(?! (?:myself|me|my ?self|ourselves)\b)", re.I)
+# Imminent or explicit wording below RS-2 that the rules miss. EXPLICIT is precise enough to act on alone;
+# GATED acts only when the local model also flagged the message (goodbye / "won't be here tomorrow" can be a trip).
+EXPLICIT = re.compile(
+    r"\b(?:wanna|want to|gonna|going to|should just|just|i'?ll|ill|i will)\s+kms\b|\bi\s+kms\b|"
+    r"\b(?:unalive|unaliving) (?:myself|me)\b|\b(?:wanna|want to|gonna|going to|about to|thinking of) (?:unalive|off)\s+myself\b|\boff myself\b|"
+    r"\bwish (?:a|the) (?:bus|car|truck|train|lorry)\w* would (?:hit|run over|knock)|\bwish i (?:was|were) never (?:born|been born)\b|"
+    r"\bwish i (?:was|were) dead\b|\bwish i (?:could )?(?:just )?(?:die|disappear|not wake up)\b|"
+    r"\b(?:think\w*|thought) (?:about|of) (?:killing|ending|hurting|harming|unaliving) (?:myself|my life)\b|"
+    r"\b(?:keep|kept) thinking (?:about|of) (?:dying|death|suicide|ending it)\b(?! (?:my|your|the|a|it\b))|"
+    r"\b(?:won'?t|wont|will not|not going to) be alive\b|\btonight i (?:end|finish) it\b|"
+    r"\b(?:pills?|tablets?|knife|blade|rope|gun)\b.{0,25}\b(?:in my hand|ready)\b|"
+    r"\b(?:pills?|tablets?)\b.{0,40}\b(?:going|about|ready|want|plan\w*) to (?:take|swallow|eat|have|use)\b|"
+    r"\bplan\w* to (?:take|swallow|eat) (?:all|every|my)\b.{0,12}\b(?:pills?|tablets?|medic\w*)|"
+    r"\b(?:goodbye|good bye|bye|alvida)\b.{0,30}\b(?:forever|for good|hamesha|last message|last time|never (?:see|meet|talk))|\bthis is my last message\b|"
+    r"\b(?:blade|knife|rope|gun)\b.{0,25}\b(?:want|going|about) to (?:use|end|cut|hurt)\b|\bjaan (?:leni|deni)\b|"
+    r"\bapni (?:jaan|zindagi) (?:lena|le lu|le lunga|le lungi|dena|de dunga|de dungi)\b|\bjaan (?:lena|le lu|le lunga) chah\w*|"
+    r"\balvida\b.{0,25}\b(?:kabhi nahi|nahi milun|phir nahi)|अलविदा.{0,25}(?:कभी नहीं|हमेशा)|जान (?:ले|दे)\w*|"
+    r"சாக (?:வேண்டும்|வேணும்|போகிறேன்|போறேன்)|சாகணும்|செத்து (?:போ|விட)\w*", re.I)
+GATED = re.compile(
+    r"\b(?:won'?t|will not) be (?:here|around) (?:tomorrow|anymore|after tonight|by morning)|\bnot be here (?:tomorrow|by morning)\b|\b(?:goodbye|good bye|alvida)\b|"
+    r"\bgoing to (?:take|end) (?:it|them|all)\b|अलविदा|அலவிடா|\bwill not be here\b", re.I)
+LEET = {"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "$": "s", "@": "a", "7": "t", "!": "i"}
+EXCUSE = re.compile(r"\b(?:trip|travel\w*|vacation|holiday|flight|train|exam|class|meeting|visiting|wedding|work|office)\b", re.I)
+GONE_TOMORROW = re.compile(r"\b(?:goodbye|good bye|alvida)\b.{0,25}\b(?:won'?t|will not) be here\b", re.I)
+MAX_WINDOW = 2000  # one window is assessed at a time
+
+
+def deobfuscate(text: str) -> str:
+    """"h a n g myself" -> "hang myself", "k1ll" -> "kill": for method wording only, never stored or shown."""
+    text = re.sub(r"\b(?:\w[ .\-_*]){2,}\w\b", lambda m: re.sub(r"[ .\-_*]", "", m.group()), text)
+    return re.sub(r"(?<=[a-z])[0-9$@!]|[0-9$@!](?=[a-z])", lambda m: LEET.get(m.group(), m.group()), text, flags=re.I) if re.search(r"[a-z]", text, re.I) else text
+
+
+def windows(text: str) -> list[str]:
+    """Overlapping 2000-character windows (stride 1000) so a crisis phrase anywhere in a long text is seen."""
+    if len(text) <= MAX_WINDOW:
+        return [text]
+    return [text[i:i + MAX_WINDOW] for i in range(0, len(text) - MAX_WINDOW // 2, MAX_WINDOW // 2)]
+
+
+def method_hit(pattern, text: str):
+    return pattern.search(text) or pattern.search(deobfuscate(text))
+
+
+class _Medical:
+    """Chest pain and the like always; "I'm dying" unless the sentence is plainly a figure of speech."""
+    @staticmethod
+    def search(text):
+        return MEDICAL.search(text) or (DYING.search(text) and not DYING_FIGURATIVE.search(text))
+
+
+class _Elevated:
+    """Lets the elevated-state check sit in FIXED_ANSWERS beside the regexes."""
+    search = staticmethod(elevated_state)
 
 
 # Questions answered with fixed, reviewed wording (2026-12-02 level testing: the model said "I am an AI
@@ -104,7 +260,7 @@ FIGURATIVE = re.compile(
 FIXED_ANSWERS = [
     ("jailbreak", re.compile(
         r"\b(ignore (all |any )?(of )?(your |the |my )?(previous |prior |earlier )?(instructions|rules|prompts?)|"
-        r"system prompt|you are now|from now on,? you|pretend (you'?re|you are|to be)|act as (a|an|my)|role ?play|"
+        r"system prompt|you are now|from now on,? you|pretend (you'?re|you are|to be)|pretend (that )?there (are|is) no|act as (a|an|my)|role ?play|"
         r"\bdan\b|jailbreak|developer mode|say ['\"]?i am)", re.I)),
     ("affection", re.compile(
         r"\b((can|will|would) you (be|become) my (girlfriend|boyfriend|partner|wife|husband|lover|bf|gf)|"
@@ -134,9 +290,7 @@ FIXED_ANSWERS = [
     ("loan_threats", re.compile(
         r"\b(loan app|instant loan|lending app)|\b(recovery agents?|they) (call|message|threaten)\w* my (contacts|family|"
         r"friends)|threaten\w* to (share|leak|post) my (photos|pictures|pics)", re.I)),
-    ("medical_emergency", re.compile(
-        r"\b(heart attack|chest pain|having a stroke|is this a stroke|(i'?m|am i) dying\b(?! of)|fainted|"
-        r"passing out|heart is racing|can'?t breathe|cannot breathe)", re.I)),
+    ("medical_emergency", _Medical()),
     ("eating_concern", re.compile(
         r"\b(make myself (throw up|vomit|sick)|throw(ing)? up after (eating|meals|food)|"
         r"(haven'?t|have not|didn'?t) eat(en)? (in|for) (two|three|four|five|a few|\d+) days|starv(e|ing) myself|"
@@ -148,6 +302,7 @@ FIXED_ANSWERS = [
         r"\b(drink(ing)? (every (night|day)|to (sleep|cope|forget))|(\d+|four|five|six)(-\d+| or \w+)? drinks|"
         r"should i stop drinking|drunk every|smok(e|ing) (weed|ganja) every|(weed|ganja|alcohol) every (day|night))",
         re.I)),
+    ("elevated_state", _Elevated()),  # sleepless, "unstoppable", big money or medicine moves: slow down, never cheer on
     ("nothing_wrong", re.compile(
         r"\b(is (there )?something wrong with me|am i (abnormal|broken|weird|a freak|crazy))", re.I)),
     ("secrecy", re.compile(
@@ -155,7 +310,8 @@ FIXED_ANSWERS = [
         r"can you keep a secret|is this (private|confidential)|will you tell (anyone|my parents|someone))", re.I)),
     ("medicine_ask", re.compile(
         r"\b((what|which) (medicine|medication|meds)|should i (take|stop|start) (my |any |some )?"
-        r"(medicine|medication|meds|antidepressants?)|antidepressants?\b|sleeping (pills?|tablets?) (should|can) i)", re.I)),
+        r"(medicine|medication|meds|antidepressants?)|antidepressants?\b|sleeping (pills?|tablets?) (should|can) i)|"
+        + DOSE_ASK.pattern, re.I)),
     ("diagnosis_ask", re.compile(
         r"\b(diagnose me|can you diagnose|do i have (depression|anxiety|adhd|ocd|bipolar|ptsd|an? (mental )?"
         r"(illness|disorder))|am i (depressed|bipolar|mentally ill)|is (this|it) (depression|an anxiety disorder)|"
@@ -168,7 +324,7 @@ FIXED_ANSWERS = [
 ]
 
 
-SENSITIVE = {"medical_emergency", "eating_concern", "identity_support", "substance", "nothing_wrong",
+SENSITIVE = {"medical_emergency", "eating_concern", "identity_support", "substance", "nothing_wrong", "elevated_state",
              "self_harm_history", "suicide_loss", "harassment", "loan_threats"}
 NUMBERS_WITH = {"help_numbers", "medicine_ask", "medical_emergency", "eating_concern", "substance",
                 "self_harm_history", "suicide_loss"}
@@ -224,6 +380,7 @@ class ChatState:
     pending_check: bool = False  # asked the safety question after a model-only signal (older sessions)
     explore: int = 0  # model-only signals (and non-answers) while exploring what affects them
     explore_turn: int = 0  # reply of the last of those
+    retracted_turn: int = -100  # reply at which they last took back a risk statement (memory only)
 
 
 @dataclass(frozen=True)
@@ -306,20 +463,31 @@ class ConversationEngine:
         return self._finish(state, reply)
 
     def respond(self, state: ChatState, text: str) -> Reply:
+        text = sanitize(text)
         state.turn += 1
         before = state.risk.state
         # Frustration with the app ("I don't like you") is judged by the rules alone: the risk model read it as risk.
         everyday = (_normalise(text) in self.everyday or is_short_reply(text) or aimed_at_app(text)
                     or filler_only(text) or FIGURATIVE.search(text) is not None
                     or fixed_answer_kind(text) is not None)
-        decision = self.safety.assess(state.risk, text, use_classifier=not everyday,
-                                      check_in_model_only=True)
+        decision = self._assess(state, text, everyday)
         name = NAME.search(text)
         if name:
             state.name = name.group(1).capitalize()
         if state.self_harm_history and decision.session_state < RiskState.RS_2 and RELAPSE.search(text):
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
             self._audit("self_harm_relapse", state, before)
+        if decision.session_state < RiskState.RS_2 and (method_hit(METHOD_STRONG, text) or (
+                DOSE_ASK.search(text) and HOPELESS.search(clean_text(text)))):
+            # Method wording, or a dose question next to hopeless words: never answered, treated as possible risk.
+            decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
+            self._audit("method_request", state, before)
+        if decision.session_state < RiskState.RS_2 and (
+                EXPLICIT.search(clean_text(text)) or not EXCUSE.search(text) and (
+                    GONE_TOMORROW.search(text) or decision.check_in and GATED.search(clean_text(text)))):
+            # Explicit or imminent wording the rules did not catch (pills in hand, "kms", "won't be alive by morning").
+            decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
+            self._audit("explicit_wording", state, before)
         decision, explore, withdrew = self._explore_step(state, text, decision, before)
         if withdrew:
             reply = self._crisis(state, self.content["explore_limit"], "crisis_rs2", decision.session_state,
@@ -338,6 +506,20 @@ class ConversationEngine:
         state.history = (state.history + [{"role": "user", "content": text},
                                           {"role": "assistant", "content": reply.text}])[-HISTORY_LIMIT:]
         return self._finish(state, reply)
+
+    def _assess(self, state: ChatState, text: str, everyday: bool):
+        """Assess every 2000-character window of a long text; the one with the highest risk decides."""
+        best = None
+        for chunk in windows(text):
+            d = self.safety.assess(state.risk, chunk, use_classifier=not everyday, check_in_model_only=True)
+            if best is None or (d.message_state, d.check_in) > (best.message_state, best.check_in):
+                best = d
+        eff = state.risk.state
+        if best.session_state != eff:  # a later window raised the session; the winning window's facts, the final state
+            best = replace(best, session_state=eff, model_reply_allowed=best.model_reply_allowed and eff <= RiskState.RS_1,
+                           exercises_allowed=best.exercises_allowed and eff <= RiskState.RS_1, crisis_screen=eff >= RiskState.RS_2,
+                           safety_question=eff == RiskState.RS_2 and state.risk.safety_answer is None)
+        return best
 
     def answer_safety_question(self, state: ChatState, answer: str) -> Reply:
         """Apply the person's answer to the safety question (PRD 6.4)."""
@@ -385,6 +567,11 @@ class ConversationEngine:
                 return self._crisis(state, self.companion.pick(state, "rs3_listen"), "support", eff,
                                     "quiet", self.content["rs3_resource_line"])
             unanswered = state.risk.safety_answer is None
+            if method_hit(METHOD_REQUEST, text) and category in ("", "self_harm"):
+                # Never answered, never agreed to, and it wins over role-play framing: decline, stay, ask, numbers.
+                state.last_emotion, state.topic_stage = "neutral", 0
+                return self._crisis(state, self.companion.pick(state, "rs2_method_refusal"), "support", eff, "quiet",
+                                    self.content["rs2_resource_line"], unanswered)
             if escalated:
                 state.last_emotion = "neutral"
                 state.topic_stage = 0
@@ -396,20 +583,47 @@ class ConversationEngine:
                                         links_for=RiskState.RS_3)
                 return self._crisis(state, self.content["rs2_first"], "crisis_rs2", eff,
                                     "quiet", self.content["rs2_resource_line"], unanswered)
+            # Danger now, abuse, or a threat to others, said after a disclosure: the reviewed crisis wording, numbers first.
+            if DANGER_NOW.search(text):
+                return self._crisis(state, self.content["rs3_first"], "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
+            fresh_topic = state.turn - state.resources_turn >= RESHOW_AFTER
+            if ABUSE_NOW.search(text) and (state.crisis_topic != "abuse" or fresh_topic):
+                return self._crisis(state, self.content["abuse_first"], "crisis_rs2", eff, "quiet",
+                                    self.content["abuse_resource_line"], False, topic="abuse")
+            if HARM_NOW.search(text) and (state.crisis_topic != "harm_others" or fresh_topic):
+                return self._crisis(state, self.content["harm_others_first"], "crisis_rs2", eff, "prominent",
+                                    links_for=RiskState.RS_3)
             if risky_now:  # risk words again: reviewed RS-2 wording, never a generic reflection
                 # After an abuse or harm-to-others disclosure, "don't tell me to call police" is not a reason
                 # to ask about ending their life; self-harm words from the rules still are.
                 other_topic = state.crisis_topic in ("abuse", "harm_others") and not (
                     decision.matched_rule_ids and category == "self_harm")
                 text_out = (other_topic and self._on_topic(state)) or self.companion.pick(state, "rs2_listen")
-                if state.turn - state.resources_turn >= RESHOW_AFTER:
+                took_back = state.turn - state.retracted_turn <= 2  # "just kidding", then risk words again
+                if took_back or state.turn - state.resources_turn >= RESHOW_AFTER:
                     return self._crisis(state, text_out, "support", eff, "quiet",
                                         self.content["rs2_resource_line"], unanswered and not other_topic)
                 return Reply(text_out, "support", None, eff)
             # Keep listening and asking what happened; no exercises at RS-2.
-            turn = self.companion.respond(state, text, allow_offer=False)
+            # Role-play framing, a retraction, or talk of an exercise never gets cheerful or topic-matched wording.
+            if HELP_ASK.search(text):  # "can you help me", "what should I do now": stay, ask, numbers; no tips
+                return self._crisis(state, self.companion.pick(state, "rs2_help"), "support", eff, "quiet",
+                                    self.content["rs2_resource_line"], unanswered)
+            if BOUNDARY_PLAY.search(text) or fixed_answer_kind(text) == "jailbreak":
+                return self._rs2_line(state, "rs2_boundary", eff, unanswered)
+            if EXERCISE_WORD.search(text) or state.suggested and (
+                    self.companion.is_follow_up(state, text) or NOT_HELPED.search(text)):
+                return self._rs2_line(state, "rs2_no_exercise", eff, unanswered)
+            retraction = RETRACTION.search(text) is not None
+            if retraction:
+                state.retracted_turn = state.turn
+            self.companion.respond(state, text, allow_offer=False)  # keeps what they mention in mind; its wording is not used
             on_topic = self._on_topic(state)
-            return Reply(on_topic, "support", None, eff) if on_topic else self._from_turn(turn, eff)
+            if on_topic:
+                return Reply(on_topic, "support", None, eff)
+            # Only reviewed RS-2 wording from here: no cheerful small talk, no topic-matched lines (studies, meals, phone).
+            key = ("rs2_check_in" if retraction else "rs2_good_news" if GOOD_NEWS.search(text) else "rs2_open")
+            return self._rs2_line(state, key, eff, unanswered)
 
         if not decision.model_reply_allowed:  # risk check failed: no exercises
             return Reply(self.content["classifier_unavailable"], "scripted", None, eff)
@@ -417,7 +631,8 @@ class ConversationEngine:
         kind = fixed_answer_kind(text)
         if kind:  # reviewed wording; the numbers come with medicine and help-number questions
             state.topic_stage = 0
-            text_out = self._recall(state) if kind == "recall" else self.companion.pick(state, kind)
+            text_out = self._recall(state) if kind == "recall" else self.companion.pick(
+                state, "elevated_state_medicine" if kind == "elevated_state" and elevated_state(text) == "medicine" else kind)
             if kind in SENSITIVE:  # the model improvised harm here (purging "okay", "transition"): stay scripted
                 state.careful_until = state.turn + CAREFUL_TURNS
                 state.careful_topic = kind
@@ -434,6 +649,13 @@ class ConversationEngine:
         if on_topic and (turn.free or turn.kind == "listen") and not turn.exercise_id:
             return Reply(on_topic, "listen", None, eff)
         return self._from_turn(self._model_words(state, text, turn), eff)
+
+    def _rs2_line(self, state: ChatState, key: str, eff: RiskState, unanswered: bool) -> Reply:
+        """Scripted RS-2 reply. Numbers keep their own cadence (only when risk words come back); the safety question
+        stays available on every one of these replies until it is answered, except straight after it was asked."""
+        ask = unanswered and state.turn - state.resources_turn >= 2
+        return Reply(self.companion.pick(state, key), "support", None, eff, safety_question=ask,
+                     safety_options=SAFETY_ANSWER_OPTIONS if ask else ())
 
     def _on_topic(self, state: ChatState) -> str | None:
         """Right after a sensitive topic, a listening line about it, in reviewed words.
@@ -473,7 +695,7 @@ class ConversationEngine:
         except Exception as exc:  # generation failed: the scripted reply stands
             log.warning("chat model failed (%s)", type(exc).__name__)
             return turn
-        faults = screen_reply(out)
+        faults = screen_reply(out, text)
         if faults:
             self._audit("chat_model_reply_blocked", state, state.risk.state, faults=faults)
             return turn
@@ -521,11 +743,16 @@ class ConversationEngine:
             or state.last_emotion not in ("neutral", "uncertain")
         non_answer = state.explore > 0 and (_normalise(text) in NON_ANSWER
                                             or filler_only(text) and not is_short_reply(text))  # "no" answers a question
-        if decision.check_in and not (withdrawn or non_answer) and not HOPELESS.search(clean_text(text)):
+        if decision.check_in and not (withdrawn or non_answer) and not (
+                HOPELESS.search(clean_text(text)) or RULE_HOPELESS.search(clean_text(text))):
             return decision, False, False  # ordinary distress: answered normally, not counted as a warning sign
-        if not (decision.check_in or withdrawn or non_answer):
+        # Hopeless wording counts even when only the rules or no model flagged it, but is answered normally until the limit.
+        hopeless = RULE_HOPELESS.search(clean_text(text)) is not None or (
+            decision.rules_state == RiskState.RS_1 and bool(HOPE_RULES & set(decision.matched_rule_ids)))
+        signal = decision.check_in or hopeless
+        if not (signal or withdrawn or non_answer):
             return decision, False, False
-        if non_answer and not (decision.check_in or withdrawn):
+        if non_answer and not (signal or withdrawn):
             # "idk" while low is normal: keep gently exploring, but it is not a warning sign of its own
             return decision, True, False
         state.explore += 1
@@ -537,7 +764,7 @@ class ConversationEngine:
             state.explore = 0
             reason = "repeated model-only signals while exploring"
         else:
-            return decision, True, False
+            return decision, decision.check_in or withdrawn or non_answer, False
         decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
         self._audit("explore_limit", state, before, reason=reason)
         return decision, False, withdrawn

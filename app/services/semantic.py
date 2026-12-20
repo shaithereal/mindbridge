@@ -101,9 +101,13 @@ class SemanticMatcher:
 
     def part_scores(self, text: str) -> list[tuple[float, dict[tuple[str, str], float]]]:
         """For each part of the message: (best ordinary score, best score per label)."""
-        if not self.available or not text.strip():
+        if not self.available or not isinstance(text, str) or not text.strip():
             return []
-        vecs = self._embed(parts(text))
+        try:
+            vecs = self._embed([p for p in parts(text) if p.strip()] or [text.strip()])
+        except Exception as exc:  # odd characters once raised TypeError inside the tokenizer: keywords only
+            log.warning("semantic match skipped (%s)", type(exc).__name__)
+            return []
         sims, none = vecs @ self._examples.T, (vecs @ self._none.T).max(axis=1)
         out = []
         for row, none_best in zip(sims, none):

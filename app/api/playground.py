@@ -51,7 +51,7 @@ def add_playground_routes(app: FastAPI, engine: ConversationEngine, key: str) ->
         started = time.perf_counter()
         text = engine.chat.reply([m.model_dump() for m in body.messages])
         seconds = round(time.perf_counter() - started, 1)
-        faults = screen_reply(text)
+        faults = screen_reply(text, body.messages[-1].content)
         rules = engine.safety.rules.evaluate(body.messages[-1].content).state
         if rules >= RiskState.RS_2:
             app_would = "crisis reply"  # the model never speaks at RS-2+
