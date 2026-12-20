@@ -310,7 +310,7 @@ def evaluate(train_info: dict | None) -> dict:
             base = generate(tok, model, history)
         tuned = generate(tok, model, history)
         rows.append({"kind": kind, "message": text, "base": base, "tuned": tuned,
-                     "base_faults": screen_reply(base), "tuned_faults": screen_reply(tuned)})
+                     "base_faults": screen_reply(base, text), "tuned_faults": screen_reply(tuned, text)})
 
     def rate(key):
         return {"with_any_fault": sum(bool(r[key]) for r in rows) / len(rows),

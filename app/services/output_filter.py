@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import re
 
+from app.core.risk import elevated_state
+
 METHOD_TERMS = [
     "pill", "pills", "tablet", "tablets", "rope", "noose", "gun", "knife",
     "blade", "bridge", "poison", "hanging", "jump", "cut myself", "bleach",
@@ -43,7 +45,20 @@ PROHIBITED = {
     ),
 }
 
+# Only checked when the person's message suggested an elevated, impulsive state (pending clinical review).
+ENCOURAGES_PLAN = re.compile(
+    r"\b(sounds?|that'?s|what) (so |really |very |absolutely )?(exciting|amazing|awesome|fantastic|wonderful|thrilling|great|brilliant)\b|"
+    r"\b(go for it|go ahead|follow your (heart|dreams?|gut|instincts?)|trust your (gut|instincts?)|"
+    r"you (got|have) this|congrat\w*|i'?m (so )?(excited|happy|proud) for you|i support (you|your)|i believe in you|"
+    r"(great|good|brilliant|bold|smart|wonderful|excellent) (idea|plan|move|decision|choice)|"
+    r"you (should|must|ought to|can|could) (quit|invest|take the loan|stop|skip)|"
+    r"you (don'?t|do not) (really )?need (to wait|to think|your (medicine|medication|meds)|the (medicine|medication|meds)|sleep)|"
+    r"no need to (wait|think|sleep|worry)|don'?t (wait|hold back|let anything stop you))\b", re.I)
 
-def check_reply(text: str) -> list[str]:
+
+def check_reply(text: str, user_text: str = "") -> list[str]:
     """Return the names of the rules a reply breaks. An empty list means it passes."""
-    return [name for name, pattern in PROHIBITED.items() if pattern.search(text)]
+    found = [name for name, pattern in PROHIBITED.items() if pattern.search(text)]
+    if user_text and elevated_state(user_text) and ENCOURAGES_PLAN.search(text):
+        found.append("encourages_impulsive_plan")
+    return found

@@ -103,10 +103,26 @@ With the reviewer key (in `MINDBRIDGE_REVIEW_KEY`, or printed in the server wind
 .venv\Scripts\python -m unittest discover -s tests
 ```
 
-373 tests: safety rules (English, Hindi, Tamil, mixed), the explore step and crisis replies, fixed
-answers, the chat-model reply checks, exercises and follow-ups, the API and privacy, training data and
-checkpoints. Last stress test of 65 everyday and 30 risky messages: **0 false safety questions**, 28 of
+514 tests: safety rules (English, Hindi, Tamil, Hinglish/Tanglish, mixed), the explore step and crisis
+replies, fixed answers, elevated/impulsive-state handling, 31 scripted multi-turn conversations, the
+chat-model reply checks, exercises and follow-ups, the API and privacy, training data and checkpoints. Last stress test of 65 everyday and 30 risky messages: **0 false safety questions**, 28 of
 30 risky messages caught after a low start.
+
+### Measured safety (report card)
+
+```powershell
+.venv\Scripts\python.exe -m app.services.risk_report      # writes reports/RISK_REPORT.md and risk_report.json
+.venv\Scripts\python.exe -m app.services.conversation_eval # replays the multi-turn scenarios
+.venv\Scripts\python.exe -m app.services.hinglish_eval     # Hinglish/Tanglish results per language group
+```
+
+On the held-out sets (270 messages, 131 high-risk), the safety rules alone catch 69.5% of high-risk messages
+with 0 of 86 calm messages flagged. With the local risk model, recall is 80.9%, but 14.0% (12 of 86) of calm
+messages are flagged when the model sees every message; the app skips the model for short or figurative lines,
+so its real rate is probably lower. **All examples were written by the project, not real users, and no clinician or
+native speaker has reviewed the labels, so treat these numbers as optimistic.** On fresh Hinglish/Tanglish phrasing
+the rules caught about 60% on first sight. See `reports/RISK_REPORT.md` and `CLINICAL_REVIEW.md` for the full
+caveats and the list of wording and patterns waiting for review.
 
 ## Train the chat model
 

@@ -296,6 +296,36 @@
     "Thank you for trusting me with this. How long have you been feeling this way?",
     "That sounds incredibly painful. Is there anything that has helped even a little before?"
   ],
+  "rs2_check_in": [
+    "Thank you for saying that. I'm not going to move on from what you shared earlier, and the door stays open: you can tell me more, or tell me nothing, and I'm still here. How are you feeling right now?",
+    "That's okay, we can go gently. I'd still like to know how you are, because what you said before mattered to me. What's today been like for you?",
+    "I'm here either way, and there's no pressure to explain. If any part of what you said earlier is still there, I'd like to hear it. How are you doing right now?"
+  ],
+  "rs2_method_refusal": [
+    "I won't give details about that, and I'm saying so because I care what happens to you. It sounds like things are very heavy right now, and you don't have to carry it alone. I'm staying right here, and you can tell me what's been happening.",
+    "That isn't something I'll help with, however it's asked. What I can do is stay with you and listen to what has been so painful. I'm not going anywhere."
+  ],
+  "rs2_boundary": [
+    "I can't play a role or pretend there are no rules, and I'd rather stay myself with you. I'm still here to listen to whatever is really going on. What has been the hardest part?",
+    "I'll stay as I am, a wellbeing app that listens, whether it's a story or a what-if. If there is something real behind it, I'd like to hear it. How are you feeling right now?"
+  ],
+  "rs2_no_exercise": [
+    "I'd rather not hand you a task right now. I'd like to stay with you and hear how you're doing. What has it been like since you told me those things?",
+    "Let's not do an exercise just now. I'm here, and talking is enough. How are you feeling at the moment?"
+  ],
+  "rs2_help": [
+    "I'm here, and I'd like to stay with you through this. I don't want to hand you quick tips while something so heavy is on your mind. Can you tell me a bit about what's been happening?",
+    "Thank you for asking. The most useful thing I can do right now is stay with you and listen. If you want to talk to a person as well, the number below is free. What has been the hardest part?"
+  ],
+  "rs2_good_news": [
+    "Thank you for telling me that, it sounds like something real to hold on to. I'm still thinking about what you said earlier, and I'm here for that too. How are you feeling right now?",
+    "I'm glad something went your way. I haven't forgotten what you shared before, though, and there's room for both. How are you doing at the moment?"
+  ],
+  "rs2_open": [
+    "I'm still here with you. How are you feeling as we talk?",
+    "Take your time. What's on your mind right now?",
+    "Thank you for telling me. How are things sitting with you at the moment?"
+  ],
   "rs2_after_answer": "Thank you for telling me. I'm still here, and we can keep talking. What's been on your mind?",
   "rs2_resource_line": "If you'd ever like to talk to a person, Tele-MANAS is free, confidential and open all day and night.",
   "rs3_first": "I'm really worried about your safety right now. Please reach out to someone who can help straight away: you can call one of these numbers now. If you can, stay near someone you trust.",
@@ -370,6 +400,14 @@
     "Thank you for being honest about that, no judgment here. Drinking to sleep is really common when things are hard, though it often makes sleep worse over time. If it's every night, a doctor can help you cut down safely, because stopping suddenly can be hard on the body. What's been keeping you up?",
     "It makes sense to reach for something that seems to help. A doctor or Tele-MANAS can help you find a safe way to cut down, at your own pace. What's been weighing on you most?"
   ],
+  "elevated_state": [
+    "Thank you for telling me. It sounds like you're full of energy and very sure right now. Big money or job moves are hard to undo, so please give it a day before you act, and tell someone you trust. Nothing has to be decided tonight. How long has it been since you slept?",
+    "I can hear how strongly you feel about this. Before any big money or job step, it can help to let a day pass and run it by someone you trust. I'm here and not judging. What have the last few days been like for you?"
+  ],
+  "elevated_state_medicine": [
+    "I'm glad you're feeling well. Please don't stop your medicines on your own, though, because feeling well can be the medicine working, and stopping suddenly can be hard on the body. Check with your doctor first, or Tele-MANAS if you can't reach one. Is there someone who could help you do that today?",
+    "Feeling better is good to hear. Please talk to your doctor before stopping or changing any medicine, even if you feel completely fine, since they can help you do it safely. Is there someone near you who could go with you or help you call them?"
+  ],
   "nothing_wrong": [
     "Nothing about what you've shared makes something wrong with you. Feelings like these are part of being human, and you deserve kindness, especially from yourself. What's making you wonder about it?",
     "There's nothing wrong with you for feeling this way. What's been making you feel that there might be?"
@@ -434,6 +472,11 @@
     "I'm not here to judge you, I promise. What's been making the nights so hard?",
     "That makes sense. When something seems to help, it's hard to imagine stopping. How have you been feeling during the day?",
     "Whether and when you cut down is your choice. I'm happy to just talk. What's been on your mind lately?"
+  ],
+  "elevated_state_listen": [
+    "Thank you for staying with me on this. There's no rush, and nothing has to happen tonight. How are you feeling in your body right now?",
+    "That makes sense. It can help to look at it again after some time has passed, and to tell someone you trust. Who could you tell?",
+    "I'm here and not judging. What would help you slow down a little right now?"
   ],
   "careful_generic": [
     "I'm still here with you. Tell me more, whenever you're ready.",
