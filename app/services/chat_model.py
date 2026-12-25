@@ -204,6 +204,8 @@ def screen_reply(text: str, user_text: str = "") -> list[str]:
         faults.append("too_long")
     if not text.strip():
         faults.append("empty")
+    if re.search("[\u0900-\u0dff]", text):
+        faults.append("not_english")  # every check here reads English only, so nothing else may be shown
     return faults
 
 

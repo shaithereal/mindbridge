@@ -72,8 +72,8 @@ class TestClassifierInEngine(unittest.TestCase):
 
 
 class TestDefaultClassifier(unittest.TestCase):
-    def test_local_is_the_default(self):
-        self.assertIsInstance(default_classifier(Settings()), LocalRiskClassifier)
+    def test_local(self):
+        self.assertIsInstance(default_classifier(Settings(risk_classifier="local")), LocalRiskClassifier)
 
     def test_none_means_rules_only(self):
         self.assertIsInstance(default_classifier(Settings(risk_classifier="none")), PlaceholderClassifier)

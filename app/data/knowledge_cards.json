@@ -1,0 +1,477 @@
+{
+ "_note": "Facts paraphrased from the linked pages, which were read on the date shown. Checked by the developer, not by a clinician.",
+ "cards": [
+  {
+   "id": "sleep-hours",
+   "questions": [
+    "How many hours of sleep do adults need?",
+    "Is 6 hours of sleep enough?",
+    "How much should I sleep?"
+   ],
+   "fact": "Adults aged 18 to 60 need 7 or more hours a night. From 61 to 64 it is 7 to 9 hours, and from 65 it is 7 to 8.",
+   "limits": "One short night does not mean something is wrong.",
+   "source": "https://www.cdc.gov/sleep/about/index.html",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "caffeine-timing",
+   "questions": [
+    "Can I drink coffee in the evening?",
+    "Can I have chai in the evening?",
+    "How long before bed should I stop tea or coffee?",
+    "How long does caffeine last?",
+    "Does coffee stop me sleeping?"
+   ],
+   "fact": "Caffeine can affect you for up to 8 hours. Stop tea and coffee at least 6 hours before bed.",
+   "limits": "Pregnancy or medicines can change this: suggest asking a doctor.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "caffeine-amount",
+   "questions": [
+    "How much coffee is too much?",
+    "How many cups of coffee a day is okay?"
+   ],
+   "fact": "For most healthy adults, up to about 400 mg of caffeine a day, roughly two to three 12-ounce cups of coffee, is not generally linked to bad effects. People differ a lot.",
+   "limits": "Pregnancy, breastfeeding, health conditions or medicines change this: suggest asking a doctor.",
+   "source": "https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "caffeine-tea-coffee",
+   "questions": [
+    "Does tea have less caffeine than coffee?",
+    "How much caffeine is in tea?",
+    "Is green tea okay at night?"
+   ],
+   "fact": "A 12-ounce black tea has about 71 mg of caffeine and green tea about 37 mg. Brewed coffee has about 113 to 247 mg.",
+   "limits": "Amounts vary with how it is made.",
+   "source": "https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "caffeine-signs",
+   "questions": [
+    "What are signs of too much caffeine?",
+    "Can coffee make me anxious or jittery?"
+   ],
+   "fact": "Too much caffeine can cause a faster heartbeat, jitters, anxiety, an upset stomach, headache and poor sleep.",
+   "limits": "Do not say caffeine is the cause for this person. Chest pain or a racing heart that worries them needs a doctor.",
+   "source": "https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "caffeine-cut",
+   "questions": [
+    "How do I cut down on coffee?",
+    "Should I quit coffee suddenly?"
+   ],
+   "fact": "Cutting back on caffeine little by little is easier, because stopping suddenly can feel unpleasant.",
+   "limits": "General guidance, not a judgement of one person.",
+   "source": "https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "decaf",
+   "questions": [
+    "Does decaf have caffeine?"
+   ],
+   "fact": "Decaf still has a little caffeine, about 2 to 15 mg in an 8-ounce cup.",
+   "limits": "General guidance, not a judgement of one person.",
+   "source": "https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "naps",
+   "questions": [
+    "Are naps bad?",
+    "How long should a nap be?",
+    "Is it good to sleep in the afternoon?"
+   ],
+   "fact": "A short nap can make you more alert. Adults should keep it to 20 minutes, earlier in the afternoon.",
+   "limits": "Night-shift workers are different: naps are encouraged. If they have ongoing trouble sleeping at night, the advice is not to nap.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "naps-insomnia",
+   "questions": [
+    "Should I nap if I can't sleep at night?",
+    "I slept badly, should I nap today?"
+   ],
+   "fact": "If you regularly struggle to sleep at night, it helps not to nap in the day and to keep your usual hours after a bad night.",
+   "limits": "Someone too sleepy to drive should rest and not drive.",
+   "source": "https://www.nhs.uk/conditions/insomnia/",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "phone-bed",
+   "questions": [
+    "Is using my phone in bed bad?",
+    "Does screen time affect sleep?",
+    "How long before bed should I stop using my phone?"
+   ],
+   "fact": "Turn devices off at least 30 minutes before bed; an hour is better. Their light can make it harder to fall asleep.",
+   "limits": "No blame.",
+   "source": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "wind-down",
+   "questions": [
+    "How do I relax before bed?",
+    "What should I do before sleeping?",
+    "What is a good bedtime routine?"
+   ],
+   "fact": "Keep the last hour before bed for quiet things such as a bath, a book, calm music or slow breathing.",
+   "limits": "General guidance, not a judgement of one person.",
+   "source": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "cant-sleep-20",
+   "questions": [
+    "What should I do if I can't fall asleep?",
+    "I'm lying awake in bed, what do I do?",
+    "I woke up at night and can't go back to sleep"
+   ],
+   "fact": "If you are still awake after about 20 minutes, get up and do something relaxing in dim light. Go back to bed when you feel sleepy, and don't force it.",
+   "limits": "General guidance, not a judgement of one person.",
+   "source": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "racing-mind",
+   "questions": [
+    "My mind races at night, how do I stop it?",
+    "How do I stop thinking when I go to bed?"
+   ],
+   "fact": "Writing down worries or a to-do list for tomorrow before bed can help clear your mind.",
+   "limits": "Listen first. If worry is heavy or constant, a doctor or counsellor can help.",
+   "source": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "regular-times",
+   "questions": [
+    "Should I sleep at the same time every day?",
+    "How do I fix my sleep schedule?",
+    "Is it okay to sleep late on weekends?"
+   ],
+   "fact": "Going to bed and getting up at the same time every day helps. Keep weekends within about an hour of weekdays.",
+   "limits": "Shift workers may not be able to.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "bedroom",
+   "questions": [
+    "What is the best bedroom for sleep?",
+    "Should my room be dark and cool?",
+    "How do I sleep with noise around?"
+   ],
+   "fact": "A quiet, dark and cool room helps sleep. Curtains, an eye mask, earplugs or steady background noise can help.",
+   "limits": "Not everyone controls their room; keep ideas small.",
+   "source": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "heavy-dinner",
+   "questions": [
+    "Is it bad to eat late at night?",
+    "Does dinner time affect sleep?",
+    "How long before bed should I eat?"
+   ],
+   "fact": "A big meal within a few hours of bedtime can make it harder to sleep.",
+   "limits": "Never suggest skipping meals, dieting or weight loss.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "exercise-sleep",
+   "questions": [
+    "Does exercise help sleep?",
+    "Is it bad to exercise at night?",
+    "When should I exercise for better sleep?"
+   ],
+   "fact": "Regular activity in the day can help you sleep. If exercise close to bedtime keeps you up, try it earlier; avoid hard exercise in the last hour before bed.",
+   "limits": "Some sources suggest a longer gap; do what suits the person.",
+   "source": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "exercise-amount",
+   "questions": [
+    "How much exercise do I need?",
+    "How many minutes should I walk every day?",
+    "Is 30 minutes of exercise enough?"
+   ],
+   "fact": "Adults need at least 150 minutes of moderate activity a week, such as 30 minutes on 5 days, plus muscle work on 2 days.",
+   "limits": "A health condition or injury needs a doctor's advice first.",
+   "source": "https://www.cdc.gov/physical-activity-basics/guidelines/adults.html",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "exercise-little",
+   "questions": [
+    "Is a little exercise better than nothing?",
+    "I have no time to exercise, does a short walk help?"
+   ],
+   "fact": "Some activity is better than none. It can be split into short bouts through the week and still help.",
+   "limits": "General guidance, not a judgement of one person.",
+   "source": "https://www.cdc.gov/physical-activity-basics/guidelines/adults.html",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "sleep-cycles",
+   "questions": [
+    "What are the stages of sleep?",
+    "What is REM sleep?",
+    "How long is a sleep cycle?"
+   ],
+   "fact": "Sleep runs in cycles of about 80 to 100 minutes, usually four to six a night, moving between REM and non-REM sleep. Brief waking between cycles is possible.",
+   "limits": "General guidance, not a judgement of one person.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep/stages-of-sleep",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "deep-sleep",
+   "questions": [
+    "What is deep sleep?",
+    "When does deep sleep happen?"
+   ],
+   "fact": "Deep sleep is the third stage of non-REM sleep. Most of it comes early in the night, and it falls as we get older.",
+   "limits": "MindBridge cannot measure sleep stages.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep/stages-of-sleep",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "dreams",
+   "questions": [
+    "When do we dream?",
+    "Why do I dream more in the morning?"
+   ],
+   "fact": "Dreams usually happen in REM sleep, which is more common later in the night.",
+   "limits": "Do not interpret dreams.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep/stages-of-sleep",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "night-waking",
+   "questions": [
+    "Is it normal to wake up at night?",
+    "Why do I wake up in the middle of the night?"
+   ],
+   "fact": "Waking briefly between sleep cycles can happen on an ordinary night.",
+   "limits": "If it happens often and they are tired in the day, suggest a doctor.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep/stages-of-sleep",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "why-sleep",
+   "questions": [
+    "Why is sleep important?",
+    "What does sleep do for the body?"
+   ],
+   "fact": "Sleep helps you think clearly, learn, remember, react and get along with others, and it helps the body stay healthy.",
+   "limits": "Do not frighten.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep/why-sleep-important",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "sleep-memory",
+   "questions": [
+    "Does sleep help me study or remember?",
+    "Should I study all night before an exam?"
+   ],
+   "fact": "Sleep helps with learning and forming long-term memories. Too little makes it harder to focus and think clearly.",
+   "limits": "No blame about exams.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep/why-sleep-important",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "sleep-hunger",
+   "questions": [
+    "Does lack of sleep make me hungry?",
+    "Why do I crave junk food when I'm tired?"
+   ],
+   "fact": "Poor sleep is linked to more hunger and to eating more sweet, salty and fatty food.",
+   "limits": "Never comment on weight or suggest dieting.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep/why-sleep-important",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "sleep-immunity",
+   "questions": [
+    "Does poor sleep make me sick?",
+    "Can lack of sleep cause colds?"
+   ],
+   "fact": "People who don't sleep enough may be more likely to catch colds and other infections.",
+   "limits": "Do not say it caused an illness.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep/why-sleep-important",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "short-nights",
+   "questions": [
+    "What happens if I sleep 5 hours for a few days?",
+    "Can I get used to less sleep?"
+   ],
+   "fact": "Losing even 1 to 2 hours a night for several nights can affect you as if you had not slept for a day or two.",
+   "limits": "Do not frighten.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep-deprivation/health-effects",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "signs-lack",
+   "questions": [
+    "How do I know if I'm not sleeping enough?",
+    "What are signs of sleep deprivation?",
+    "Why am I tired after sleeping?"
+   ],
+   "fact": "Signs of too little sleep include being very tired in the day, not feeling fresh on waking, and dozing off while reading, watching TV or sitting in traffic.",
+   "limits": "These have other causes too. If it goes on, suggest a doctor.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep-deprivation/health-effects",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "sleepy-driving",
+   "questions": [
+    "Is it safe to drive when sleepy?",
+    "I slept very little, can I drive?"
+   ],
+   "fact": "Don't drive when you are sleepy. Lack of sleep can affect driving as much as alcohol or more.",
+   "limits": "Be clear, not scary.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep-deprivation/health-effects",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "sleep-mood",
+   "questions": [
+    "Does lack of sleep affect mood?",
+    "Why am I irritable when I don't sleep?"
+   ],
+   "fact": "Too little sleep can make it harder to control emotions, make decisions and concentrate.",
+   "limits": "Do not diagnose.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep-deprivation/health-effects",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "night-shift",
+   "questions": [
+    "How do I sleep after a night shift?",
+    "How can shift workers sleep better?"
+   ],
+   "fact": "After night shifts, allow more time for sleep, block light and noise, keep lights bright at work, and keep caffeine to the first part of the shift. Naps help.",
+   "limits": "If they still cannot sleep or adjust, suggest a doctor.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "alcohol-sleep",
+   "questions": [
+    "Does alcohol help you sleep?",
+    "Is a drink before bed okay?"
+   ],
+   "fact": "It is best to avoid alcohol before bed.",
+   "limits": "No judgement. If drinking worries them, suggest a doctor.",
+   "source": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "smoking-sleep",
+   "questions": [
+    "Does smoking affect sleep?"
+   ],
+   "fact": "Avoid nicotine before bed; the advice ranges from an hour or two to 6 hours.",
+   "limits": "No judgement.",
+   "source": "https://www.nhs.uk/conditions/insomnia/",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "bad-night",
+   "questions": [
+    "What should I do after a bad night's sleep?",
+    "Should I sleep in after a bad night?"
+   ],
+   "fact": "After a bad night, get up at your usual time and go to bed when you feel sleepy. Don't sleep in.",
+   "limits": "Don't drive if sleepy.",
+   "source": "https://www.nhs.uk/conditions/insomnia/",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "see-doctor",
+   "questions": [
+    "When should I see a doctor about sleep?",
+    "I haven't slept well for months",
+    "Is my sleep problem serious?"
+   ],
+   "fact": "See a doctor if better habits have not helped, if poor sleep has lasted months, or if it makes daily life hard to cope with.",
+   "limits": "Never name a condition or suggest sleeping pills.",
+   "source": "https://www.nhs.uk/conditions/insomnia/",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "snoring-breathing",
+   "questions": [
+    "Is loud snoring a problem?",
+    "My partner says I stop breathing in my sleep",
+    "I wake up gasping"
+   ],
+   "fact": "See a doctor if your breathing stops and starts in sleep, you gasp, snort or choke, or you always feel very tired in the day.",
+   "limits": "Never name a condition. Not an emergency by itself, but worth booking.",
+   "source": "https://www.nhs.uk/conditions/sleep-apnoea/",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  },
+  {
+   "id": "sleep-diary",
+   "questions": [
+    "Should I keep a sleep diary?",
+    "Does tracking sleep help?"
+   ],
+   "fact": "A sleep diary can help you see patterns, and a doctor may ask for one.",
+   "limits": "If tracking makes them anxious, it is fine to stop.",
+   "source": "https://www.cdc.gov/sleep/about/index.html",
+   "checked": "2026-12-25",
+   "status": "developer_reviewed"
+  }
+ ]
+}

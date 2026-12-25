@@ -100,6 +100,7 @@ def dump_state(state) -> dict:
         "pending_check": state.pending_check,
         "explore": state.explore,
         "explore_turn": state.explore_turn,
+        "person": state.person,
     }
 
 
@@ -135,4 +136,5 @@ def restore_session(session_id: str, data: dict) -> tuple[Session, dict]:
         "pending_check": data.get("pending_check", False),
         "explore": data.get("explore", 0),
         "explore_turn": data.get("explore_turn", 0),
+        "person": data.get("person", ""),
     }

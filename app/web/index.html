@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>MindBridge</title>
-  <link rel="stylesheet" href="styles.css?v=3">
-  <script src="app.js?v=2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=4">
+  <script src="app.js?v=4" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -15,6 +15,7 @@
     <span class="brand"><span class="brand-mark" aria-hidden="true"></span>MindBridge</span>
     <nav class="top-actions" aria-label="Main">
       <button type="button" id="open-mood" class="ghost" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg><span>Mood</span></button>
+      <button type="button" id="open-sleep" class="ghost" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>Sleep</span></button>
       <button type="button" id="open-data" class="ghost" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Your data</span></button>
       <button type="button" id="open-help" class="support"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>Get support</span></button>
     </nav>
@@ -28,6 +29,7 @@
         <li><strong>It is not a person, doctor or therapist.</strong> It cannot diagnose you or give advice about medication.</li>
         <li><strong>It is not an emergency service.</strong> It cannot call or contact anyone for you. If you are in danger, press “Get support” at the top to see numbers you can call.</li>
         <li><strong>Your messages stay with MindBridge.</strong> They are never sent to an AI company. MindBridge learns which exercises help from anonymous before-and-after ratings, never from your words. Risk checks are recorded without your words. You can download or delete your data at any time.</li>
+        <li><strong>It keeps sleep and habit notes.</strong> When you mention things like your bedtime or coffee, MindBridge saves the numbers, not your words, on the computer it runs on. They stay after you close this page, until you delete them. Anyone using this browser can see them under “Sleep”.</li>
         <li><strong>This is a prototype.</strong> Its wording has not yet been reviewed by a clinician.</li>
       </ul>
       <form id="consent" novalidate>
@@ -87,6 +89,34 @@
     <ol id="mood-history" class="history"></ol>
   </dialog>
 
+  <dialog id="sleep" aria-labelledby="sleep-title">
+    <h2 id="sleep-title">Your sleep and habits</h2>
+    <p id="sleep-empty" class="small">Nothing saved yet. Tell MindBridge about your night, or fill in a day here.</p>
+    <ul id="sleep-days" class="days"></ul>
+    <form id="sleep-form">
+      <h3>Add or correct a day</h3>
+      <p class="small">Leave out anything you don’t know. Clear every box to remove the day.</p>
+      <div class="habit-grid">
+        <label>Day you woke up <input type="date" id="habit-date" required></label>
+        <label>Went to bed <input type="time" name="bed_time"></label>
+        <label>Woke up <input type="time" name="wake_time"></label>
+        <label>Minutes asleep <input type="number" name="sleep_minutes" min="0" max="1440"></label>
+        <label>Times you woke up <input type="number" name="awakenings" min="0" max="20"></label>
+        <label>Sleep rating, 1 to 5 <input type="number" name="sleep_quality" min="1" max="5"></label>
+        <label>Nap minutes <input type="number" name="nap_minutes" min="0" max="720"></label>
+        <label>Cups of coffee or tea <input type="number" name="caffeine_cups" min="0" max="20"></label>
+        <label>Last coffee or tea <input type="time" name="last_caffeine_time"></label>
+        <label>Exercise minutes <input type="number" name="exercise_minutes" min="0" max="600"></label>
+        <label>Phone in bed <select name="screen_in_bed"><option value="">Not said</option><option value="true">Yes</option><option value="false">No</option></select></label>
+      </div>
+      <p id="sleep-status" class="small" role="status"></p>
+      <div class="row">
+        <button type="submit" class="primary">Save day</button>
+        <button type="button" class="ghost" data-close>Close</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="exercise" aria-labelledby="ex-title">
     <h2 id="ex-title">Exercise</h2>
     <p id="ex-meta" class="small"></p>
@@ -128,13 +158,13 @@
 
   <dialog id="data" aria-labelledby="data-title">
     <h2 id="data-title">Your data</h2>
-    <p>Download everything MindBridge holds about this conversation, or delete it.</p>
+    <p>Download everything MindBridge holds about this conversation and your sleep and habits, or delete it.</p>
     <div class="row">
       <button type="button" id="export" class="primary">Download my data</button>
       <button type="button" id="delete" class="danger">Delete my data</button>
     </div>
     <div id="delete-confirm" hidden>
-      <p><strong>This deletes your conversation, mood check-ins and feedback. It cannot be undone.</strong> A record of risk checks, without your words, is kept for safety review.</p>
+      <p><strong>This deletes your conversation, mood check-ins, sleep and habit notes, and feedback. It cannot be undone.</strong> A record of risk checks, without your words, is kept for safety review.</p>
       <div class="row">
         <button type="button" id="delete-yes" class="danger">Yes, delete everything</button>
         <button type="button" id="delete-no" class="ghost">Keep my data</button>

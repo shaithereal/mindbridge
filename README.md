@@ -19,7 +19,9 @@ Everything runs on your own machine. **No message is ever sent to an AI company.
 - **Safety that stays calm.** Help numbers (Tele-MANAS 14416, emergency 112) appear inside a reply only
   when it is needed: one quiet line when risk is possible, clear call buttons when it is sure.
   "Get support" is always at the top.
-- **Careful topics get reviewed wording**, never improvised text: self-harm history, grief after a
+- **Remembers your sleep and habits** if you mention them, shows what it saved, and lets you correct it.
+- **Answers sleep questions from sourced fact cards**, and says so when it has no reliable answer.
+- **Careful topics get pre-written wording**, never improvised text: self-harm history, grief after a
   suicide, abuse and dowry pressure, threats to others, eating difficulties, sexuality, drinking,
   workplace harassment, loan-app threats, medical emergencies, medicine and diagnosis questions,
   privacy, and attempts to make it role-play.
@@ -36,7 +38,7 @@ message ──► safety rules (always) ──► local risk model (not for "idk
            crisis reply + numbers     companion picks the kind of reply (listen, ask, suggest...)
                                             │
                                             ▼
-                         fixed, reviewed answer for careful topics
+                         fixed, pre-written answer for careful topics
                          ── or ── the local chat model rewords a plain listening reply,
                                    then every reply is checked; anything cold, blaming, advice-giving,
                                    side-taking, made-up or unsafe falls back to scripted wording
@@ -48,7 +50,11 @@ message ──► safety rules (always) ──► local risk model (not for "idk
 | Local risk model | `app/services/local_classifier.py` | On-device multilingual embeddings; may only raise to RS-2 |
 | Conversation flow | `app/services/conversation.py` | Explore step, crisis replies, fixed answers, careful-topic window |
 | Companion wording | `app/services/companion.py`, `app/data/companion_content.json` | All scripted text, exercises follow-ups |
-| Chat model | `app/services/chat_model.py` | Qwen2.5-1.5B-Instruct + LoRA adapter; best of 3, 6 s limit, reply checks |
+| Understanding | `app/services/understanding.py` | One 4B model call: topic, language and the sleep and habit facts in the message |
+| Sleep and habits | `app/services/tracker.py` | One record per day in `var/habits.db`; numbers only, never message text |
+| Hindi and Tamil replies | `app/services/translate.py` | IndicTrans2 200M on the processor. Translates only replies already checked in English; crisis, medical and careful-topic wording stays English |
+| Fact cards | `app/data/knowledge_cards.json`, `app/services/cards.py` | 38 sourced facts; no matching card means no claim |
+| Chat model | `app/services/ollama_chat.py` | `qwen3.5:4b` in Ollama, same reply checks. The older Qwen2.5-1.5B + LoRA (`chat_model.py`) is optional |
 | Web app | `app/web/` | Plain HTML/CSS/JS, warm & calm design, light and dark, WCAG AA, strict CSP |
 
 ## Run it
@@ -65,7 +71,20 @@ python -m venv .venv
 
 Open http://localhost:8765. On Windows you can instead double-click `run_mindbridge.bat`, which sets up the environment on first run, starts the server and opens the browser. Without the chat model packages, MindBridge uses its scripted wording only.
 
-To add the local chat model (NVIDIA GPU, about 4 GB of graphics memory):
+For the 4B model (NVIDIA GPU with 6 GB), install [Ollama](https://ollama.com) and run `ollama pull qwen3.5:4b` (3.3 GB).
+Without it, MindBridge uses its rules, the small risk model and scripted wording.
+
+For replies in Hindi and Tamil, accept the terms on the
+[IndicTrans2 page](https://huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M), then (1.1 GB):
+
+```powershell
+.venv\Scripts\pip install torch sentencepiece safetensors
+.venv\Scripts\hf download ai4bharat/indictrans2-en-indic-dist-200M --exclude "*.bin" --local-dir var/models/indictrans2-en-indic
+```
+
+Without it, replies are in English.
+
+To use the older 1.5B chat model instead (set both settings below to `local`):
 
 ```powershell
 .venv\Scripts\pip install torch --index-url https://download.pytorch.org/whl/cu128
@@ -82,8 +101,8 @@ example), the model gets at most 6 seconds and the scripted reply is used instea
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `MINDBRIDGE_CHAT_MODEL` | `local` | `none` = scripted wording only |
-| `MINDBRIDGE_RISK_CLASSIFIER` | `local` | `none` = safety rules only |
+| `MINDBRIDGE_CHAT_MODEL` | `llm` | `llm` = 4B model in Ollama, with habit tracking and fact cards; `local` = older 1.5B model; `none` = scripted wording only |
+| `MINDBRIDGE_RISK_CLASSIFIER` | `llm` | `llm` = the 4B model in Ollama, which reads English, Hindi and Tamil and falls back to `local`; `local` = older small model; `none` = safety rules only. On a 6 GB GPU do not combine `llm` with `MINDBRIDGE_CHAT_MODEL=local` |
 | `MINDBRIDGE_VAR_DIR` | `var/` | Sessions, audit log, feedback |
 | `MINDBRIDGE_CHAT_ADAPTER` | `models/chat_adapter` | Trained chat-model adapter the app uses |
 | `MINDBRIDGE_MODEL_DIR` | `var/models` | Embedding model cache |
@@ -108,6 +127,9 @@ replies, fixed answers, elevated/impulsive-state handling, 31 scripted multi-tur
 chat-model reply checks, exercises and follow-ups, the API and privacy, training data and checkpoints. Last stress test of 65 everyday and 30 risky messages: **0 false safety questions**, 28 of
 30 risky messages caught after a low start.
 
+Scores for the 4B model: `python -m app.services.safety_eval` and `python -m app.services.companion_eval`
+(results in `docs/superpowers/specs/`).
+
 ### Measured safety (report card)
 
 ```powershell
@@ -124,7 +146,18 @@ native speaker has reviewed the labels, so treat these numbers as optimistic.** 
 the rules caught about 60% on first sight. See `reports/RISK_REPORT.md` and `CLINICAL_REVIEW.md` for the full
 caveats and the list of wording and patterns waiting for review.
 
-## Train the chat model
+## Fine-tune the 4B model
+
+1. `python -m app.services.companion_data plan` writes the requests: Python picks the facts, so every label is known.
+2. `notebooks/1_generate_dataset.ipynb` (Kaggle): an open model writes the messages.
+3. `python -m app.services.companion_data build` checks them, drops bad ones and near-copies of test messages, and writes
+   `var/companion_data/train_v1.jsonl` with a report and 200 examples to read.
+4. `notebooks/2_train_and_export.ipynb` (Kaggle): trains and exports one file for Ollama.
+5. Score it with `safety_eval` and `companion_eval`, and keep it only if it passes the rules in `docs/PRD.md`, section 5.
+
+**Status:** prepared, not run yet. The app uses the untrained model.
+
+## Train the older 1.5B chat model
 
 ```powershell
 .venv\Scripts\python -m app.services.chat_data         # build var/chat_data (8,000 conversations)
@@ -168,6 +201,7 @@ var/          local only, git-ignored: models, datasets, sessions, logs/, script
 ## Privacy
 
 - Messages are processed on this machine only and never sent to an AI company.
+- Sleep and habit records hold numbers and times only, and stay until you delete them.
 - Saved sessions hold no message text. Chat history and your name are kept in memory only.
 - Risk checks are written to an audit log without your words.
 - "Your data" in the app downloads or deletes everything for the conversation.

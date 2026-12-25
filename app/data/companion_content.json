@@ -368,6 +368,20 @@
     "Your messages stay inside MindBridge and aren't shared with anyone, and I can't contact anyone for you. The one thing I'll always do is show you help numbers if it sounds like you might be in danger. What would you like to talk about?",
     "What you share stays in this app. Only you can download or delete it. What's on your mind?"
   ],
+  "habit_check": "Just checking, because I already had something saved: should I change your {changes}?",
+  "habit_kept": "Okay, I'll keep what I had. How are you feeling today?",
+  "habit_changed": "Done, I've changed it. How are you feeling today?",
+  "off_topic": [
+    "That one is outside what I'm good at. I'm best at sleep and daily habits. How did you sleep last night?",
+    "I'd rather not guess at that one. Sleep, rest and daily habits are my thing. How has your day been?"
+  ],
+  "no_card": [
+    "I don't have a reliable answer to that, so I'd rather not guess. A doctor could tell you more. What made you think of it?",
+    "I'm not sure about that one, and I don't want to make something up. What's been going on with your sleep?"
+  ],
+  "card_close": "How does that fit with your days at the moment?",
+  "records": "From the {nights} I have for you, you slept about {average} a night on average. You can see and correct everything under Sleep. How has it felt to you?",
+  "records_none": "I don't have any sleep saved for you yet. You can just tell me, like \"slept at 11, woke at 7\". How was last night?",
   "medicine_ask": [
     "I can't advise on medicines, because that needs a doctor who knows your health. A psychiatrist or your family doctor can help with that, and Tele-MANAS can help you find one. In the meantime, I'm happy to talk about how you've been feeling.",
     "That really is one for a doctor, since medicines depend on your health and history. The numbers below can help you reach one. How have you been feeling lately?"

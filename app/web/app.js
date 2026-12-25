@@ -4,7 +4,8 @@
 
 const $ = (selector) => document.querySelector(selector);
 const KEY = "mindbridge.session"; // sessionStorage: cleared when the tab closes
-const CONSENT_VERSION = "2026-11-draft";
+const PERSON_KEY = "mindbridge.person"; // localStorage: links this browser to its sleep records
+const CONSENT_VERSION = "2026-12-draft";
 const ANSWER_LABELS = { yes: "Yes", no: "No", not_sure: "Not sure", prefer_not_to_say: "I’d rather not say" };
 const STARTERS = ["I’m feeling stressed", "I can’t sleep", "I’ve been feeling low", "I just want to talk"];
 const MOOD_BANDS = ["very low", "low", "okay", "good", "very good"]; // 1-2, 3-4, 5-6, 7-8, 9-10
@@ -122,8 +123,10 @@ function addUser(text, when = new Date()) {
 function addBot(reply) {
   const crisis = Boolean(reply.resources && reply.resources.length);
   const li = el("li", { class: reply.resources_style === "prominent" ? "msg bot crisis-msg" : "msg bot" },
-    el("span", { class: "who-label" }, "MindBridge: "), reply.text);
+    el("span", { class: "who-label" }, "MindBridge: "), el("span", { lang: reply.language }, reply.text));
+  if (reply.original) li.append(showEnglish(reply.original));
   if (crisis) li.append(numbersBlock(reply));
+  if (reply.saved) li.append(savedNote(reply.saved));
   if (reply.safety_question) li.append(safetyQuestion(reply));
   if (reply.exercise_id) li.append(exerciseCard(reply.exercise_id));
   if (reply.quick_replies && reply.quick_replies.length) {
@@ -134,6 +137,103 @@ function addBot(reply) {
   if (!reply.resumed) li.append(stamp());
   $("#log").append(li);
   li.scrollIntoView({ block: "nearest" });
+}
+
+// ----- sleep and habits --------------------------------------------------------
+
+const HABITS = {
+  bed_time: (v) => `bed ${v}`, wake_time: (v) => `woke ${v}`, sleep_minutes: (v) => `slept ${duration(v)}`,
+  awakenings: (v) => `woke up ${v}×`, sleep_quality: (v) => `sleep rated ${v}/5`, nap_minutes: (v) => `napped ${duration(v)}`,
+  caffeine_cups: (v) => `${v} coffee or tea`, last_caffeine_time: (v) => `last one ${v}`,
+  exercise_minutes: (v) => `exercise ${duration(v)}`, screen_in_bed: (v) => (v ? "phone in bed" : "no phone in bed"),
+};
+
+function duration(minutes) {
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  return [h && `${h} h`, (m || !h) && `${m} min`].filter(Boolean).join(" ");
+}
+
+function describe(fields) {
+  return Object.keys(HABITS).filter((k) => k in fields).map((k) => HABITS[k](fields[k])).join(", ");
+}
+
+function dayName(date) {
+  return new Date(`${date}T12:00`).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+}
+
+function savedNote(saved) {
+  return el("p", { class: "saved" }, `Saved for ${dayName(saved.date)}: ${describe(saved.fields)} `,
+    el("button", { type: "button", class: "link", onclick: () => openSleep(saved.date) }, "Correct it"));
+}
+
+function renderDays(days) {
+  $("#sleep-empty").hidden = days.length > 0;
+  $("#sleep-days").replaceChildren(...days.map((day) => {
+    const total = day.slept != null && !("sleep_minutes" in day.fields) ? ` (${duration(day.slept)} in bed)` : "";
+    return el("li", {}, el("span", {}, el("strong", {}, dayName(day.date)), ` ${describe(day.fields)}${total}`),
+      el("button", { type: "button", class: "link", "aria-label": `Edit ${dayName(day.date)}`, onclick: () => fillDay(day.date, day.fields) }, "Edit"));
+  }));
+}
+
+function fillDay(date, fields = {}) {
+  const form = $("#sleep-form");
+  form.reset();
+  $("#habit-date").value = date;
+  for (const [name, value] of Object.entries(fields)) form.elements[name].value = String(value);
+  $("#sleep-status").textContent = "";
+  $("#habit-date").focus();
+}
+
+async function openSleep(date) {
+  try {
+    const { days } = await api(`/sessions/${sessionId}/habits`);
+    renderDays(days);
+    const now = new Date();
+    const today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    $("#habit-date").max = today;
+    const wanted = typeof date === "string" ? date : today;
+    $("#sleep").showModal();
+    fillDay(wanted, (days.find((d) => d.date === wanted) || {}).fields);
+  } catch (error) {
+    handleError(error);
+  }
+}
+
+async function openDay(date) {
+  // Load what is saved for the chosen day, so saving never wipes fields that weren't on screen.
+  try {
+    const { days } = await api(`/sessions/${sessionId}/habits`);
+    fillDay(date, (days.find((d) => d.date === date) || {}).fields);
+  } catch (error) {
+    $("#sleep-status").textContent = error.message;
+  }
+}
+
+async function saveDay(event) {
+  event.preventDefault();
+  const body = {};
+  for (const input of $("#sleep-form").querySelectorAll("[name]")) {
+    if (input.value === "") continue;
+    body[input.name] = input.type === "number" ? Number(input.value)
+      : input.name === "screen_in_bed" ? input.value === "true" : input.value.slice(0, 5);
+  }
+  try {
+    const { days } = await api(`/sessions/${sessionId}/habits/${$("#habit-date").value}`, { method: "PUT", body });
+    renderDays(days);
+    $("#sleep-status").textContent = Object.keys(body).length ? "Saved." : "That day was removed.";
+  } catch (error) {
+    $("#sleep-status").textContent = error.message;
+  }
+}
+
+function showEnglish(text) {
+  const english = el("p", { class: "saved", lang: "en", hidden: true }, text);
+  const button = el("button", { type: "button", class: "link", "aria-expanded": "false", onclick: () => {
+    english.hidden = !english.hidden;
+    button.setAttribute("aria-expanded", String(!english.hidden));
+    button.textContent = english.hidden ? "Show English" : "Hide English";
+  } }, "Show English");
+  return el("div", {}, button, english);
 }
 
 function showTyping() {
@@ -401,6 +501,7 @@ function startChat() {
   $("#chat").hidden = false;
   $("#open-mood").hidden = false;
   $("#open-data").hidden = false;
+  $("#open-sleep").hidden = false;
   $("#message").focus();
 }
 
@@ -425,7 +526,7 @@ async function resume() {
   startChat();
   for (const m of data.history) {
     if (m.role === "user") addUser(m.content, null); // times of earlier messages aren't kept
-    else addBot({ text: m.content, kind: "greeting", resumed: true });
+    else addBot({ text: m.shown || m.content, kind: "greeting", resumed: true });
   }
   if (!data.history.length) $("#resumed").hidden = false;
 }
@@ -446,6 +547,11 @@ function wire() {
 
   $("#open-help").addEventListener("click", () => { renderHelpLinks(); $("#help").showModal(); });
   $("#open-mood").addEventListener("click", openMood);
+  $("#open-sleep").addEventListener("click", openSleep);
+  $("#sleep-form").addEventListener("submit", saveDay);
+  $("#habit-date").addEventListener("change", () => {
+    if ($("#habit-date").value) openDay($("#habit-date").value);
+  });
   $("#open-data").addEventListener("click", () => {
     $("#delete-confirm").hidden = true;
     $("#data-status").textContent = "";
@@ -470,10 +576,12 @@ function wire() {
     try {
       const r = await api("/sessions", {
         method: "POST",
-        body: { accepted: true, age_confirmed: true, consent_version: CONSENT_VERSION },
+        body: { accepted: true, age_confirmed: true, consent_version: CONSENT_VERSION,
+                person: localStorage.getItem(PERSON_KEY) || undefined },
       });
       sessionId = r.session_id;
       sessionStorage.setItem(KEY, sessionId);
+      localStorage.setItem(PERSON_KEY, r.person);
       opening = r.opening;
     } catch (e) {
       error.textContent = e.message;
@@ -566,6 +674,7 @@ function wire() {
       }
     }
     sessionStorage.removeItem(KEY);
+    localStorage.removeItem(PERSON_KEY);
     location.reload();
   });
 }

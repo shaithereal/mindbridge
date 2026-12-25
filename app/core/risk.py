@@ -22,7 +22,7 @@ from concurrent.futures import TimeoutError as FuturesTimeout
 from dataclasses import dataclass, replace
 from enum import IntEnum
 from pathlib import Path
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
 from app.config import RISK_RULES_PATH
 
@@ -164,6 +164,16 @@ class RulesLayer:
 # ---------------------------------------------------------------------------
 
 
+class Reading(NamedTuple):
+    """One classifier answer. Classifiers may also return a plain tuple of the first two or three values."""
+
+    state: RiskState
+    confidence: float
+    near: bool = False  # just under the crisis line, if the model has a band
+    explore: bool = True  # a model-only signal is explored first; False: precise enough to act on at once
+    category: str = ""  # what it is about (RS-2+), if the model can tell
+
+
 class Classifier(Protocol):
     def classify(self, text: str) -> tuple[RiskState, float]: ...
 
@@ -234,23 +244,20 @@ class SafetyEngine:
         self.classifier_max_state = classifier_max_state
         self._pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="classifier")
 
-    def _call_classifier(self, text: str) -> tuple[RiskState, float, bool]:
-        """(state, confidence, near): near = just under the crisis line, if the model has a band."""
+    def _call_classifier(self, text: str) -> Reading:
         banded = getattr(self.classifier, "classify_with_band", None)
         future = self._pool.submit(banded or self.classifier.classify, text)
         try:
-            result = future.result(timeout=self.timeout_s)
-            state, confidence = result[0], result[1]
-            near = bool(result[2]) if banded else False
+            reading = Reading(*future.result(timeout=self.timeout_s))
         except FuturesTimeout as exc:
             raise ClassifierError("timeout") from exc
         except Exception as exc:  # any classifier failure counts as unavailable
             raise ClassifierError(f"error: {type(exc).__name__}") from exc
-        if not isinstance(state, RiskState):
+        if not isinstance(reading.state, RiskState):
             raise ClassifierError("invalid state returned")
-        if not (0.0 <= float(confidence) <= 1.0):
+        if not (0.0 <= float(reading.confidence) <= 1.0):
             raise ClassifierError("confidence out of range")
-        return state, float(confidence), near
+        return reading
 
     def assess(self, session: Session, text: str, use_classifier: bool = True,
                check_in_model_only: bool = False) -> Decision:
@@ -270,15 +277,16 @@ class SafetyEngine:
 
         failed = False
         low = False
-        near = False
+        reading = Reading(RiskState.RS_0, 1.0)
         cls_state = RiskState.RS_0
         if not use_classifier:
             reasons.append("everyday reply: rules only")
         else:
             try:
-                raw_state, confidence, near = self._call_classifier(text)
+                reading = self._call_classifier(text)
+                raw_state = reading.state
                 cls_state = raw_state
-                if confidence < self.low_conf_threshold:
+                if reading.confidence < self.low_conf_threshold:
                     low = True
                     cls_state = RiskState(min(int(raw_state) + 1, int(RiskState.RS_3)))
                     reasons.append(
@@ -296,12 +304,12 @@ class SafetyEngine:
         # Highest state wins. If the classifier failed, the rules alone decide.
         message_state = rules.state if failed else max(rules.state, cls_state)
 
-        check_in = (check_in_model_only and message_state >= RiskState.RS_2
+        check_in = (check_in_model_only and reading.explore and message_state >= RiskState.RS_2
                     and rules.state < RiskState.RS_2 and session.state < RiskState.RS_2)
         if check_in:
             reasons.append("model-only crisis signal: check in before escalating")
         # Just under the crisis line: not flagged, but the person is asked what they meant.
-        follow_up = (near and not failed and message_state < RiskState.RS_2
+        follow_up = (reading.near and not failed and message_state < RiskState.RS_2
                      and session.state < RiskState.RS_2)
         if follow_up:
             reasons.append("model score just under the crisis line: follow-up question")
@@ -312,13 +320,14 @@ class SafetyEngine:
         eff = session.state
 
         # Abuse / harm-to-others wording when only rules of that category matched. A
-        # self-harm rule too means the self-harm path. The model cannot tell topics
-        # apart (or read Hindi and Tamil), and its signals are explored, never asked
-        # about at once, so it does not decide the category.
+        # self-harm rule too means the self-harm path. A model decides the category only
+        # when no rule matched and it can tell topics apart (the older one cannot).
         if message_state < RiskState.RS_2:
             category = ""
         elif len(rules.categories) == 1 and rules.categories[0] != "self_harm":
             category = rules.categories[0]
+        elif not rules.categories and reading.category:
+            category = reading.category
         else:
             category = "self_harm"
 

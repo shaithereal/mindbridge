@@ -15,6 +15,8 @@ Endpoints
   GET    /                            the web interface (app/web/); /review.html for reviewers
   GET    /sessions/{session_id}/export
   DELETE /sessions/{session_id}
+  GET    /sessions/{session_id}/habits         sleep and habit records, newest first
+  PUT    /sessions/{session_id}/habits/{date}  correct or remove one day
 
 Request logs carry method, route template, status and duration only. Message
 text is never logged.
@@ -47,11 +49,12 @@ from app.api.playground import add_playground_routes
 from app.api.review import add_review_routes
 from app.config import FEEDBACK_LOG_PATH, REVIEW_DIR, Settings
 from app.core.risk import RiskState
+from app.services.tracker import Habits
 from app.services.conversation import ChatState, ConversationEngine, Reply
 from app.services.crisis import crisis_links
 from app.services.session_store import dump_state
 
-CONSENT_VERSION = "2026-11-draft"  # wording pending counsel review (PRD 11.6)
+CONSENT_VERSION = "2026-12-draft"  # wording pending counsel review (PRD 11.6)
 SESSION_ID = r"^[A-Za-z0-9_-]{1,64}$"
 MAX_MESSAGE_CHARS = 2000
 MAX_LIVE_SESSIONS = 2000  # idle ones beyond this are dropped from memory and reload from disk
@@ -74,6 +77,7 @@ class ConsentIn(BaseModel):
     accepted: bool
     age_confirmed: bool  # FR-1.4
     consent_version: str = Field(max_length=32)
+    person: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")  # this browser's earlier records
 
 
 class ChatIn(BaseModel):
@@ -140,6 +144,9 @@ def reply_json(r: Reply, question_text: str = "") -> dict:
         "safety_question_text": (r.safety_prompt or question_text) if r.safety_question else "",
         "safety_options": list(r.safety_options),
         "safety_labels": dict(r.safety_labels),
+        "saved": r.saved,
+        "language": r.language,
+        "original": r.original,
     }
 
 
@@ -178,7 +185,7 @@ def create_app(
         from app.bootstrap import build_engine
 
         settings = Settings()
-        engine = build_engine(settings, chat=settings.chat_model == "local")
+        engine = build_engine(settings, chat=settings.chat_model != "none")
 
     app = FastAPI(title="MindBridge prototype API", version="0.5")
 
@@ -250,12 +257,13 @@ def create_app(
         if not body.age_confirmed:
             raise HTTPException(403, "MindBridge is for adults only.")
         state = engine.new_state(uuid.uuid4().hex)
+        state.person = body.person or uuid.uuid4().hex
         state.consent = {"version": body.consent_version, "at": _now()}
         with cache_lock:
             chats[state.risk.session_id] = state
             chats.move_to_end(state.risk.session_id)
         opening = engine.opening(state)  # MindBridge starts the conversation (also saves)
-        return {"session_id": state.risk.session_id, "current_consent_version": CONSENT_VERSION,
+        return {"session_id": state.risk.session_id, "person": state.person, "current_consent_version": CONSENT_VERSION,
                 "opening": reply_json(opening, question)}
 
     @app.post("/chat")
@@ -305,6 +313,22 @@ def create_app(
     def moods(session_id: str = PathParam(pattern=SESSION_ID)):
         return {"moods": consented_state(session_id).moods}
 
+    @app.get("/sessions/{session_id}/habits")
+    def habits(session_id: str = PathParam(pattern=SESSION_ID)):
+        state = consented_state(session_id)
+        return {"days": engine.tracker.recent(state.person) if engine.tracker and state.person else []}
+
+    @app.put("/sessions/{session_id}/habits/{date}")
+    def put_habits(body: Habits, date: _dt.date, session_id: str = PathParam(pattern=SESSION_ID)):
+        """Replace one day with what the person typed; an empty body removes the day."""
+        state = consented_state(session_id)
+        if not engine.tracker or not state.person:
+            raise HTTPException(409, "This conversation started before sleep records existed. Start a new one.")
+        if date > _dt.date.today():
+            raise HTTPException(422, "That day hasn't happened yet.")
+        engine.tracker.put(state.person, date.isoformat(), body.model_dump(exclude_none=True))
+        return {"days": engine.tracker.recent(state.person)}
+
     @app.post("/feedback", status_code=201)
     def feedback(body: FeedbackIn):
         consented_state(body.session_id)
@@ -321,13 +345,17 @@ def create_app(
             "session": dump_state(state),
             "history": list(state.history),  # held in memory only, this process
             "feedback": _read_jsonl(feedback_path, session_id),
+            "habits": engine.tracker.recent(state.person, 100_000) if engine.tracker and state.person else [],
             "audit": _read_jsonl(engine.audit.path, session_id) if engine.audit else [],
         }
 
     @app.delete("/sessions/{session_id}")
     def delete(session_id: str = PathParam(pattern=SESSION_ID)):
         with cache_lock:
-            chats.pop(session_id, None)
+            live = chats.pop(session_id, None)
+        person = (live or engine.load_state(session_id)).person
+        if engine.tracker and person:
+            engine.tracker.delete(person)
         existed = engine.store.delete(session_id) if engine.store else False
         with file_lock:
             if feedback_path.exists():
@@ -338,7 +366,7 @@ def create_app(
         if not existed:
             raise HTTPException(404, "No such session.")
         return {
-            "deleted": ["session state", "chat history", "feedback"],
+            "deleted": ["session state", "chat history", "feedback", "sleep and habit records"],
             # Retention for safety records is an open PRD decision (Section 16).
             "kept": ["audit entries (risk-state changes, no message text)"],
         }

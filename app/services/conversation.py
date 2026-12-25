@@ -29,6 +29,7 @@ message text; history is kept in memory for export only.
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import logging
 import random
@@ -44,7 +45,10 @@ from app.services.chat_model import screen_reply
 from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is_short_reply
 from app.services.crisis import CrisisLink, crisis_links
 from app.services.learning import ExerciseBandit
+from app.services.ollama_chat import answer_faults
 from app.services.session_store import SessionStore, dump_state, restore_session
+from app.services.tracker import date_for
+from app.services.translate import SCRIPT, TranslationError
 
 log = logging.getLogger("mindbridge.conversation")
 
@@ -381,6 +385,9 @@ class ChatState:
     explore: int = 0  # model-only signals (and non-answers) while exploring what affects them
     explore_turn: int = 0  # reply of the last of those
     retracted_turn: int = -100  # reply at which they last took back a risk statement (memory only)
+    person: str = ""  # random id their sleep and habit records belong to
+    language: str = "en"  # en | hi | ta: what they last wrote in (memory only)
+    pending_habit: dict | None = None  # {"date", "fields"}: new values that differ from saved ones (memory only)
 
 
 @dataclass(frozen=True)
@@ -398,6 +405,28 @@ class Reply:
     quick_replies: tuple[str, ...] = ()
     safety_prompt: str = ""  # replaces the standard safety question text (follow-up question)
     safety_labels: tuple[tuple[str, str], ...] = ()  # (answer, button label) for the follow-up
+    language: str = "en"  # language of `text`
+    original: str = ""  # the checked English reply, when `text` is a translation of it
+    saved: dict | None = None  # {"date", "fields"}: habits saved from this message, shown so they can be corrected
+
+
+HABIT_LABELS = {
+    "bed_time": "bedtime", "wake_time": "wake-up time", "sleep_minutes": "time asleep", "awakenings": "times you woke up",
+    "sleep_quality": "sleep rating", "nap_minutes": "naps", "caffeine_cups": "cups of coffee or tea",
+    "last_caffeine_time": "last coffee or tea", "exercise_minutes": "exercise", "screen_in_bed": "phone in bed",
+}
+YES = {"yes", "yeah", "yep", "haan", "ha", "aama", "aamaa", "हाँ", "हां", "ஆமா", "ஆமாம்"}
+NO = {"no", "nope", "nahi", "illa", "नहीं", "இல்ல", "இல்லை"}
+HABIT_ANSWERS = ("Yes, change it", "No, keep it")
+
+
+def _plain(value) -> str:
+    return {True: "yes", False: "no"}[value] if isinstance(value, bool) else str(value)
+
+
+def _duration(minutes: int) -> str:
+    hours, rest = divmod(minutes, 60)
+    return f"{hours} h {rest} min" if rest else f"{hours} hours"
 
 
 def load_content(path: Path) -> dict:
@@ -420,6 +449,10 @@ class ConversationEngine:
         rng: random.Random | None = None,
         semantic=None,
         chat=None,
+        tracker=None,
+        understand=None,
+        cards=None,
+        translate=None,
     ):
         self.safety = safety
         self.exercises = exercises
@@ -432,6 +465,7 @@ class ConversationEngine:
         self.store = store
         self.audit = audit
         self.everyday = set(EVERYDAY_REPLIES)
+        self.tracker, self.understand, self.cards, self.translate = tracker, understand, cards, translate
         self.chat = chat if chat is not None and chat.available else None
 
     # ----- sessions ------------------------------------------------------
@@ -503,9 +537,30 @@ class ConversationEngine:
                 category=decision.category,
                 classifier_failed=decision.classifier_failed,
             )
-        state.history = (state.history + [{"role": "user", "content": text},
-                                          {"role": "assistant", "content": reply.text}])[-HISTORY_LIMIT:]
+        said = {"role": "assistant", "content": reply.text}  # English: what the model reads next time
+        reply = self._localise(state, text, reply)
+        if reply.original:
+            said["shown"] = reply.text
+        state.history = (state.history + [{"role": "user", "content": text}, said])[-HISTORY_LIMIT:]
         return self._finish(state, reply)
+
+    def _localise(self, state: ChatState, text: str, reply: Reply) -> Reply:
+        """Everyday replies in the person's language. Every check has already read the English one.
+
+        Crisis, careful-topic and helpline wording stays in English until a fluent speaker has checked a translation:
+        a wrong word there could hurt someone. Pending clinical review.
+        """
+        for language, script in SCRIPT.items():
+            if script.search(text):
+                state.language = language
+        if (self.translate is None or state.language == "en" or reply.session_state >= RiskState.RS_2 or reply.resources
+                or reply.safety_question or state.turn <= state.careful_until):
+            return reply
+        try:
+            return replace(reply, text=self.translate(reply.text, state.language), language=state.language, original=reply.text)
+        except Exception as exc:
+            log.warning("reply not translated (%s)", exc if isinstance(exc, TranslationError) else type(exc).__name__)
+            return reply
 
     def _assess(self, state: ChatState, text: str, everyday: bool):
         """Assess every 2000-character window of a long text; the one with the highest risk decides."""
@@ -629,6 +684,14 @@ class ConversationEngine:
             return Reply(self.content["classifier_unavailable"], "scripted", None, eff)
 
         kind = fixed_answer_kind(text)
+        known = None
+        if not kind:
+            answered = self._pending_habit(state, text)
+            if answered:
+                return answered
+            known = self._understand(state, text)
+            if known and known.intent == "medical":  # medicine questions in Hindi and Tamil, which the patterns miss
+                kind = "medicine_ask"
         if kind:  # reviewed wording; the numbers come with medicine and help-number questions
             state.topic_stage = 0
             text_out = self._recall(state) if kind == "recall" else self.companion.pick(
@@ -643,12 +706,100 @@ class ConversationEngine:
             if kind in NUMBERS_WITH:
                 return self._crisis(state, text_out, "listen", eff, "quiet", links_for=RiskState.RS_2)
             return Reply(text_out, "listen", None, eff)
+        if known:
+            saved, check = self._save_habits(state, known, eff)
+            reply = check or self._answer(state, known, eff) or self._talk(state, text, known, eff)
+            if reply:
+                return replace(reply, saved=saved)
+        else:
+            saved = None
         careful = state.turn <= state.careful_until
         turn = self.companion.respond(state, text, allow_offer=not state.no_offers and not careful)
         on_topic = self._on_topic(state)
         if on_topic and (turn.free or turn.kind == "listen") and not turn.exercise_id:
             return Reply(on_topic, "listen", None, eff)
-        return self._from_turn(self._model_words(state, text, turn), eff)
+        return replace(self._from_turn(self._model_words(state, text, turn), eff), saved=saved)
+
+    # ----- sleep and habits ----------------------------------------------
+
+    def _understand(self, state: ChatState, text: str):
+        """What the message is for, and the facts in it. None: carry on without (short reply, sensitive topic, model off)."""
+        if self.understand is None or state.turn <= state.careful_until or _normalise(text) in self.everyday \
+                or is_short_reply(text) or aimed_at_app(text) or (filler_only(text) and text.isascii()) \
+                or self.companion.is_follow_up(state, text):
+            return None
+        try:
+            known = self.understand(text)
+            state.language = known.language
+            return known
+        except Exception as exc:
+            log.warning("message not understood (%s)", type(exc).__name__)
+            return None
+
+    def _save_habits(self, state: ChatState, known, eff: RiskState) -> tuple[dict | None, Reply | None]:
+        """(what was saved, a question when a value differs from the one already saved)."""
+        date = date_for(known.day, dt.datetime.now())
+        if not (self.tracker and state.person and known.fields and date):
+            return None, None
+        new, conflicts = self.tracker.add(state.person, date, known.fields)
+        saved = {"date": date, "fields": new} if new else None
+        if not conflicts:
+            return saved, None
+        state.pending_habit = {"date": date, "fields": conflicts}
+        old = self.tracker.get(state.person, date)
+        changes = ", ".join(f"{HABIT_LABELS[k]} from {_plain(old[k])} to {_plain(v)}" for k, v in conflicts.items())
+        return saved, Reply(self.content["habit_check"].replace("{changes}", changes), "habit_check", None, eff,
+                            quick_replies=HABIT_ANSWERS)
+
+    def _pending_habit(self, state: ChatState, text: str) -> Reply | None:
+        pending, state.pending_habit = state.pending_habit, None
+        eff = state.risk.state
+        first = re.split(r"[\s,.!।]+", text.strip().lower())[0]
+        if not pending or not self.tracker or first not in YES | NO:
+            return None
+        if first in NO:
+            return Reply(self.content["habit_kept"], "listen", None, eff)
+        old = self.tracker.get(state.person, pending["date"])
+        self.tracker.put(state.person, pending["date"], {**old, **pending["fields"]})
+        return Reply(self.content["habit_changed"], "listen", None, eff, saved=pending)
+
+    def _answer(self, state: ChatState, known, eff: RiskState) -> Reply | None:
+        """Questions: from the fact cards or their own records, never from what the model happens to know."""
+        if known.intent == "off_topic":
+            return Reply(self.companion.pick(state, "off_topic"), "listen", None, eff)
+        if known.intent == "records":
+            return Reply(self._records(state), "listen", None, eff)
+        if known.intent != "question":
+            return None
+        cards = self.cards.find(known.question) if self.cards else []
+        if not cards:
+            return Reply(self.companion.pick(state, "no_card"), "listen", None, eff)
+        try:
+            out = self.chat.answer(known.question, cards)
+            faults = answer_faults(out, known.question, cards)
+        except Exception as exc:
+            log.warning("chat model failed (%s)", type(exc).__name__)
+            out, faults = "", ["unavailable"]
+        if faults:
+            self._audit("chat_model_reply_blocked", state, state.risk.state, faults=faults)
+            return Reply(f"{cards[0]['fact']} {self.content['card_close']}", "listen", None, eff)
+        return Reply(out, "model", None, eff)
+
+    def _talk(self, state: ChatState, text: str, known, eff: RiskState) -> Reply | None:
+        """Hindi and Tamil talk goes straight to the model: the companion's topic matching reads English only."""
+        if known.language == "en":
+            return None
+        turn = self._model_words(state, text, Turn(self.companion.pick(state, "open_prompts"), "listen", free=True))
+        return self._from_turn(turn, eff)
+
+    def _records(self, state: ChatState) -> str:
+        days = self.tracker.recent(state.person, 7) if self.tracker and state.person else []
+        nights = [d["slept"] for d in days if d["slept"] is not None]
+        if not nights:
+            return self.content["records_none"]
+        average = round(sum(nights) / len(nights))
+        return (self.content["records"].replace("{nights}", f"{len(nights)} night{'s' if len(nights) > 1 else ''}")
+                .replace("{average}", _duration(average)))
 
     def _rs2_line(self, state: ChatState, key: str, eff: RiskState, unanswered: bool) -> Reply:
         """Scripted RS-2 reply. Numbers keep their own cadence (only when risk words come back); the safety question

@@ -26,6 +26,7 @@ RESOURCES_PATH = DATA_DIR / "resources.json"
 EXERCISES_PATH = DATA_DIR / "exercises.json"
 RISK_RULES_PATH = DATA_DIR / "risk_rules.json"
 COMPANION_CONTENT_PATH = DATA_DIR / "companion_content.json"
+KNOWLEDGE_CARDS_PATH = DATA_DIR / "knowledge_cards.json"
 SEMANTIC_EXAMPLES_PATH = DATA_DIR / "semantic_examples.json"
 # Sentence-embedding model files (downloaded once; git-ignored). Fixed path so
 # every run and test reuses the same download.
@@ -33,6 +34,10 @@ MODEL_CACHE_DIR = Path(os.environ.get("MINDBRIDGE_MODEL_DIR", BASE_DIR / "var" /
 # The trained chat-model adapter the app uses. Shipped in the repo so a fresh clone works;
 # training writes to var/chat_model/adapter instead and a new model is copied here on purpose.
 CHAT_ADAPTER_DIR = Path(os.environ.get("MINDBRIDGE_CHAT_ADAPTER", BASE_DIR / "models" / "chat_adapter"))
+
+# The 4B model runs in Ollama on this machine. 127.0.0.1, not localhost: Windows tries IPv6 first, 2 s per call.
+OLLAMA_URL = os.environ.get("MINDBRIDGE_OLLAMA_URL", "http://127.0.0.1:11434")
+OLLAMA_MODEL = os.environ.get("MINDBRIDGE_OLLAMA_MODEL", "qwen3.5:4b")
 
 # Phase 4 runtime data (git-ignored). Holds no message text.
 VAR_DIR = Path(os.environ.get("MINDBRIDGE_VAR_DIR", BASE_DIR / "var"))
@@ -61,15 +66,15 @@ class Settings:
     Document Control conventions -- not a validated figure.
     """
 
-    # Second risk check next to the rules: "local" (on-device model) or
-    # "none" (rules only). MindBridge uses no external AI service.
+    # Second risk check next to the rules: "local" (small on-device model), "llm"
+    # (4B model in Ollama, falling back to "local") or "none" (rules only). MindBridge uses no external AI service.
     risk_classifier: str = field(
-        default_factory=lambda: os.environ.get("MINDBRIDGE_RISK_CLASSIFIER", "local")
+        default_factory=lambda: os.environ.get("MINDBRIDGE_RISK_CLASSIFIER", "llm")
     )
-    # Everyday replies: "local" (on-device chat model when trained, scripted
-    # wording otherwise) or "none" (scripted wording only).
+    # Everyday replies: "llm" (4B model in Ollama; also reads habits and answers
+    # from the fact cards), "local" (older 1.5B model) or "none" (scripted wording only).
     chat_model: str = field(
-        default_factory=lambda: os.environ.get("MINDBRIDGE_CHAT_MODEL", "local")
+        default_factory=lambda: os.environ.get("MINDBRIDGE_CHAT_MODEL", "llm")
     )
 
     # Section 6.6 / FR-6.14: proposed timeouts.

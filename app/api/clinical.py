@@ -221,6 +221,14 @@ WORDING_PLACES = {
     "rs3_listen": "Later replies in a sure crisis",
     "rs3_resource_line": "Reminder line before the numbers in a sure crisis",
     "safety_question": "The safety question (answers: Yes / No / Not sure / Rather not say)",
+    "habit_check": "When a new sleep or habit value differs from the saved one",
+    "habit_kept": "When they keep the saved value",
+    "habit_changed": "When they change the saved value",
+    "off_topic": "When asked about something unrelated to sleep, habits or how they are",
+    "no_card": "When no fact card answers the question",
+    "card_close": "Question after a fact card",
+    "records": "When they ask about their own sleep",
+    "records_none": "When they ask about their own sleep and nothing is saved",
     "classifier_unavailable": "When the risk check fails",
 }
 

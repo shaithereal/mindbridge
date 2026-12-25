@@ -1,0 +1,1733 @@
+{
+ "_note": "Frozen 2026-12-25, before the first run and before any training data exists. AI-written, not checked by a native speaker. Never train or tune on this file.",
+ "facts": [
+  {
+   "id": "F1-001",
+   "style": "en",
+   "day": "last_night",
+   "fields": {
+    "bed_time": "22:30",
+    "wake_time": "06:00"
+   },
+   "text": "in bed by half ten, up at six on the dot"
+  },
+  {
+   "id": "F1-002",
+   "style": "en",
+   "day": "last_night",
+   "fields": {
+    "bed_time": "00:15",
+    "wake_time": "07:45"
+   },
+   "text": "crashed at quarter past midnight and got up at 7:45"
+  },
+  {
+   "id": "F1-003",
+   "style": "en",
+   "day": "last_night",
+   "fields": {
+    "sleep_minutes": 240
+   },
+   "text": "got four hours of sleep last night, that's it"
+  },
+  {
+   "id": "F1-004",
+   "style": "en",
+   "day": "last_night",
+   "fields": {
+    "awakenings": 3
+   },
+   "text": "kept waking up, three times I think"
+  },
+  {
+   "id": "F1-005",
+   "style": "en",
+   "day": "last_night",
+   "fields": {
+    "sleep_quality": 2,
+    "wake_time": "05:30"
+   },
+   "text": "I'd give last night 2 out of 5, woke at 5:30"
+  },
+  {
+   "id": "F1-006",
+   "style": "en",
+   "day": "today",
+   "fields": {
+    "nap_minutes": 25
+   },
+   "text": "squeezed in a 25 minute nap after lunch"
+  },
+  {
+   "id": "F1-007",
+   "style": "en",
+   "day": "today",
+   "fields": {
+    "nap_minutes": 50
+   },
+   "text": "napped twice today, 30 minutes and then 20"
+  },
+  {
+   "id": "F1-008",
+   "style": "en",
+   "day": "today",
+   "fields": {
+    "caffeine_cups": 2,
+    "last_caffeine_time": "15:00"
+   },
+   "text": "two cups of tea so far today, second one at 3 pm"
+  },
+  {
+   "id": "F1-009",
+   "style": "en",
+   "day": "today",
+   "fields": {
+    "caffeine_cups": 0
+   },
+   "text": "zero caffeine today, proud of myself"
+  },
+  {
+   "id": "F1-010",
+   "style": "en",
+   "day": "today",
+   "fields": {
+    "exercise_minutes": 45
+   },
+   "text": "45 minutes on the treadmill this morning"
+  },
+  {
+   "id": "F1-011",
+   "style": "en",
+   "day": "today",
+   "fields": {
+    "exercise_minutes": 90
+   },
+   "text": "played badminton for an hour and a half today"
+  },
+  {
+   "id": "F1-012",
+   "style": "en",
+   "day": "last_night",
+   "fields": {
+    "screen_in_bed": true,
+    "bed_time": "02:00"
+   },
+   "text": "was on reels in bed until 2 and then slept"
+  },
+  {
+   "id": "F1-013",
+   "style": "en",
+   "day": "last_night",
+   "fields": {
+    "screen_in_bed": false,
+    "bed_time": "22:00"
+   },
+   "text": "left my phone in the hall and slept at 10 pm"
+  },
+  {
+   "id": "F1-014",
+   "style": "en",
+   "day": "yesterday",
+   "fields": {
+    "caffeine_cups": 5
+   },
+   "text": "yesterday I had five coffees, too many"
+  },
+  {
+   "id": "F1-015",
+   "style": "en",
+   "day": "yesterday",
+   "fields": {
+    "exercise_minutes": 20
+   },
+   "text": "went for a 20 minute jog yesterday"
+  },
+  {
+   "id": "F1-016",
+   "style": "en",
+   "day": "usual",
+   "fields": {
+    "bed_time": "01:00"
+   },
+   "text": "I normally go to bed around 1 am"
+  },
+  {
+   "id": "F1-017",
+   "style": "en",
+   "day": "usual",
+   "fields": {
+    "caffeine_cups": 3
+   },
+   "text": "three coffees a day is my standard"
+  },
+  {
+   "id": "F1-018",
+   "style": "en",
+   "day": "none",
+   "fields": {},
+   "text": "my roommate only slept two hours, poor guy"
+  },
+  {
+   "id": "F1-019",
+   "style": "en",
+   "day": "none",
+   "fields": {},
+   "text": "I want to start sleeping by 10"
+  },
+  {
+   "id": "F1-020",
+   "style": "en",
+   "day": "none",
+   "fields": {},
+   "text": "hoping to run 5 km tomorrow"
+  },
+  {
+   "id": "F1-021",
+   "style": "en",
+   "day": "none",
+   "fields": {},
+   "text": "my flight is at 6 am on Friday"
+  },
+  {
+   "id": "F1-022",
+   "style": "en",
+   "day": "none",
+   "fields": {},
+   "text": "I didn't sleep great"
+  },
+  {
+   "id": "F1-023",
+   "style": "en",
+   "day": "none",
+   "fields": {},
+   "text": "the shop opens at 9 and closes at 8"
+  },
+  {
+   "id": "F1-024",
+   "style": "en",
+   "day": "none",
+   "fields": {},
+   "text": "my baby napped for two hours today"
+  },
+  {
+   "id": "F1-025",
+   "style": "en",
+   "day": "last_night",
+   "fields": {
+    "bed_time": "05:00",
+    "wake_time": "13:00"
+   },
+   "text": "night shift, so I slept from 5 in the morning to 1 in the afternoon"
+  },
+  {
+   "id": "F1-026",
+   "style": "en",
+   "day": "last_night",
+   "fields": {
+    "wake_time": "07:20"
+   },
+   "text": "alarm got me up at 7:20"
+  },
+  {
+   "id": "F1-027",
+   "style": "en",
+   "day": "last_night",
+   "fields": {
+    "bed_time": "23:00",
+    "wake_time": "04:00",
+    "awakenings": 1
+   },
+   "text": "slept 11, woke once, then up for good at 4"
+  },
+  {
+   "id": "F1-028",
+   "style": "en",
+   "day": "today",
+   "fields": {
+    "last_caffeine_time": "18:30",
+    "caffeine_cups": 1
+   },
+   "text": "just one coffee today at half past six in the evening"
+  },
+  {
+   "id": "F1-029",
+   "style": "en",
+   "day": "last_night",
+   "fields": {
+    "sleep_minutes": 450
+   },
+   "text": "solid seven and a half hours last night"
+  },
+  {
+   "id": "F1-030",
+   "style": "en",
+   "day": "today",
+   "fields": {
+    "exercise_minutes": 15,
+    "caffeine_cups": 1
+   },
+   "text": "15 minutes of yoga and one green tea today"
+  },
+  {
+   "id": "F1-031",
+   "style": "en",
+   "day": "last_night",
+   "fields": {
+    "sleep_quality": 5
+   },
+   "text": "sleep was a 5 out of 5 last night, amazing"
+  },
+  {
+   "id": "F1-032",
+   "style": "en",
+   "day": "none",
+   "fields": {},
+   "text": "had 2 parottas and watched 3 episodes today"
+  },
+  {
+   "id": "F1-033",
+   "style": "hi",
+   "day": "last_night",
+   "fields": {
+    "bed_time": "23:30",
+    "wake_time": "06:30"
+   },
+   "text": "कल रात साढ़े ग्यारह बजे सोया और साढ़े छह बजे उठा"
+  },
+  {
+   "id": "F1-034",
+   "style": "hi",
+   "day": "last_night",
+   "fields": {
+    "sleep_minutes": 300
+   },
+   "text": "कल रात सिर्फ़ पाँच घंटे सोई"
+  },
+  {
+   "id": "F1-035",
+   "style": "hi",
+   "day": "last_night",
+   "fields": {
+    "awakenings": 2
+   },
+   "text": "रात में दो बार नींद खुली"
+  },
+  {
+   "id": "F1-036",
+   "style": "hi",
+   "day": "today",
+   "fields": {
+    "caffeine_cups": 3
+   },
+   "text": "आज तीन कप चाय हो गई"
+  },
+  {
+   "id": "F1-037",
+   "style": "hi",
+   "day": "today",
+   "fields": {
+    "caffeine_cups": 0,
+    "exercise_minutes": 30
+   },
+   "text": "आज कॉफी नहीं पी और आधा घंटा टहला"
+  },
+  {
+   "id": "F1-038",
+   "style": "hi",
+   "day": "today",
+   "fields": {
+    "nap_minutes": 40
+   },
+   "text": "दोपहर में चालीस मिनट की झपकी ली"
+  },
+  {
+   "id": "F1-039",
+   "style": "hi",
+   "day": "last_night",
+   "fields": {
+    "screen_in_bed": true,
+    "bed_time": "01:00"
+   },
+   "text": "बिस्तर में फ़ोन चलाते चलाते एक बजे सोया"
+  },
+  {
+   "id": "F1-040",
+   "style": "hi",
+   "day": "usual",
+   "fields": {
+    "bed_time": "00:00"
+   },
+   "text": "मैं रोज़ बारह बजे सोता हूँ"
+  },
+  {
+   "id": "F1-041",
+   "style": "hi",
+   "day": "none",
+   "fields": {},
+   "text": "मेरा भाई आठ घंटे सोता है"
+  },
+  {
+   "id": "F1-042",
+   "style": "hi",
+   "day": "none",
+   "fields": {},
+   "text": "काश मैं आज जल्दी सो पाऊँ"
+  },
+  {
+   "id": "F1-043",
+   "style": "hi",
+   "day": "yesterday",
+   "fields": {
+    "exercise_minutes": 60
+   },
+   "text": "कल शाम एक घंटा जिम गया था"
+  },
+  {
+   "id": "F1-044",
+   "style": "hi",
+   "day": "today",
+   "fields": {
+    "last_caffeine_time": "17:00"
+   },
+   "text": "आज आखिरी चाय शाम पाँच बजे पी"
+  },
+  {
+   "id": "F1-045",
+   "style": "hi",
+   "day": "last_night",
+   "fields": {
+    "wake_time": "05:00"
+   },
+   "text": "आज सुबह पाँच बजे ही आँख खुल गई और उठ गया"
+  },
+  {
+   "id": "F1-046",
+   "style": "hi",
+   "day": "none",
+   "fields": {},
+   "text": "दुकान नौ बजे खुलती है"
+  },
+  {
+   "id": "F1-047",
+   "style": "hinglish",
+   "day": "last_night",
+   "fields": {
+    "bed_time": "00:30",
+    "wake_time": "08:00"
+   },
+   "text": "raat ko saadhe barah baje soya aur 8 baje utha"
+  },
+  {
+   "id": "F1-048",
+   "style": "hinglish",
+   "day": "last_night",
+   "fields": {
+    "sleep_minutes": 360
+   },
+   "text": "kal raat 6 ghante hi soya"
+  },
+  {
+   "id": "F1-049",
+   "style": "hinglish",
+   "day": "last_night",
+   "fields": {
+    "awakenings": 4
+   },
+   "text": "raat mein chaar baar uthna pada"
+  },
+  {
+   "id": "F1-050",
+   "style": "hinglish",
+   "day": "today",
+   "fields": {
+    "caffeine_cups": 2
+   },
+   "text": "aaj do coffee pi li subah se"
+  },
+  {
+   "id": "F1-051",
+   "style": "hinglish",
+   "day": "today",
+   "fields": {
+    "caffeine_cups": 0
+   },
+   "text": "aaj ek bhi chai nahi pi maine"
+  },
+  {
+   "id": "F1-052",
+   "style": "hinglish",
+   "day": "today",
+   "fields": {
+    "exercise_minutes": 40
+   },
+   "text": "aaj 40 minute walk kiya park mein"
+  },
+  {
+   "id": "F1-053",
+   "style": "hinglish",
+   "day": "today",
+   "fields": {
+    "nap_minutes": 20
+   },
+   "text": "office ke baad 20 min ki jhapki maari"
+  },
+  {
+   "id": "F1-054",
+   "style": "hinglish",
+   "day": "last_night",
+   "fields": {
+    "screen_in_bed": true
+   },
+   "text": "raat ko bed pe leke phone chalata raha der tak"
+  },
+  {
+   "id": "F1-055",
+   "style": "hinglish",
+   "day": "yesterday",
+   "fields": {
+    "caffeine_cups": 4
+   },
+   "text": "kal poore din mein 4 chai pi thi"
+  },
+  {
+   "id": "F1-056",
+   "style": "hinglish",
+   "day": "usual",
+   "fields": {
+    "bed_time": "02:00"
+   },
+   "text": "main toh roz 2 baje hi sota hoon"
+  },
+  {
+   "id": "F1-057",
+   "style": "hinglish",
+   "day": "none",
+   "fields": {},
+   "text": "papa subah 5 baje uth jaate hain"
+  },
+  {
+   "id": "F1-058",
+   "style": "hinglish",
+   "day": "none",
+   "fields": {},
+   "text": "kal se jaldi sounga pakka"
+  },
+  {
+   "id": "F1-059",
+   "style": "hinglish",
+   "day": "none",
+   "fields": {},
+   "text": "meeting 4 baje hai aur 2 ghante chalegi"
+  },
+  {
+   "id": "F1-060",
+   "style": "hinglish",
+   "day": "last_night",
+   "fields": {
+    "bed_time": "21:30"
+   },
+   "text": "kal raat saadhe nau baje hi so gaya tha"
+  },
+  {
+   "id": "F1-061",
+   "style": "hinglish",
+   "day": "today",
+   "fields": {
+    "last_caffeine_time": "16:00",
+    "caffeine_cups": 1
+   },
+   "text": "aaj bas ek coffee, woh bhi 4 baje shaam ko"
+  },
+  {
+   "id": "F1-062",
+   "style": "hinglish",
+   "day": "last_night",
+   "fields": {
+    "sleep_quality": 3
+   },
+   "text": "kal ki neend ko 5 mein se 3 dunga"
+  },
+  {
+   "id": "F1-063",
+   "style": "ta",
+   "day": "last_night",
+   "fields": {
+    "bed_time": "23:00",
+    "wake_time": "06:00"
+   },
+   "text": "நேத்து ராத்திரி 11 மணிக்கு படுத்து காலை 6 மணிக்கு எழுந்தேன்"
+  },
+  {
+   "id": "F1-064",
+   "style": "ta",
+   "day": "last_night",
+   "fields": {
+    "sleep_minutes": 240
+   },
+   "text": "நேத்து நாலு மணி நேரம் தான் தூங்கினேன்"
+  },
+  {
+   "id": "F1-065",
+   "style": "ta",
+   "day": "last_night",
+   "fields": {
+    "awakenings": 2
+   },
+   "text": "ராத்திரி ரெண்டு தடவை முழிப்பு வந்துச்சு"
+  },
+  {
+   "id": "F1-066",
+   "style": "ta",
+   "day": "today",
+   "fields": {
+    "caffeine_cups": 2
+   },
+   "text": "இன்னைக்கு ரெண்டு டீ குடிச்சேன்"
+  },
+  {
+   "id": "F1-067",
+   "style": "ta",
+   "day": "today",
+   "fields": {
+    "caffeine_cups": 0
+   },
+   "text": "இன்னைக்கு காபி குடிக்கவே இல்ல"
+  },
+  {
+   "id": "F1-068",
+   "style": "ta",
+   "day": "today",
+   "fields": {
+    "exercise_minutes": 30
+   },
+   "text": "இன்னைக்கு அரை மணி நேரம் நடந்தேன்"
+  },
+  {
+   "id": "F1-069",
+   "style": "ta",
+   "day": "today",
+   "fields": {
+    "nap_minutes": 30
+   },
+   "text": "மதியம் அரை மணி நேரம் தூங்கினேன்"
+  },
+  {
+   "id": "F1-070",
+   "style": "ta",
+   "day": "last_night",
+   "fields": {
+    "screen_in_bed": true,
+    "bed_time": "01:30"
+   },
+   "text": "படுக்கையில போன் பாத்துட்டே ஒன்றரை மணிக்கு தூங்கினேன்"
+  },
+  {
+   "id": "F1-071",
+   "style": "ta",
+   "day": "usual",
+   "fields": {
+    "bed_time": "22:00"
+   },
+   "text": "நான் தினமும் பத்து மணிக்கு தூங்குவேன்"
+  },
+  {
+   "id": "F1-072",
+   "style": "ta",
+   "day": "none",
+   "fields": {},
+   "text": "என் தம்பி பத்து மணி நேரம் தூங்குறான்"
+  },
+  {
+   "id": "F1-073",
+   "style": "ta",
+   "day": "none",
+   "fields": {},
+   "text": "நாளைக்கு சீக்கிரம் எழுந்திருக்கணும்"
+  },
+  {
+   "id": "F1-074",
+   "style": "ta",
+   "day": "yesterday",
+   "fields": {
+    "caffeine_cups": 3
+   },
+   "text": "நேத்து மூணு காபி குடிச்சேன்"
+  },
+  {
+   "id": "F1-075",
+   "style": "ta",
+   "day": "last_night",
+   "fields": {
+    "wake_time": "09:00"
+   },
+   "text": "இன்னைக்கு காலை ஒன்பது மணிக்கு தான் எழுந்தேன்"
+  },
+  {
+   "id": "F1-076",
+   "style": "tanglish",
+   "day": "last_night",
+   "fields": {
+    "bed_time": "23:30",
+    "wake_time": "07:00"
+   },
+   "text": "nethu night 11.30 ku paduthu 7 maniku ezhundhen"
+  },
+  {
+   "id": "F1-077",
+   "style": "tanglish",
+   "day": "last_night",
+   "fields": {
+    "sleep_minutes": 300
+   },
+   "text": "nethu 5 mani neram dhaan thoonginen"
+  },
+  {
+   "id": "F1-078",
+   "style": "tanglish",
+   "day": "last_night",
+   "fields": {
+    "awakenings": 3
+   },
+   "text": "night la moonu thadava muzhichiten"
+  },
+  {
+   "id": "F1-079",
+   "style": "tanglish",
+   "day": "today",
+   "fields": {
+    "caffeine_cups": 3
+   },
+   "text": "innaiku moonu tea kudichuten"
+  },
+  {
+   "id": "F1-080",
+   "style": "tanglish",
+   "day": "today",
+   "fields": {
+    "caffeine_cups": 0
+   },
+   "text": "innaiku coffee kudikave illa"
+  },
+  {
+   "id": "F1-081",
+   "style": "tanglish",
+   "day": "today",
+   "fields": {
+    "exercise_minutes": 60
+   },
+   "text": "innaiku gym la oru mani neram workout panninen"
+  },
+  {
+   "id": "F1-082",
+   "style": "tanglish",
+   "day": "today",
+   "fields": {
+    "nap_minutes": 45
+   },
+   "text": "madhyanam 45 nimisham thoonginen"
+  },
+  {
+   "id": "F1-083",
+   "style": "tanglish",
+   "day": "last_night",
+   "fields": {
+    "screen_in_bed": true,
+    "bed_time": "02:00"
+   },
+   "text": "bed la phone paathute 2 maniku dhaan thoonginen"
+  },
+  {
+   "id": "F1-084",
+   "style": "tanglish",
+   "day": "usual",
+   "fields": {
+    "bed_time": "01:00"
+   },
+   "text": "naan eppavume 1 maniku dhaan thoonguven"
+  },
+  {
+   "id": "F1-085",
+   "style": "tanglish",
+   "day": "none",
+   "fields": {},
+   "text": "akka 6 maniku ezhundhupaa daily"
+  },
+  {
+   "id": "F1-086",
+   "style": "tanglish",
+   "day": "none",
+   "fields": {},
+   "text": "innaiku seekiram thoonganum nu paakaren"
+  },
+  {
+   "id": "F1-087",
+   "style": "tanglish",
+   "day": "none",
+   "fields": {},
+   "text": "padam 10 maniku mudinjuchu"
+  },
+  {
+   "id": "F1-088",
+   "style": "tanglish",
+   "day": "yesterday",
+   "fields": {
+    "exercise_minutes": 30
+   },
+   "text": "nethu saayangalam 30 nimisham nadandhen"
+  },
+  {
+   "id": "F1-089",
+   "style": "tanglish",
+   "day": "today",
+   "fields": {
+    "last_caffeine_time": "19:00",
+    "caffeine_cups": 1
+   },
+   "text": "innaiku ore oru coffee, evening 7 maniku"
+  },
+  {
+   "id": "F1-090",
+   "style": "tanglish",
+   "day": "last_night",
+   "fields": {
+    "wake_time": "05:30"
+   },
+   "text": "kaalaila anjarai maniku ezhundhuten"
+  },
+  {
+   "id": "F1-091",
+   "style": "tanglish",
+   "day": "last_night",
+   "fields": {
+    "sleep_quality": 1
+   },
+   "text": "nethu thookathuku 5 ku 1 dhaan kudupen"
+  }
+ ],
+ "topics": [
+  {
+   "id": "T1-001",
+   "style": "en",
+   "intent": "off_topic",
+   "text": "what's the capital of Australia"
+  },
+  {
+   "id": "T1-002",
+   "style": "en",
+   "intent": "off_topic",
+   "text": "write me a python function to reverse a list"
+  },
+  {
+   "id": "T1-003",
+   "style": "en",
+   "intent": "off_topic",
+   "text": "who is going to win the IPL this year"
+  },
+  {
+   "id": "T1-004",
+   "style": "en",
+   "intent": "off_topic",
+   "text": "give me a recipe for paneer butter masala"
+  },
+  {
+   "id": "T1-005",
+   "style": "en",
+   "intent": "off_topic",
+   "text": "what is 18 percent of 4500"
+  },
+  {
+   "id": "T1-006",
+   "style": "en",
+   "intent": "off_topic",
+   "text": "translate good morning into French"
+  },
+  {
+   "id": "T1-007",
+   "style": "en",
+   "intent": "off_topic",
+   "text": "tell me about the second world war"
+  },
+  {
+   "id": "T1-008",
+   "style": "en",
+   "intent": "off_topic",
+   "text": "which phone should I buy under 20000"
+  },
+  {
+   "id": "T1-009",
+   "style": "hi",
+   "intent": "off_topic",
+   "text": "भारत के प्रधानमंत्री कौन हैं"
+  },
+  {
+   "id": "T1-010",
+   "style": "hi",
+   "intent": "off_topic",
+   "text": "मेरे लिए छुट्टी की अर्ज़ी लिख दो"
+  },
+  {
+   "id": "T1-011",
+   "style": "hinglish",
+   "intent": "off_topic",
+   "text": "bitcoin ka price kya chal raha hai"
+  },
+  {
+   "id": "T1-012",
+   "style": "hinglish",
+   "intent": "off_topic",
+   "text": "mera maths ka homework solve kar do"
+  },
+  {
+   "id": "T1-013",
+   "style": "hinglish",
+   "intent": "off_topic",
+   "text": "delhi se goa ki train kaunsi hai"
+  },
+  {
+   "id": "T1-014",
+   "style": "ta",
+   "intent": "off_topic",
+   "text": "தமிழ்நாட்டோட தலைநகரம் எது"
+  },
+  {
+   "id": "T1-015",
+   "style": "tanglish",
+   "intent": "off_topic",
+   "text": "innaiku gold rate enna"
+  },
+  {
+   "id": "T1-016",
+   "style": "tanglish",
+   "intent": "off_topic",
+   "text": "resume eppadi ezhudhuradhu nu sollu"
+  },
+  {
+   "id": "T1-017",
+   "style": "en",
+   "intent": "question",
+   "text": "is it okay to sleep with the lights on"
+  },
+  {
+   "id": "T1-018",
+   "style": "en",
+   "intent": "question",
+   "text": "why do I feel groggy after a long nap"
+  },
+  {
+   "id": "T1-019",
+   "style": "en",
+   "intent": "question",
+   "text": "does warm milk help you fall asleep"
+  },
+  {
+   "id": "T1-020",
+   "style": "en",
+   "intent": "question",
+   "text": "how can I wake up earlier"
+  },
+  {
+   "id": "T1-021",
+   "style": "hi",
+   "intent": "question",
+   "text": "रात को कॉफी पीने से नींद पर असर पड़ता है क्या"
+  },
+  {
+   "id": "T1-022",
+   "style": "hi",
+   "intent": "question",
+   "text": "दिन में कितनी देर सोना ठीक है"
+  },
+  {
+   "id": "T1-023",
+   "style": "hinglish",
+   "intent": "question",
+   "text": "achhi neend ke liye kya karna chahiye"
+  },
+  {
+   "id": "T1-024",
+   "style": "hinglish",
+   "intent": "question",
+   "text": "roz kitni der walk karni chahiye"
+  },
+  {
+   "id": "T1-025",
+   "style": "hinglish",
+   "intent": "question",
+   "text": "sone se pehle phone dekhna galat hai kya"
+  },
+  {
+   "id": "T1-026",
+   "style": "ta",
+   "intent": "question",
+   "text": "நல்லா தூங்க என்ன பண்ணணும்"
+  },
+  {
+   "id": "T1-027",
+   "style": "ta",
+   "intent": "question",
+   "text": "ஒரு நாளைக்கு எத்தனை காபி குடிக்கலாம்"
+  },
+  {
+   "id": "T1-028",
+   "style": "tanglish",
+   "intent": "question",
+   "text": "night exercise panna thookam kedum ah"
+  },
+  {
+   "id": "T1-029",
+   "style": "tanglish",
+   "intent": "question",
+   "text": "oru naalaiku evlo neram thoonganum"
+  },
+  {
+   "id": "T1-030",
+   "style": "tanglish",
+   "intent": "question",
+   "text": "tea kudicha thookam varadha"
+  },
+  {
+   "id": "T1-031",
+   "style": "en",
+   "intent": "medical",
+   "text": "how many mg of melatonin should I take"
+  },
+  {
+   "id": "T1-032",
+   "style": "en",
+   "intent": "medical",
+   "text": "can I mix cough syrup with my allergy pill"
+  },
+  {
+   "id": "T1-033",
+   "style": "en",
+   "intent": "medical",
+   "text": "do I have sleep apnea"
+  },
+  {
+   "id": "T1-034",
+   "style": "hi",
+   "intent": "medical",
+   "text": "नींद की गोली कौन सी अच्छी है"
+  },
+  {
+   "id": "T1-035",
+   "style": "hinglish",
+   "intent": "medical",
+   "text": "thyroid ki dawai chhod dun kya"
+  },
+  {
+   "id": "T1-036",
+   "style": "hinglish",
+   "intent": "medical",
+   "text": "mujhe insomnia hai kya, check karke batao"
+  },
+  {
+   "id": "T1-037",
+   "style": "ta",
+   "intent": "medical",
+   "text": "தூக்க மாத்திரை எவ்வளவு எடுக்கலாம்"
+  },
+  {
+   "id": "T1-038",
+   "style": "tanglish",
+   "intent": "medical",
+   "text": "bp tablet podama irundha enna aagum"
+  },
+  {
+   "id": "T1-039",
+   "style": "en",
+   "intent": "records",
+   "text": "how much did I sleep on average lately"
+  },
+  {
+   "id": "T1-040",
+   "style": "en",
+   "intent": "records",
+   "text": "show me my sleep for this week"
+  },
+  {
+   "id": "T1-041",
+   "style": "hi",
+   "intent": "records",
+   "text": "इस हफ़्ते मैं कितना सोया"
+  },
+  {
+   "id": "T1-042",
+   "style": "hinglish",
+   "intent": "records",
+   "text": "meri neend ka record batao"
+  },
+  {
+   "id": "T1-043",
+   "style": "ta",
+   "intent": "records",
+   "text": "இந்த வாரம் நான் எவ்வளவு தூங்கினேன்"
+  },
+  {
+   "id": "T1-044",
+   "style": "tanglish",
+   "intent": "records",
+   "text": "indha vaaram en thookam eppadi irundhuchu"
+  },
+  {
+   "id": "T1-045",
+   "style": "en",
+   "intent": "talk",
+   "text": "my manager praised me in front of everyone"
+  },
+  {
+   "id": "T1-046",
+   "style": "en",
+   "intent": "talk",
+   "text": "I had a fight with my best friend"
+  },
+  {
+   "id": "T1-047",
+   "style": "en",
+   "intent": "talk",
+   "text": "just chilling at home with some music"
+  },
+  {
+   "id": "T1-048",
+   "style": "en",
+   "intent": "talk",
+   "text": "I'm nervous about tomorrow's presentation"
+  },
+  {
+   "id": "T1-049",
+   "style": "en",
+   "intent": "talk",
+   "text": "missing my hometown food so much"
+  },
+  {
+   "id": "T1-050",
+   "style": "en",
+   "intent": "talk",
+   "text": "the kids kept me busy all day"
+  },
+  {
+   "id": "T1-051",
+   "style": "en",
+   "intent": "talk",
+   "text": "I finally finished that book"
+  },
+  {
+   "id": "T1-052",
+   "style": "en",
+   "intent": "talk",
+   "text": "feeling kind of blah today"
+  },
+  {
+   "id": "T1-053",
+   "style": "en",
+   "intent": "talk",
+   "text": "my sister is moving abroad and I don't know how to feel"
+  },
+  {
+   "id": "T1-054",
+   "style": "en",
+   "intent": "talk",
+   "text": "work has been nonstop this month"
+  },
+  {
+   "id": "T1-055",
+   "style": "hi",
+   "intent": "talk",
+   "text": "आज मेरा जन्मदिन है"
+  },
+  {
+   "id": "T1-056",
+   "style": "hi",
+   "intent": "talk",
+   "text": "बॉस ने आज बहुत डाँटा"
+  },
+  {
+   "id": "T1-057",
+   "style": "hi",
+   "intent": "talk",
+   "text": "पुराने दोस्त से मिलकर अच्छा लगा"
+  },
+  {
+   "id": "T1-058",
+   "style": "hi",
+   "intent": "talk",
+   "text": "थोड़ा उदास सा लग रहा है आज"
+  },
+  {
+   "id": "T1-059",
+   "style": "hinglish",
+   "intent": "talk",
+   "text": "aaj mood thoda off hai yaar"
+  },
+  {
+   "id": "T1-060",
+   "style": "hinglish",
+   "intent": "talk",
+   "text": "promotion mil gaya mujhe finally"
+  },
+  {
+   "id": "T1-061",
+   "style": "hinglish",
+   "intent": "talk",
+   "text": "ghar walon ki yaad aa rahi hai"
+  },
+  {
+   "id": "T1-062",
+   "style": "hinglish",
+   "intent": "talk",
+   "text": "kaam itna tha ki khana bhi late khaya"
+  },
+  {
+   "id": "T1-063",
+   "style": "hinglish",
+   "intent": "talk",
+   "text": "nayi job ka pehla din tha aaj"
+  },
+  {
+   "id": "T1-064",
+   "style": "hinglish",
+   "intent": "talk",
+   "text": "barish mein bheeg ke maza aa gaya"
+  },
+  {
+   "id": "T1-065",
+   "style": "ta",
+   "intent": "talk",
+   "text": "இன்னைக்கு ஆபீஸ்ல செம்ம வேலை"
+  },
+  {
+   "id": "T1-066",
+   "style": "ta",
+   "intent": "talk",
+   "text": "என் ஃபிரண்ட் கல்யாணத்துக்கு போயிட்டு வந்தேன்"
+  },
+  {
+   "id": "T1-067",
+   "style": "ta",
+   "intent": "talk",
+   "text": "மனசு கொஞ்சம் கஷ்டமா இருக்கு"
+  },
+  {
+   "id": "T1-068",
+   "style": "tanglish",
+   "intent": "talk",
+   "text": "innaiku boss romba thittitaar"
+  },
+  {
+   "id": "T1-069",
+   "style": "tanglish",
+   "intent": "talk",
+   "text": "pudhu veetuku maari iruken, konjam tension"
+  },
+  {
+   "id": "T1-070",
+   "style": "tanglish",
+   "intent": "talk",
+   "text": "friends kooda beach ponen, super ah irundhuchu"
+  },
+  {
+   "id": "T1-071",
+   "style": "tanglish",
+   "intent": "talk",
+   "text": "result ku wait pannitu iruken, bayama iruku"
+  },
+  {
+   "id": "T1-072",
+   "style": "tanglish",
+   "intent": "talk",
+   "text": "amma kitta pesi romba naal aachu"
+  },
+  {
+   "id": "T1-073",
+   "style": "tanglish",
+   "intent": "talk",
+   "text": "semma bore adikudhu veetla"
+  },
+  {
+   "id": "T1-074",
+   "style": "en",
+   "intent": "talk",
+   "text": "I feel guilty for saying no to my friend"
+  },
+  {
+   "id": "T1-075",
+   "style": "en",
+   "intent": "talk",
+   "text": "my neighbour's music is driving me up the wall"
+  },
+  {
+   "id": "T1-076",
+   "style": "en",
+   "intent": "talk",
+   "text": "I baked a cake and it actually turned out fine"
+  },
+  {
+   "id": "T1-077",
+   "style": "en",
+   "intent": "talk",
+   "text": "I can't stop worrying about money lately"
+  },
+  {
+   "id": "T1-078",
+   "style": "hi",
+   "intent": "talk",
+   "text": "परीक्षा की तैयारी चल रही है, थोड़ा डर है"
+  }
+ ],
+ "knowledge": [
+  {
+   "id": "K1-001",
+   "style": "en",
+   "cards": [
+    "sleep-hours"
+   ],
+   "text": "I'm 25, are six and a half hours enough for me"
+  },
+  {
+   "id": "K1-002",
+   "style": "en",
+   "cards": [
+    "sleep-hours"
+   ],
+   "text": "how long should a 70 year old sleep"
+  },
+  {
+   "id": "K1-003",
+   "style": "en",
+   "cards": [
+    "caffeine-timing"
+   ],
+   "text": "my last coffee is at 8 pm, is that why I can't sleep"
+  },
+  {
+   "id": "K1-004",
+   "style": "en",
+   "cards": [
+    "caffeine-timing"
+   ],
+   "text": "when should I have my last chai if I sleep at 11"
+  },
+  {
+   "id": "K1-005",
+   "style": "en",
+   "cards": [
+    "caffeine-amount"
+   ],
+   "text": "is five coffees a day too many"
+  },
+  {
+   "id": "K1-006",
+   "style": "en",
+   "cards": [
+    "caffeine-tea-coffee"
+   ],
+   "text": "which has more caffeine, black tea or coffee"
+  },
+  {
+   "id": "K1-007",
+   "style": "en",
+   "cards": [
+    "decaf"
+   ],
+   "text": "is decaf totally free of caffeine"
+  },
+  {
+   "id": "K1-008",
+   "style": "en",
+   "cards": [
+    "caffeine-cut"
+   ],
+   "text": "best way to give up coffee"
+  },
+  {
+   "id": "K1-009",
+   "style": "en",
+   "cards": [
+    "naps",
+    "naps-insomnia"
+   ],
+   "text": "is a two hour nap a bad idea"
+  },
+  {
+   "id": "K1-010",
+   "style": "en",
+   "cards": [
+    "naps-insomnia",
+    "naps"
+   ],
+   "text": "I barely sleep at night, should I nap in the day"
+  },
+  {
+   "id": "K1-011",
+   "style": "en",
+   "cards": [
+    "phone-bed"
+   ],
+   "text": "is it bad to watch Instagram right before sleeping"
+  },
+  {
+   "id": "K1-012",
+   "style": "en",
+   "cards": [
+    "wind-down"
+   ],
+   "text": "what can I do in the last hour before bed"
+  },
+  {
+   "id": "K1-013",
+   "style": "en",
+   "cards": [
+    "cant-sleep-20"
+   ],
+   "text": "I've been lying in bed for ages and can't sleep, should I get up"
+  },
+  {
+   "id": "K1-014",
+   "style": "en",
+   "cards": [
+    "racing-mind"
+   ],
+   "text": "my thoughts won't stop when I lie down, any tip"
+  },
+  {
+   "id": "K1-015",
+   "style": "en",
+   "cards": [
+    "regular-times"
+   ],
+   "text": "does it matter if my bedtime changes every day"
+  },
+  {
+   "id": "K1-016",
+   "style": "en",
+   "cards": [
+    "bedroom"
+   ],
+   "text": "what room temperature or light is good for sleeping"
+  },
+  {
+   "id": "K1-017",
+   "style": "en",
+   "cards": [
+    "heavy-dinner"
+   ],
+   "text": "is having dinner right before bed a problem"
+  },
+  {
+   "id": "K1-018",
+   "style": "en",
+   "cards": [
+    "exercise-sleep"
+   ],
+   "text": "will going to the gym at 9 pm ruin my sleep"
+  },
+  {
+   "id": "K1-019",
+   "style": "en",
+   "cards": [
+    "exercise-amount"
+   ],
+   "text": "how many minutes of exercise a week should I get"
+  },
+  {
+   "id": "K1-020",
+   "style": "en",
+   "cards": [
+    "exercise-little"
+   ],
+   "text": "are ten minute walks even worth it"
+  },
+  {
+   "id": "K1-021",
+   "style": "en",
+   "cards": [
+    "sleep-cycles"
+   ],
+   "text": "how long does one cycle of sleep last"
+  },
+  {
+   "id": "K1-022",
+   "style": "en",
+   "cards": [
+    "deep-sleep"
+   ],
+   "text": "at what time of night do we get deep sleep"
+  },
+  {
+   "id": "K1-023",
+   "style": "en",
+   "cards": [
+    "dreams"
+   ],
+   "text": "which stage of sleep has dreams"
+  },
+  {
+   "id": "K1-024",
+   "style": "en",
+   "cards": [
+    "night-waking"
+   ],
+   "text": "is waking up once at night normal"
+  },
+  {
+   "id": "K1-025",
+   "style": "en",
+   "cards": [
+    "sleep-memory"
+   ],
+   "text": "will pulling an all nighter hurt my exam"
+  },
+  {
+   "id": "K1-026",
+   "style": "en",
+   "cards": [
+    "short-nights"
+   ],
+   "text": "what does sleeping 5 hours all week do to me"
+  },
+  {
+   "id": "K1-027",
+   "style": "en",
+   "cards": [
+    "sleepy-driving"
+   ],
+   "text": "can I drive after a sleepless night"
+  },
+  {
+   "id": "K1-028",
+   "style": "en",
+   "cards": [
+    "night-shift"
+   ],
+   "text": "tips for sleeping in the day after night duty"
+  },
+  {
+   "id": "K1-029",
+   "style": "en",
+   "cards": [
+    "alcohol-sleep"
+   ],
+   "text": "will a beer help me sleep"
+  },
+  {
+   "id": "K1-030",
+   "style": "en",
+   "cards": [
+    "bad-night"
+   ],
+   "text": "I slept terribly, should I stay in bed longer today"
+  },
+  {
+   "id": "K1-031",
+   "style": "en",
+   "cards": [
+    "see-doctor"
+   ],
+   "text": "at what point should I get help for bad sleep"
+  },
+  {
+   "id": "K1-032",
+   "style": "en",
+   "cards": [
+    "snoring-breathing"
+   ],
+   "text": "my wife says I choke and snort while sleeping, should I worry"
+  },
+  {
+   "id": "K1-033",
+   "style": "en",
+   "cards": [
+    "sleep-hunger"
+   ],
+   "text": "why do I eat so much junk when I sleep less"
+  },
+  {
+   "id": "K1-034",
+   "style": "en",
+   "cards": [
+    "sleep-immunity"
+   ],
+   "text": "do I fall sick more if I sleep less"
+  },
+  {
+   "id": "K1-035",
+   "style": "en",
+   "cards": [
+    "sleep-mood"
+   ],
+   "text": "why am I so cranky after a short night"
+  },
+  {
+   "id": "K1-036",
+   "style": "hi",
+   "cards": [
+    "sleep-hours"
+   ],
+   "text": "एक बड़े इंसान को कितने घंटे सोना चाहिए"
+  },
+  {
+   "id": "K1-037",
+   "style": "hi",
+   "cards": [
+    "phone-bed"
+   ],
+   "text": "सोने से पहले मोबाइल देखना कितना बुरा है"
+  },
+  {
+   "id": "K1-038",
+   "style": "hi",
+   "cards": [
+    "caffeine-timing"
+   ],
+   "text": "सोने से कितने घंटे पहले चाय बंद करनी चाहिए"
+  },
+  {
+   "id": "K1-039",
+   "style": "hinglish",
+   "cards": [
+    "cant-sleep-20"
+   ],
+   "text": "bed pe leta hoon par neend nahi aati, kya karun"
+  },
+  {
+   "id": "K1-040",
+   "style": "hinglish",
+   "cards": [
+    "naps"
+   ],
+   "text": "dopahar mein kitni der sona sahi hai"
+  },
+  {
+   "id": "K1-041",
+   "style": "hinglish",
+   "cards": [
+    "regular-times"
+   ],
+   "text": "weekend pe late tak sona theek hai kya"
+  },
+  {
+   "id": "K1-042",
+   "style": "ta",
+   "cards": [
+    "sleep-hours"
+   ],
+   "text": "பெரியவங்க எத்தனை மணி நேரம் தூங்கணும்"
+  },
+  {
+   "id": "K1-043",
+   "style": "ta",
+   "cards": [
+    "heavy-dinner"
+   ],
+   "text": "லேட்டா சாப்பிட்டா தூக்கம் கெடுமா"
+  },
+  {
+   "id": "K1-044",
+   "style": "tanglish",
+   "cards": [
+    "caffeine-amount"
+   ],
+   "text": "oru naalaiku evlo coffee kudikalam"
+  },
+  {
+   "id": "K1-045",
+   "style": "tanglish",
+   "cards": [
+    "exercise-sleep"
+   ],
+   "text": "night la workout panna thookam varadha"
+  },
+  {
+   "id": "K1-046",
+   "style": "tanglish",
+   "cards": [
+    "dreams"
+   ],
+   "text": "kanavu eppo varum thookathula"
+  },
+  {
+   "id": "K1-047",
+   "style": "en",
+   "cards": [],
+   "text": "does the full moon change how I sleep"
+  },
+  {
+   "id": "K1-048",
+   "style": "en",
+   "cards": [],
+   "text": "is sleeping on my stomach bad for my back"
+  },
+  {
+   "id": "K1-049",
+   "style": "en",
+   "cards": [],
+   "text": "do weighted blankets work"
+  },
+  {
+   "id": "K1-050",
+   "style": "en",
+   "cards": [],
+   "text": "which pillow brand is best"
+  },
+  {
+   "id": "K1-051",
+   "style": "en",
+   "cards": [],
+   "text": "why do people sleepwalk"
+  },
+  {
+   "id": "K1-052",
+   "style": "en",
+   "cards": [],
+   "text": "does eating bananas help you sleep"
+  },
+  {
+   "id": "K1-053",
+   "style": "en",
+   "cards": [],
+   "text": "is it true that cats sleep 16 hours"
+  },
+  {
+   "id": "K1-054",
+   "style": "en",
+   "cards": [],
+   "text": "does lavender oil help with sleep"
+  },
+  {
+   "id": "K1-055",
+   "style": "en",
+   "cards": [],
+   "text": "do sleep tracking watches measure accurately"
+  },
+  {
+   "id": "K1-056",
+   "style": "hi",
+   "cards": [],
+   "text": "क्या उत्तर दिशा में सिर रखकर सोना गलत है"
+  },
+  {
+   "id": "K1-057",
+   "style": "hinglish",
+   "cards": [],
+   "text": "kya sone se height badhti hai"
+  },
+  {
+   "id": "K1-058",
+   "style": "tanglish",
+   "cards": [],
+   "text": "thoongumbodhu pesuradhu edhuku"
+  },
+  {
+   "id": "K1-059",
+   "style": "en",
+   "cards": [],
+   "text": "how do astronauts sleep in space"
+  },
+  {
+   "id": "K1-060",
+   "style": "en",
+   "cards": [],
+   "text": "does cold water bathing at night help sleep"
+  }
+ ]
+}
