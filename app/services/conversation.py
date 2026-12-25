@@ -49,6 +49,7 @@ from app.services.ollama_chat import answer_faults
 from app.services.session_store import SessionStore, dump_state, restore_session
 from app.services.tracker import date_for
 from app.services.translate import SCRIPT, TranslationError
+from app.services.understanding import TALK_LATER, typed_language
 
 log = logging.getLogger("mindbridge.conversation")
 
@@ -500,6 +501,7 @@ class ConversationEngine:
     def respond(self, state: ChatState, text: str) -> Reply:
         text = sanitize(text)
         state.turn += 1
+        state.language = typed_language(text) or state.language  # known even when the model is skipped or fails
         before = state.risk.state
         # Frustration with the app ("I don't like you") is judged by the rules alone: the risk model read it as risk.
         everyday = (_normalise(text) in self.everyday or is_short_reply(text) or aimed_at_app(text)
@@ -801,7 +803,12 @@ class ConversationEngine:
         """Hindi and Tamil talk goes straight to the model: the companion's topic matching reads English only."""
         if known.language == "en":
             return None
-        turn = self._model_words(state, text, Turn(self.companion.pick(state, "open_prompts"), "listen", free=True))
+        if TALK_LATER.fullmatch(text):
+            bye = self.companion._choose(state, "small_talk.bye", self.companion.content["small_talk"]["bye"])
+            return Reply(bye, "small_talk", None, eff)
+        # A misread message gets the reviewed line: the chat model is the same model and would make up a story.
+        turn = Turn(self.companion.pick(state, "open_prompts"), "listen", free=not known.misread)
+        turn = self._model_words(state, text, turn)
         return self._from_turn(turn, eff)
 
     def _records(self, state: ChatState) -> str:

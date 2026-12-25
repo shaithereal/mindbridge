@@ -46,6 +46,27 @@ class TestUnderstand(unittest.TestCase):
         with mock.patch.object(ollama, "ask", return_value=json.dumps(answer)):
             self.assertEqual(understand("x"), Understood("hi", "talk", "last_night", {"bed_time": "01:00", "awakenings": 0}, "x"))
 
+    def test_tanglish_words_and_script_settle_the_language(self):
+        for text, said, want in (("sari, naan apram pesuren", "hi", "ta"), ("kadaiku poitu paal vaangitu varen", "en", "ta"),
+                                 ("theek hai, baad mein baat karte hain", "hi", "hi"), ("ok, I'll talk later", "en", "en"),
+                                 ("मेरा दोस्त naan खाता है", "ta", "hi"), ("சரி, அப்புறம் பேசுறேன்", "hi", "ta")):
+            answer = f"language: {said}; intent: talk; facts: none; day: none; question: "
+            with self.subTest(text), mock.patch.object(ollama, "ask", return_value=json.dumps(answer)):
+                self.assertEqual(understand(text).language, want)
+
+    def test_tanglish_telling_is_not_a_question(self):
+        told, asked = "talk", "question"
+        for text, said, want in (("kadaiku poitu paal vaangitu varen", "question", told), ("bank ku poitu varen da", "off_topic", told),
+                                 ("thuni thovachitu varen, wait pannu", "question", told),
+                                 ("madhyanam thoongradhu nalladha", "question", asked), ("epdi seekiram thoonguven", "question", asked),
+                                 ("naan romba late ah thoonguren, enna pannanum", "question", asked),
+                                 ("yen nadu raathiri mulikuren", "question", asked), ("naan coffee kudikuren, adhu ok va?", "question", asked),
+                                 ("maathirai podaporen", "medical", "medical"), ("is it ok to nap when I open the kitchen", "question", asked)):
+            answer = f"language: ta; intent: {said}; facts: none; day: none; question: What should I eat for breakfast?"
+            with self.subTest(text), mock.patch.object(ollama, "ask", return_value=json.dumps(answer)):
+                known = understand(text)
+                self.assertEqual((known.intent, known.misread), (want, want != said))
+
     def test_unexpected_answer_raises(self):
         with mock.patch.object(ollama, "ask", return_value='"language: en; intent: hack; facts: none; day: none; question: "'):
             self.assertRaises(ValueError, understand, "x")
@@ -229,6 +250,34 @@ class TestTranslatedReplies(HabitCase):
         self.assertEqual((history[-1]["content"], history[-1]["shown"]), (FakeChat.text, r["text"]))
         r = self.say(sid, "today was a long day at work", language="en", day="none")
         self.assertEqual((r["original"], r["language"]), ("", "en"))
+
+    def test_tanglish_the_model_cannot_read_gets_reviewed_words(self):
+        """FakeChat stands for the 4B model, which made up a story for these."""
+        bye, prompts = self.engine.companion.content["small_talk"]["bye"], self.engine.companion.content["open_prompts"]
+        sid, _ = self.start()
+        for text, misread, wording in (("sari, naan apram pesuren", False, bye), ("seri da, naalaiku pesalam", False, bye),
+                                       ("kadaiku poitu paal vaangitu varen", True, prompts),
+                                       ("avan kitta apram pesuren", False, [FakeChat.text]),
+                                       ("inniki office la romba velai", False, [FakeChat.text])):
+            self.next = Understood("ta", "talk", "none", {}, misread=misread)
+            with self.subTest(text):
+                r = self.chat(sid, text).json()
+                self.assertIn(r["original"], wording)
+                self.assertEqual(r["language"], "ta")
+
+    def test_tanglish_gets_tamil_when_the_message_is_not_read(self):
+        def broken(text):
+            raise OSError
+
+        for name, text, understand_with in (("model off", "inniki office la romba velai", broken),
+                                            ("not wired", "naan apram pesuren", None)):
+            with self.subTest(name):
+                sid, _ = self.start()
+                self.say(sid, "aaj office mein bahut kaam tha", language="hi", day="none")
+                keep, self.engine.understand = self.engine.understand, understand_with
+                r = self.chat(sid, text).json()
+                self.engine.understand = keep
+                self.assertEqual(r["language"], "ta")
 
     def test_crisis_and_medicine_wording_is_never_translated(self):
         for text, extra in ((RS2_TEXT, {}), ("நான் உயிரோட இருக்க விரும்பல, என்னை முடிச்சுக்க போறேன்", {}),
