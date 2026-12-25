@@ -1,0 +1,311 @@
+# Emotion-labelled wellbeing chat, Tanglish and Hinglish: text | English meaning
+# review_status: pending_review (written by Claude, not a native speaker; needs native-speaker review)
+# Do not train on this file before that review. No self-harm or crisis lines belong here.
+
+## tanglish hopelessness
+evlo try pannaalum onnum maara pogudhu illa | However much I try, nothing is going to change
+ini enaku nalladhu nadakkum nu nambikkai illa | I no longer believe anything good will happen to me
+3 varusham aachu, innum velai kedaikala, ini kedaikave kedaikaadhu | It's been 3 years without a job, and I'll never get one now
+future pathi yosicha verum iruttu dhaan theriyudhu | When I think of the future I see only darkness
+naan enna pannaalum thothu dhaan poven | Whatever I do, I will only fail
+idhellam sari aagum nu ellarum solraanga, enaku appadi thonala | Everyone says this will get better, I don't feel so
+padichu enna aaga pogudhu, edhuvum maaradhu | What's the use of studying, nothing changes
+doctor ah paathum onnum maarala, vittutten | Even seeing a doctor changed nothing, I've given up on it
+indha veetla nimmadhi nu onnu varave varaadhu | There will never be any peace in this house
+en life ipdiye dhaan irukka pogudhu pola | Looks like my life is just going to stay like this
+kadan mudiyave mudiyaadhu, vazhiye theriyala | The debt will never end, I can't see any way out
+thirumba start panna enaku thembu illa, use um illa | I have no strength to start again, and no point either
+evlo naal dhaan nambitu irukkuradhu, pothum pochu | How long can I keep hoping, I'm done with it
+thookam sariyaagum nu nenachen, adhuvum nadakkala, edhuvum work aagaadhu | I thought my sleep would improve, that didn't happen either, nothing will work
+yaaralayum enaku help panna mudiyaadhu | Nobody can help me
+nalla naal varum nu solradhu ellam summa | All that talk of good days coming is just talk
+en kanavu ellam mudinju pochu | All my dreams are over
+marupadiyum adhe thappu, naan maarave maaten | The same mistake again, I will never change
+interview ku poradhe waste, epdiyum reject dhaan | Going to interviews is a waste, it's a rejection anyway
+ellam kai vittu poiduchu, ini onnum panna mudiyaadhu | Everything has slipped out of my hands, nothing can be done now
+
+## tanglish overwhelm
+velai mela velai varudhu, moochu vida time illa | Work on top of work, no time to breathe
+ore nerathula ellarum edhavadhu kekuraanga, thala suthudhu | Everyone asks me for something at the same time, my head is spinning
+assignment, lab record, exam ellam ore vaarathula, epdi samaalikka | Assignment, lab record and exam all in one week, how do I manage
+kuzhandhaiyum paathukitu office velaiyum panna mudiyala | I can't look after the baby and do office work too
+enga irundhu aarambikradhu ne theriyala, avlo iruku | There's so much that I don't know where to begin
+naan orutthi evlo dhaan paakuradhu | I'm just one person, how much can I handle
+amma ku udambu sariyilla, veetu velai, office, ellam en thalaila | Mum is unwell, housework, office, everything is on my head
+to-do list paathale tired aagudhu | Just looking at the to-do list makes me tired
+deadline naalaiku, innum paadhi kooda mudikala, thaanga mudiyala | Deadline is tomorrow and not even half is done, I can't cope
+oru naal kooda rest illama odite iruken | I keep running without even one day's rest
+manager innoru project kuduthutaaru, already mudiyala | The manager gave me another project when I already can't manage
+mandaila 100 vishayam oditu iruku, edhulayum focus aagala | A hundred things are running in my head, I can't focus on any
+kalyana velai ellam naane paakuren, romba burden ah iruku | I'm handling all the wedding work myself, it's a heavy load
+phone eduthale message, call, mail, off panni vechiralam pola iruku | Every time I pick up the phone it's messages, calls, mail, I feel like switching it off
+night shift um pagal la veetu velaiyum, udambu thaangala | Night shift plus housework in the day, my body can't take it
+ellarukkum naan venum, enaku dhaan time illa | Everyone needs me, only I have no time for myself
+semester mudiyura varaikum moochu mutta velai | Work up to my neck till the semester ends
+onnu mudicha rendu varudhu, mudivey illa | Finish one and two more come, there's no end
+innaiku romba too much ah poiduchu, konja neram thaniya irukanum | Today got to be too much, I need to be alone for a while
+EMI, school fees, rent ellam ore maasam, epdi thaanguradhu | EMI, school fees and rent all in one month, how do I bear it
+
+## tanglish anxiety
+naalaiku interview, ippove kai ellam nadunguthu | Interview tomorrow, my hands are already shaking
+result varapogudhu, vayithula edho pannudhu | Results are coming, my stomach feels strange
+night padutha odane ellam yosichu bayama iruku | As soon as I lie down at night I think of everything and feel scared
+amma phone edukala, edhavadhu aagirukumo nu padhattama iruku | Mum isn't picking up, I'm worried something has happened
+boss kooptaale nenju padapadakudhu | My heart pounds whenever the boss calls me
+velaiya vittu thookiduvaangalo nu bayam | I'm afraid they'll fire me
+makkal munnadi pesanum na viyarthu kottudhu | If I have to speak in front of people I sweat all over
+scan report naalaiku varudhu, thookame varala | The scan report comes tomorrow, I can't sleep at all
+thappa edhavadhu pesiteno nu thirumba thirumba yosikuren | I keep thinking over and over whether I said something wrong
+bus la koottam na moochu muttudhu, irangidalam pola iruku | In a crowded bus I feel breathless and want to get down
+avan reply pannala, kovama irukaano nu tension | He hasn't replied, I'm tense that he may be angry
+exam hall pona ellam marandhudumo nu bayama iruku | I'm scared I'll forget everything in the exam hall
+kaaranam illama manasu padhattama iruku | My mind is restless for no reason
+pudhu ooru, pudhu office, epdi iruka pogudho nu kavala | New town, new office, I'm worried how it will be
+delivery date kitta varudhu, konjam bayama dhaan iruku | The delivery date is getting close, I am a bit scared
+loan kaaranga call pannuvaangalo nu phone ah paathale bayam | I'm scared just looking at the phone in case the loan people call
+paiyan innum veetuku varala, manasu adichikudhu | My son isn't home yet, my heart is racing
+naalaiku enna aagumo nu nenachu saapida kooda mudiyala | Thinking about what will happen tomorrow, I can't even eat
+chinna sound ketta kooda thookki vaari poduthu | Even a small sound makes me jump
+ellarum enna paathu sirikraangalo nu thonite iruku | I keep feeling that everyone is laughing at me
+
+## tanglish anger
+enna kekama en phone ah eduthu paathutaanga, sema kaduppu | They took my phone and looked through it without asking, I'm so annoyed
+naan panna velaiku avan credit eduthukitan, kovam kovama varudhu | He took credit for my work, I'm furious
+evlo dhadava solradhu, kekave maatraanga | How many times do I tell them, they just don't listen
+appa eppavum enna mattum dhaan thittuvaar, erichala iruku | Dad always scolds only me, it's irritating
+neighbour night 1 mani varaikum paattu podraan, kaduppethuraan | The neighbour plays songs till 1 at night, he's driving me mad
+en kitta poi sonnadhu dhaan enaku kovam | What makes me angry is that they lied to me
+saturday kooda vara solraanga, enna manushanga ivanga | They ask us to come even on Saturday, what kind of people are these
+friend nu nambi sonnen, ellar kittayum solli vechirukaan, vida maaten | I trusted him as a friend and he told everyone, I won't let it go
+chinna vishayathuku kooda kathituven ippolam, avlo kovam varudhu | These days I shout even over small things, I get that angry
+ennoda sambalam pathi avanga edhuku pesanum | Why should they talk about my salary
+2 mani neram wait panna vechutu cancel nu solraan, loosu payal | He made me wait 2 hours and then says cancelled, idiot
+thambi ku oru nyayam enaku oru nyayam ah? | One rule for my brother and another for me?
+ponnu na samaikanum nu solraanga, kettale pathikitu varudhu | They say a girl must cook, it makes my blood boil just hearing it
+customer care ku 5 dhadava call pannen, oruthanum badhil sollala, cha | I called customer care 5 times, not one person answered, ugh
+en mela thappe illa, aana naan dhaan sorry kekanuma | It's not my fault at all, but I have to say sorry?
+ellar munnadiyum enna insult pannitaaru, adha marakave maaten | He insulted me in front of everyone, I will never forget that
+sollaama kollaama leave cancel pannitaanga, sema gaandu | They cancelled my leave without a word, I'm really mad
+veetla yaarum oru velai seiya maatanga, ellam naane, porumai pochu | Nobody at home does any work, it's all me, I've lost patience
+kudichutu vandhu kathuraaru, enaku veruppa iruku | He comes home drunk and shouts, I'm sick of it
+summa summa advice panraanga, vaaya moodu nu solla thonudhu | They keep giving advice, I feel like telling them to shut up
+
+## tanglish sadness
+paati nyabagam vandhuduchu, azhuga varudhu | I remembered grandma, I feel like crying
+room mate oorukku poitaan, room la naan mattum, thanimaiya iruku | My room-mate has gone home, just me in the room, it feels lonely
+break up aagi rendu maasam aachu, innum marakka mudiyala | Two months since the break-up, I still can't forget
+manasu romba baarama iruku innaiku | My heart feels very heavy today
+en birthday ku yaarum wish kooda pannala | Nobody even wished me on my birthday
+mark kammi nu amma pesave illa, kashtama iruku | Mum isn't speaking to me because of low marks, it hurts
+en naai kutty sethu pochu, veede verichodi iruku | My puppy died, the house feels empty
+ellarum irundhum yaarum illadha madhiri iruku | Even with everyone around, it feels like there's no one
+naan edhukume laayaku illa nu thonudhu | I feel I'm not good enough for anything
+veetta vittu dhoorama irukuren, amma saapaadu nyabagama iruku | I'm far from home, missing mum's food
+avalukku kalyanam aagiduchu, manasu odanju pochu | She got married, my heart is broken
+friends ellam enna vittutu trip poitaanga | My friends all went on a trip without me
+kaaranamey illama kanneer varudhu | Tears come for no reason
+appa kooda kadaisiya sariya pesala, adhu dhaan varuthama iruku | I didn't speak properly with dad the last time, that is what makes me sad
+edhulayum interest illa, summa paduthe iruken | No interest in anything, I just keep lying down
+enna yaarume purinjikala | Nobody understands me
+kuzhandhai nikkala, veetla ellarum amaidhiya irukom | We lost the pregnancy, everyone at home is quiet
+munna madhiri sirikave mudiyala ippolam | I can't laugh like before these days
+romba naal aasa patta velai kedaikala, yemaathama iruku | I didn't get the job I had wanted for so long, I'm disappointed
+sunday vandhale thanimai adhigama theriyudhu | When Sunday comes the loneliness shows more
+
+## tanglish neutral
+naan ippo dhaan saaptu mudichen | I just finished eating
+naalaiku 7 manikku bus | The bus is at 7 tomorrow
+inniki office leave, veetla dhaan iruken | Office holiday today, I'm at home
+night 11 manikku thoonginen, 6 ku ezhundhen | I slept at 11 and woke at 6
+oru naalaiku rendu coffee kudipen | I drink two coffees a day
+kadaiku poitu paal vaangitu varen | I'll go to the shop and get milk
+enaku oru doubt, idhu epdi work aagudhu? | I have a doubt, how does this work?
+saayangaalam konja neram nadandhen | I walked for a while in the evening
+thambi ippo 10th padikuraan | My younger brother is in 10th now
+sari, naan apram pesuren | OK, I'll talk later
+madhyanam sambar saadham saapten | I had sambar rice for lunch
+phone charge podanum, 10% dhaan iruku | I need to charge the phone, only 10% left
+velai mudinju ippo dhaan veetuku vandhen | I just got home from work
+inniki mazhai peyum nu sonnanga | They said it will rain today
+adutha vaaram exam aarambikudhu | Exams start next week
+naan Coimbatore la iruken, sondha ooru Salem | I live in Coimbatore, my native place is Salem
+oru 20 nimisham yoga pannen | I did yoga for 20 minutes
+appa ku doctor appointment budhan kizhamai | Dad's doctor appointment is on Wednesday
+naan pakkathu room la dhaan paduppen | I sleep in the next room
+meeting 3 mani ku maathitaanga | They moved the meeting to 3
+
+## tanglish positive
+result vandhuduchu, pass aagiten, sema happy | Results are out, I passed, so happy
+inniki nalla thoonginen, fresh ah iruku | I slept well today, I feel fresh
+romba naal aprom friends ah paathen, jolly ah irundhuchu | I met friends after a long time, it was fun
+amma en kitta perumaiya pesinaanga, manasu neranjiduchu | Mum spoke proudly of me, my heart is full
+first sambalam vandhuduchu, amma ku podavai vaangi kuduthen | My first salary came, I bought mum a saree
+nethu vida innaiku konjam nalla iruku | Today is a bit better than yesterday
+beach ku poitu vandhen, manasu lesaana madhiri iruku | I went to the beach, my mind feels lighter
+paapa mudhal dhadava amma nu sonna, avlo sandhosham | Baby said "amma" for the first time, so much joy
+un kooda pesinadhu nalla irundhuchu, thanks | It was good talking to you, thanks
+oru vaaram daily walk poren, enake perumaiya iruku | I've walked daily for a week, I'm proud of myself
+semma saapaadu inniki, vayiru full manasum full | Great food today, stomach full and heart full
+interview nalla ponuchu, nambikkai ah iruku | The interview went well, I feel confident
+akka ku kalyanam fix aagiduchu, veede kalakalappa iruku | My sister's wedding is fixed, the whole house is cheerful
+mazhai la nanaijukitu tea kudichen, sorgam | I had tea while getting wet in the rain, heaven
+breathing exercise pannen, manasu amaidhiya aachu | I did the breathing exercise, my mind became calm
+nanban en kashtathula kooda nindhaan, romba nandri ah iruku | My friend stood by me in my difficulty, I feel very grateful
+rendu varusham aprom veetuku poren, excited ah iruken | I'm going home after two years, I'm excited
+kadan ellam adachiten, nimmadhiya iruku | I've paid off all the loans, I feel relieved
+en samayal ellarukum pudichirundhuchu, happy | Everyone liked my cooking, happy
+exam mudinjuduchu, appada, ippo dhaan nimmadhi | Exams are over, phew, peace at last
+
+## hinglish hopelessness
+kitni bhi koshish kar loon, kuch badalne wala nahi hai | However much I try, nothing is going to change
+ab mujhe kisi cheez se umeed nahi rahi | I have no hope left from anything
+teen saal se taiyari kar raha hoon, mera selection kabhi nahi hoga | I've been preparing for three years, I'll never get selected
+aage sab andhera hi dikhta hai | I see only darkness ahead
+log kehte hain sab theek ho jayega, mujhe nahi lagta | People say it will all be fine, I don't think so
+padh ke bhi kya fayda, naukri toh milni nahi | What's the use of studying, I won't get a job anyway
+therapy bhi try ki, kuch nahi hua, sab bekaar hai | I tried therapy too, nothing happened, it's all useless
+is ghar mein kabhi shanti nahi hogi | There will never be peace in this house
+meri kismat mein hi accha likha nahi hai | Good things just aren't written in my fate
+karza kabhi khatam nahi hoga, koi rasta nahi dikhta | The debt will never end, I see no way out
+phir se shuru karne ki na himmat hai na matlab | I have neither the courage nor a reason to start again
+kitna intezaar karun, ab chhod diya umeed karna | How long do I wait, I've stopped hoping
+neend theek hogi socha tha, woh bhi nahi hui, kuch kaam nahi karta | I thought my sleep would improve, it didn't, nothing works
+meri madad koi nahi kar sakta | No one can help me
+acche din sirf kehne ki baat hai | Good days are only something people say
+mere saare sapne khatam ho gaye | All my dreams are finished
+main kabhi nahi badlunga, phir wahi galti | I'll never change, the same mistake again
+interview dena hi waste hai, reject hi hona hai | Giving interviews is a waste, I'll only be rejected
+sab haath se nikal gaya, ab kuch nahi ho sakta | Everything has slipped away, nothing can be done now
+shaadi bachane ki sab koshish ki, ab kuch bacha nahi | I tried everything to save the marriage, now nothing is left of it
+
+## hinglish overwhelm
+kaam pe kaam aa raha hai, saans lene ki fursat nahi | Work upon work is coming, no time to breathe
+sab ek saath kuch na kuch maang rahe hain, sir ghoom raha hai | Everyone wants something at once, my head is spinning
+assignment, viva, exam sab ek hi hafte mein, kaise karun | Assignment, viva and exam all in the same week, how do I do it
+bachcha bhi sambhalo, office bhi, mujhse nahi ho pa raha | Look after the child and the office too, I'm not able to do it
+itna kuch hai ki samajh nahi aata kahan se shuru karun | There's so much that I don't know where to start
+main akeli kitna karun yaar | How much can I do alone, yaar
+mummy bimaar hain, ghar ka kaam, office, sab mere sir pe | Mum is ill, housework, office, it's all on me
+to-do list dekh ke hi thakaan ho jaati hai | Just seeing the to-do list makes me tired
+kal deadline hai aur aadha bhi nahi hua, sambhal nahi raha | The deadline is tomorrow and not even half is done, I can't manage
+mahine bhar se ek din ki chhutti nahi li, bas bhaag raha hoon | I haven't taken one day off in a month, I'm just running
+boss ne ek aur project de diya, pehle se hi haalat kharab hai | The boss gave one more project, I was already struggling
+dimaag mein sau cheezein chal rahi hain, kahin focus nahi hota | A hundred things are running in my mind, I can't focus anywhere
+behen ki shaadi ka saara kaam mujhpe hai, bahut zyada ho raha hai | All the work of my sister's wedding is on me, it's getting too much
+phone uthao toh message, call, mail, band kar dene ka mann karta hai | Pick up the phone and it's messages, calls, mail, I feel like switching it off
+raat ki shift aur din mein ghar ka kaam, body jawab de rahi hai | Night shift and housework in the day, my body is giving up
+sabko meri zaroorat hai, mere liye time hi nahi | Everyone needs me, there's no time for me
+ek kaam khatam karo do aur aa jaate hain | Finish one task and two more arrive
+aaj kuch zyada hi ho gaya, thodi der akele rehna hai | Today was just too much, I want to be alone for a bit
+EMI, fees, kiraya sab isi mahine, kaise manage hoga | EMI, fees, rent all this month, how will I manage
+syllabus itna bacha hai ki dekh ke hi haath paon phool gaye | So much syllabus is left that I panicked just looking at it
+
+## hinglish anxiety
+kal interview hai, abhi se haath kaanp rahe hain | Interview tomorrow, my hands are shaking already
+result aane wala hai, pet mein ajeeb sa ho raha hai | The result is about to come, my stomach feels odd
+raat ko lette hi sab sochne lagta hoon aur darr lagta hai | As soon as I lie down I start thinking of everything and get scared
+mummy phone nahi utha rahi, kahin kuch ho toh nahi gaya | Mum isn't picking up, I hope nothing has happened
+boss ka call aate hi dil zor se dhadakta hai | My heart beats hard as soon as the boss calls
+naukri se nikaal denge kya, yahi darr laga rehta hai | Will they fire me, that fear stays with me
+sabke saamne bolna ho toh paseena chhoot jaata hai | I break into a sweat if I have to speak before everyone
+report kal aayegi, neend hi nahi aa rahi | The report comes tomorrow, I just can't sleep
+kuch galat toh nahi bol diya, baar baar yahi soch rahi hoon | Did I say something wrong, I keep thinking about it
+metro ki bheed mein saans atakne lagti hai | In the metro crowd I start feeling breathless
+usne reply nahi kiya, naraaz toh nahi hai, tension ho rahi hai | They haven't replied, are they upset, I'm getting tense
+exam mein sab bhool jaunga, yahi darr hai | My fear is that I'll forget everything in the exam
+bina wajah ghabrahat ho rahi hai subah se | I've been feeling uneasy since morning for no reason
+naya sheher, naya office, pata nahi kaisa hoga, chinta ho rahi hai | New city, new office, don't know how it will be, I'm worried
+delivery ki date paas aa rahi hai, thoda darr lag raha hai | The delivery date is near, I'm a little scared
+loan walon ka phone na aa jaye, yahi soch ke dar jaata hoon | I get scared thinking the loan people might call
+beta abhi tak ghar nahi aaya, jee ghabra raha hai | My son isn't home yet, I'm feeling anxious
+kal kya hoga soch soch ke khaana bhi nahi utar raha | Thinking about what will happen tomorrow, I can't even eat
+zara si awaaz se bhi chaunk jaati hoon | Even a small sound startles me
+lagta hai sab mujhe hi dekh ke hans rahe hain, bahar jaane mein ghabrahat hoti hai | I feel everyone is laughing at me, I get nervous going out
+
+## hinglish anger
+bina pooche mera phone check kiya, dimaag kharab ho gaya | They checked my phone without asking, I lost it
+kaam maine kiya aur credit woh le gaya, khoon khaul raha hai | I did the work and he took the credit, my blood is boiling
+kitni baar bolun, koi sunta hi nahi | How many times do I say it, nobody listens
+papa hamesha mujhe hi daantte hain, chidh hoti hai | Dad always scolds only me, it irritates me
+padosi raat ke 1 baje tak gaane bajata hai, pagal kar diya hai | The neighbour plays songs till 1 at night, it's driving me crazy
+mujhse jhooth bola, gussa isi baat ka hai | They lied to me, that is what I'm angry about
+saturday ko bhi bula rahe hain, had hai yaar | They're calling us in on Saturday too, this is the limit
+dost samajh ke bataya tha, usne sabko bol diya, chhodunga nahi usko | I told him as a friend and he told everyone, I won't let him off
+chhoti chhoti baat pe chilla deta hoon, itna gussa bhara hai | I yell over small things, there's so much anger in me
+meri salary se unko kya lena dena | What business is my salary of theirs
+do ghante wait karwaya phir bola cancel, bakwaas log | They made me wait two hours then said cancelled, useless people
+bhai ke liye alag rule, mere liye alag? | One rule for my brother, another for me?
+ladki ho toh khaana banao, sun ke hi aag lag jaati hai | "You're a girl so cook", just hearing it makes me burn
+customer care ko 5 baar call kiya, kisi ne jawab nahi diya, hadd hai | I called customer care 5 times, nobody answered, unbelievable
+galti meri nahi thi phir bhi sorry main bolun? kyun? | It wasn't my fault, still I should say sorry? Why?
+sabke saamne meri insult ki, yeh main nahi bhoolungi | They insulted me before everyone, I won't forget this
+last minute pe leave cancel kar di, sar phir gaya mera | They cancelled my leave at the last minute, I was livid
+ghar mein koi kaam nahi karta, sab main karun, ab bardaasht nahi hota | Nobody does any work at home, I do it all, I can't tolerate it now
+roz daaru peeke aata hai aur chillata hai, nafrat ho gayi hai | He comes home drunk every day and shouts, I've come to hate it
+har koi gyaan deta rehta hai, bolne ka mann karta hai chup raho | Everyone keeps preaching, I feel like telling them to be quiet
+
+## hinglish sadness
+nani ki yaad aa gayi, rona aa raha hai | I remembered grandma, I feel like crying
+roommate ghar chala gaya, kamre mein akele baith ke bura lagta hai | My room-mate has gone home, sitting alone in the room feels bad
+breakup ko do mahine ho gaye, bhool nahi pa rahi | It's been two months since the break-up, I can't forget
+aaj dil bada bhaari sa hai | My heart is rather heavy today
+mere birthday pe kisi ne wish tak nahi kiya | Nobody even wished me on my birthday
+number kam aaye toh mummy baat nahi kar rahi, bura lag raha hai | Mum isn't talking to me because of low marks, I feel bad
+mera doggy nahi raha, ghar soona lagta hai | My dog is gone, the house feels empty
+sab ke beech mein bhi akela mehsoos hota hai | I feel alone even among everyone
+lagta hai main kisi layak nahi | I feel I'm not worthy of anything
+ghar se door hoon, maa ke haath ka khaana yaad aata hai | I'm far from home, I miss mum's cooking
+uski shaadi ho gayi, dil toot gaya | They got married, my heart is broken
+saare dost mujhe chhod ke trip pe chale gaye | All my friends went on a trip without me
+pata nahi kyun, aankhon mein aansu aa jaate hain | I don't know why, tears come to my eyes
+papa se aakhri baar dhang se baat bhi nahi hui, wahi dukh hai | I didn't even speak properly with dad the last time, that's my sorrow
+kisi cheez mein mann nahi lagta, bas leti rehti hoon | I don't enjoy anything, I just keep lying down
+mujhe koi samajhta hi nahi | Nobody understands me
+humara baccha nahi raha, ghar mein sab chup hain | We lost our baby, everyone at home is silent
+pehle jaisi hansi ab aati hi nahi | I don't laugh like before any more
+jis job ka itna mann tha woh nahi mili, udaas hoon | I didn't get the job I wanted so much, I'm sad
+itwaar ko akelapan aur zyada lagta hai | Loneliness feels stronger on Sundays
+
+## hinglish neutral
+abhi khaana kha ke baitha hoon | I've just sat down after eating
+kal subah 7 baje ki bus hai | My bus is at 7 tomorrow morning
+aaj office ki chhutti hai, ghar pe hoon | Office is off today, I'm at home
+raat 11 baje soya, 6 baje utha | I slept at 11 and woke at 6
+din mein do cup chai peeti hoon | I drink two cups of tea a day
+dukaan se doodh leke aata hoon | I'll get milk from the shop
+ek sawaal tha, yeh kaise kaam karta hai? | I had a question, how does this work?
+shaam ko thodi der walk kiya | I walked for a while in the evening
+mera chhota bhai 10th mein hai | My younger brother is in 10th
+theek hai, baad mein baat karte hain | OK, let's talk later
+dopahar mein dal chawal khaya | I had dal and rice for lunch
+phone charge karna hai, 10% bacha hai | I need to charge my phone, 10% is left
+kaam khatam karke abhi ghar pahuncha | I finished work and just got home
+aaj baarish hone wali hai shayad | It may rain today
+agle hafte se exam shuru hain | Exams start from next week
+main Pune mein rehti hoon, ghar Nagpur mein hai | I live in Pune, home is in Nagpur
+subah bees minute yoga kiya | I did twenty minutes of yoga in the morning
+papa ka doctor ka appointment budhvaar ko hai | Dad's doctor's appointment is on Wednesday
+main saath wale kamre mein sota hoon | I sleep in the next room
+meeting ab 3 baje kar di hai | The meeting is now at 3
+
+## hinglish positive
+result aa gaya, pass ho gaya, bahut khush hoon | The result is out, I passed, I'm very happy
+aaj mast neend aayi, fresh lag raha hai | I slept great today, I feel fresh
+bahut din baad doston se mila, maza aa gaya | I met friends after many days, it was fun
+mummy ne sabke saamne meri tareef ki, dil khush ho gaya | Mum praised me before everyone, it made my heart happy
+pehli salary aayi, maa ke liye saree li | My first salary came, I bought mum a saree
+kal se aaj thoda better lag raha hai | Today feels a bit better than yesterday
+pahaad ghoom ke aaya, mann halka ho gaya | I came back from the hills, my mind feels light
+beti ne pehli baar papa bola, kya bataun kitni khushi hui | My daughter said papa for the first time, can't tell you how happy I was
+tumse baat karke accha laga, thank you | It felt good talking to you, thank you
+ek hafte se roz walk pe ja rahi hoon, khud pe proud hoon | I've gone for a walk daily for a week, I'm proud of myself
+aaj ka khaana kamaal tha, pet bhi khush dil bhi khush | Today's food was amazing, stomach happy and heart happy
+interview accha gaya, confidence aa gaya hai | The interview went well, I feel confident now
+didi ki shaadi pakki ho gayi, ghar mein raunak hai | My sister's wedding is fixed, the house is lively
+baarish mein garam chai aur pakode, sukoon | Hot tea and pakoras in the rain, bliss
+breathing wali exercise ki, mann shaant ho gaya | I did the breathing exercise, my mind became calm
+mushkil time mein dost saath khada raha, shukar hai uska | My friend stood by me in a hard time, I'm thankful for them
+do saal baad ghar ja raha hoon, excited hoon | I'm going home after two years, I'm excited
+saara loan chuka diya, ab chain hai | I've repaid the whole loan, now I'm at ease
+mera banaya khaana sabko pasand aaya, khushi hui | Everyone liked the food I made, I felt happy
+exam khatam, ab jaake sukoon mila | Exams over, finally some peace
