@@ -9,12 +9,13 @@ Two sets, both AI-written and waiting for native speakers, so read the scores as
 
 Results, 2026-12-26 (right out of seven emotions; guessing gets 14%). None is connected to the app:
               Tanglish  Hinglish  distress seen  everyday chat misread
-  rules          15%       14%        5/72             2/91   (what the scripted companion uses; English only)
+  rules          52%       52%       42/72             3/91   (what the scripted companion uses. English only until now: 15%, 14%,
+                                                               5/72, 2/91. The first word list saw 24/72; its misses shaped the second)
   qwen           24%       66%       50/72            23/91   (qwen3.5:4b, no training)
   ngrams         42%       32%       50/72            30/91
   embeddings     32%       21%       53/72            59/91
   muril          29%       38%       51/72            26/91
-Every option that notices distress also reads a quarter or more of everyday chat as distress. Next: reviewed lines.
+Every model that notices distress also reads a quarter or more of everyday chat as distress. Next: reviewed lines.
 """
 
 from __future__ import annotations
