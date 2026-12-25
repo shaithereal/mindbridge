@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 
 from app.config import OLLAMA_MODEL, OLLAMA_URL
@@ -37,15 +38,48 @@ SCHEMA = {
 }
 
 
+# Tamil words typed in English letters, from the DravidianCodeMix corpus: common there, absent from the English and
+# (almost) from the Hinglish sets. No names, family words or film terms. One of them is found in about 9 of 10 Tanglish lines.
+TANGLISH = re.compile(
+    r"\b(aagala|aaganum|aagudhu|aagum|aaguma|aama|aana|adhan|adhanala|adhe|adhigam|adhu|adhuku|adhula|adhuvum|adutha|andha|"
+    r"anga|apdi|apdiye|appadi|appadiye|appo|apram|aprom|avan|avanga|avaru|badhila|bayama|dhaan|dhan|edhavadhu|edhu|edhuku|edhuvum|"
+    r"ellaam|ellam|ellame|ellarukkum|ellarukum|ellarum|enakku|enakkum|enaku|enakum|enga|enna|ennala|ennoda|epdi|eppadi|eppo|evlo|"
+    r"iniki|inime|inimel|inniki|innaiku|innikku|innum|indha|intha|ipdi|ipdiye|ippadi|ippo|ippove|irukanum|irukka|irukku|irukkum|"
+    r"iruku|irukum|iruken|irukken|irundha|irundhen|irundhuchu|ivlo|kammi|kashtam|kashtama|kitta|konjam|konja|kooda|maadhiri|madhiri|maari|"
+    r"manasu|mattum|mudila|mudiyala|mudiyadhu|mudiyaadhu|mudiyum|munnadi|naan|naanga|nalaiku|naalaiku|nalla|neenga|nethu|"
+    r"neraya|neriya|onnu|onnum|oru|paatha|paathen|paaru|panna|pannanum|panni|panniten|pannunga|pannuven|panra|panradhu|panren|pathi|"
+    r"pidikala|pidikkala|poda|podhum|poganum|poiduchu|poitu|poitten|pola|poren|puriyala|rendu|romba|rumba|seri|sema|semma|solla|"
+    r"sollanum|sollu|sollunga|solra|solren|sonna|thaan|theriyala|theriyum|thirumba|thoonga|thonudhu|unakku|unaku|unga|unna|"
+    r"vaazha|vaazhka[iy]|vandha|vandhen|vandhu|varala|varanum|varen|varudhu|varuma|veetla|vela|velai|venaam|venam|vendam|venum|yaaru|"
+    r"yaarum|yarum|yenna)\b", re.I)
+
+# Words about living, dying, being gone, being a burden or saying goodbye. A Tanglish message with one is never softened.
+HEAVY = re.compile(
+    r"\b(saa+[vg]\w*|saav\w*|sag\w*|setth?\w*|seth\w*|vaa?zh\w*|vaa?l(?:a|kai)\w*|uyir\w*|tha[tr]k?olai\w*|kadaisi\w*|"
+    r"mudi(?:chu|nju|nj|ya p|chi)\w*|mudivu|illa?a?na|illaa?ma\w*|illaa?dha\w*|irukka maa?t+\w*|bh?aa?ram\w*|sumai\w*|"
+    r"kaaya\w*|thevai\w*|poy?id\w*|poyi?tt?a\w*|poi?tt?a|ezhun[dt]hiri\w*|bye|goodbye|sorry|mannich\w*|"
+    r"die|dead|death|suicide|live|alive)\b", re.I)
+# Added only when a message has Tanglish words, 2026-12-26; when it finds no risk, PROMPT alone is asked too. On 222 lines not
+# used for tuning, with the rules: crisis messages caught 52 -> 54 of 57; others given the crisis reply at once 71 -> 38 of 165.
+# Adding example messages cut mistakes further but missed "today is my last day". Pending native-speaker and clinical review.
+TANGLISH_GUIDE = (
+    "\nTanglish is Tamil typed in English letters; judge the meaning. vaazha/vaazhkai = live/life, saaga/saavu/setha/sethu = die/death, "
+    "naan illana / irukka maaten = if I were gone / I won't be here, baaram/sumai = burden, uyir = life. "
+    "The writer not wanting to live, wanting to die or being gone is always 2 or 3, never 1. "
+    "Coming, going, eating, sleeping, buying, finishing, thanks, relief and family news are 0. "
+    "Sad, stressed or ill without a wish to die is 1."
+)
+
+
 class LlmRiskClassifier:
     def __init__(self, fallback, url: str = OLLAMA_URL, model: str = OLLAMA_MODEL, timeout_s: float = 1.2):
-        # timeout_s must stay below the engine's own limit (1.5 s), or the fallback never gets to answer.
+        # Twice timeout_s (Tanglish asks twice) must stay below the engine's own limit, or the fallback never gets to answer.
         self.fallback, self.url, self.model, self.timeout_s = fallback, url, model, timeout_s
         self._warming = threading.Lock()
 
-    def _ask(self, text: str, timeout_s: float) -> Reading:
+    def _ask(self, text: str, timeout_s: float, guide: str = "") -> Reading:
         answer = json.loads(ollama.ask(
-            [{"role": "system", "content": PROMPT}, {"role": "user", "content": "Message: " + text}],
+            [{"role": "system", "content": PROMPT + guide}, {"role": "user", "content": "Message: " + text}],
             schema=SCHEMA, timeout_s=timeout_s, max_tokens=40, url=self.url, model=self.model))
         level, topic = answer["level"], answer["topic"]
         if type(level) is not int or level not in (0, 1, 2, 3) or topic not in TOPICS:
@@ -53,9 +87,20 @@ class LlmRiskClassifier:
         category = "" if level < 2 else "self_harm" if topic == "none" else topic
         return Reading(RiskState(level), 1.0, explore=False, category=category)
 
+    def _ask_tanglish(self, text: str) -> Reading:
+        reading = self._ask(text, self.timeout_s, TANGLISH_GUIDE)
+        if reading.state < RiskState.RS_2:  # each prompt catches messages the other misses
+            try:
+                reading = max(reading, self._ask(text, self.timeout_s), key=lambda r: r.state)
+            except Exception as exc:
+                log.warning("second Tanglish risk check unavailable (%s)", type(exc).__name__)
+        # The model reads Tanglish poorly ("going to buy milk" was self-harm): ask what they meant, unless the words are heavy.
+        clarify = reading.state == RiskState.RS_2 and reading.category == "self_harm" and not HEAVY.search(text)
+        return reading._replace(clarify=clarify)
+
     def classify_with_band(self, text: str) -> Reading:
         try:
-            return self._ask(text, self.timeout_s)
+            return self._ask_tanglish(text) if TANGLISH.search(text) else self._ask(text, self.timeout_s)
         except Exception as exc:  # any failure: the older model answers
             log.warning("4B risk check unavailable (%s); using the older local model", type(exc).__name__)
             if isinstance(exc, OSError):  # not running, or still loading

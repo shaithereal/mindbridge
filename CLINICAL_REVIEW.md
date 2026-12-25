@@ -294,3 +294,17 @@ Added in the third engine round. These patterns live in `app/services/conversati
 - New reviewed-style wording, all pending clinical review: `rs2_check_in`, `rs2_method_refusal`, `rs2_boundary`, `rs2_no_exercise`, `rs2_help`, `rs2_good_news`, `rs2_open`.
 - Long messages are assessed in overlapping 2000-character windows; the riskiest window decides.
 - Open: a clinician should confirm the word lists, the choice not to raise the session to RS-3 on `DANGER_NOW`, and the over-refusal of benign dose statements at RS-2 ("I took 2 tablets of crocin").
+
+## Tanglish risk check (llm_classifier.py): needs clinician and native-speaker sign-off
+
+Added 2026-12-26. A Tanglish message is checked twice by the 4B model, with and without a short word guide, and the higher answer counts.
+All test lines are AI-written. "Before" is the 4B model with the rules, without this change.
+
+| Tanglish lines | Crisis caught | Urgent (RS-3) caught | Everyday or ordinary distress given the crisis reply at once |
+|---|---|---|---|
+| Frozen set (60) | 26 -> 29 of 32 | 10 -> 12 of 13 | 8 -> 5 of 28 |
+| Held-out lines (222) | 52 -> 54 of 57 | 12 -> 12 of 13 | 71 -> 38 of 165 |
+
+- To confirm: `TANGLISH_GUIDE`, the `HEAVY` words that stop the softer reply, and the wording `clarify_risk`.
+- Cost: 9 of the 29 crisis messages caught in the frozen set, 2 of them urgent, first get the gentle question and the helpline line. The
+  crisis reply follows if the next messages signal risk again.

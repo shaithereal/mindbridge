@@ -62,6 +62,16 @@ DECISIONS = [
                 "earlier check-in. An exception to PRD 6.7 for model-only signals.",
     },
     {
+        "id": "decision:tanglish-ask-first",
+        "title": "Tanglish: ask once what they meant before the crisis reply",
+        "where": "4B risk model",
+        "text": "The 4B model reads Tanglish poorly (“going to the shop to buy milk” was read as self-harm). When only "
+                "that model senses possible self-harm in a Tanglish message, and it has no word about life, death, being a "
+                "burden or goodbye, MindBridge asks “Could you tell me a bit more about how you're feeling right now?” with "
+                "the quiet helpline line. A second such message within 4 replies is possible risk (RS-2) as usual. "
+                "Never softened: anything the rules catch, urgent signals, abuse, threats, a history of self-harm.",
+    },
+    {
         "id": "decision:no-pinned-numbers",
         "title": "Crisis numbers are not pinned on screen",
         "where": "Possible risk (RS-2)",
@@ -210,6 +220,7 @@ WORDING_PLACES = {
     "explore_withdrawn": "When someone says they don't want to talk, before anything else is known",
     "explore_options": "Answer buttons while exploring what is affecting them",
     "explore_limit": "When they withdraw while exploring: moves to possible risk, with the safety question",
+    "clarify_risk": "Tanglish only: the model alone sensed possible self-harm; asked once, with the quiet numbers line, before RS-2",
     "rs2_first": "First reply at possible risk (RS-2)",
     "abuse_first": "First reply when someone says they are being hurt or abused (no suicide question)",
     "abuse_resource_line": "Line before the abuse helpline numbers (181, 1098)",

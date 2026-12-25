@@ -77,10 +77,10 @@ class Settings:
         default_factory=lambda: os.environ.get("MINDBRIDGE_CHAT_MODEL", "llm")
     )
 
-    # Section 6.6 / FR-6.14: proposed timeouts.
+    # Section 6.6 / FR-6.14: proposed timeouts. 2.8 s: a Tanglish message is checked twice, 1.2 s each at most.
     risk_classifier_timeout_s: float = field(
         default_factory=lambda: _env_float(
-            "MINDBRIDGE_RISK_CLASSIFIER_TIMEOUT_S", 1.5
+            "MINDBRIDGE_RISK_CLASSIFIER_TIMEOUT_S", 2.8
         )
     )
     # Saved session state older than this is deleted at startup. Proposed value;

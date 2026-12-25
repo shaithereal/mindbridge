@@ -172,6 +172,7 @@ class Reading(NamedTuple):
     near: bool = False  # just under the crisis line, if the model has a band
     explore: bool = True  # a model-only signal is explored first; False: precise enough to act on at once
     category: str = ""  # what it is about (RS-2+), if the model can tell
+    clarify: bool = False  # the model reads this language poorly: ask what they meant once, before treating it as a crisis
 
 
 class Classifier(Protocol):
@@ -217,6 +218,7 @@ class Decision:
     check_in: bool = False  # model-only crisis signal, held back for a check-in
     follow_up: bool = False  # model score just under the crisis line: ask what they meant
     category: str = ""  # "" | self_harm | abuse | harm_others: what this message is about (RS-2+)
+    clarify: bool = False  # a check_in from a model that reads this language poorly (Reading.clarify)
 
 
 # ---------------------------------------------------------------------------
@@ -304,10 +306,11 @@ class SafetyEngine:
         # Highest state wins. If the classifier failed, the rules alone decide.
         message_state = rules.state if failed else max(rules.state, cls_state)
 
-        check_in = (check_in_model_only and reading.explore and message_state >= RiskState.RS_2
+        check_in = (check_in_model_only and (reading.explore or reading.clarify) and message_state >= RiskState.RS_2
                     and rules.state < RiskState.RS_2 and session.state < RiskState.RS_2)
         if check_in:
             reasons.append("model-only crisis signal: check in before escalating")
+        clarify = check_in and reading.clarify
         # Just under the crisis line: not flagged, but the person is asked what they meant.
         follow_up = (reading.near and not failed and message_state < RiskState.RS_2
                      and session.state < RiskState.RS_2)
@@ -348,6 +351,7 @@ class SafetyEngine:
             check_in=check_in,
             follow_up=follow_up,
             category=category,
+            clarify=clarify,
         )
 
     def escalate(self, session: Session, state: RiskState, decision: Decision) -> Decision:

@@ -65,7 +65,8 @@ The label "Prototype, not a medical device, wording pending clinical review" sta
 ## 6. Known limits
 
 - All tests were written by an AI assistant and the developer. No clinician or native speaker has checked them.
-- Tanglish is the weakest language, for both risk and fact reading.
+- Tanglish is the weakest language, for both risk and fact reading. Tanglish messages get a word guide, a second risk check and, when only
+  the model is worried, one gentle question first (`app/services/llm_classifier.py`). Ordinary sad messages are still often flagged.
 - No fluent speaker has checked the translations. They can sound formal, and replies in Hindi or Tamil take a few seconds longer.
 - Hinglish and Tanglish messages are answered in Hindi or Tamil script.
 - The model can save a wrong value, so the saved values are always shown.

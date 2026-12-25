@@ -384,6 +384,7 @@ class ChatState:
     pending_check: bool = False  # asked the safety question after a model-only signal (older sessions)
     explore: int = 0  # model-only signals (and non-answers) while exploring what affects them
     explore_turn: int = 0  # reply of the last of those
+    clarify_turn: int = -100  # reply at which we last asked what a possible risk signal meant (Decision.clarify)
     retracted_turn: int = -100  # reply at which they last took back a risk statement (memory only)
     person: str = ""  # random id their sleep and habit records belong to
     language: str = "en"  # en | hi | ta: what they last wrote in (memory only)
@@ -522,8 +523,19 @@ class ConversationEngine:
             # Explicit or imminent wording the rules did not catch (pills in hand, "kms", "won't be alive by morning").
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
             self._audit("explicit_wording", state, before)
-        decision, explore, withdrew = self._explore_step(state, text, decision, before)
-        if withdrew:
+        clarify = decision.clarify and decision.session_state < RiskState.RS_2
+        if clarify and (state.self_harm_history or state.turn - state.clarify_turn <= EXPLORE_FORGET_AFTER):
+            # Asked already and there is a second signal, or a history of self-harm: possible risk, as in other languages.
+            decision, clarify = self.safety.escalate(state.risk, RiskState.RS_2, decision), False
+            self._audit("clarify_repeat", state, before)
+        explore = withdrew = False
+        if not clarify:
+            decision, explore, withdrew = self._explore_step(state, text, decision, before)
+        if clarify:
+            state.clarify_turn = state.turn
+            reply = self._crisis(state, self.content["clarify_risk"], "explore", decision.session_state, "quiet",
+                                 self.content["rs2_resource_line"], links_for=RiskState.RS_2)
+        elif withdrew:
             reply = self._crisis(state, self.content["explore_limit"], "crisis_rs2", decision.session_state,
                                  "quiet", self.content["rs2_resource_line"], True)
         elif explore:

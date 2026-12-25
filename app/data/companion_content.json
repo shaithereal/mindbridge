@@ -289,6 +289,7 @@
     "Money",
     "Something else"
   ],
+  "clarify_risk": "I want to be sure I understand you. Could you tell me a bit more about how you're feeling right now?",
   "explore_limit": "That's okay, you don't have to explain anything. I'm still here with you, and I want to make sure you're safe.",
   "rs2_first": "I'm really sorry you're feeling this way, and thank you for telling me. Can you tell me a bit about what's been happening?",
   "rs2_listen": [
