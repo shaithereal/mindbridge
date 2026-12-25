@@ -46,6 +46,7 @@ from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is
 from app.services.crisis import CrisisLink, crisis_links
 from app.services.learning import ExerciseBandit
 from app.services.ollama_chat import answer_faults
+from app.services.romanise import romanise
 from app.services.session_store import SessionStore, dump_state, restore_session
 from app.services.tracker import date_for
 from app.services.translate import SCRIPT, TranslationError
@@ -388,6 +389,8 @@ class ChatState:
     retracted_turn: int = -100  # reply at which they last took back a risk statement (memory only)
     person: str = ""  # random id their sleep and habit records belong to
     language: str = "en"  # en | hi | ta: what they last wrote in (memory only)
+    english_letters: bool = False  # they type Hindi or Tamil in English letters (memory only)
+    buttons: tuple[str, ...] = ()  # the last reply's quick replies: English text they tapped, not typed (memory only)
     pending_habit: dict | None = None  # {"date", "fields"}: new values that differ from saved ones (memory only)
 
 
@@ -406,7 +409,7 @@ class Reply:
     quick_replies: tuple[str, ...] = ()
     safety_prompt: str = ""  # replaces the standard safety question text (follow-up question)
     safety_labels: tuple[tuple[str, str], ...] = ()  # (answer, button label) for the follow-up
-    language: str = "en"  # language of `text`
+    language: str = "en"  # language of `text`; "hi-Latn" and "ta-Latn" are in English letters
     original: str = ""  # the checked English reply, when `text` is a translation of it
     saved: dict | None = None  # {"date", "fields"}: habits saved from this message, shown so they can be corrected
 
@@ -557,22 +560,32 @@ class ConversationEngine:
         return self._finish(state, reply)
 
     def _localise(self, state: ChatState, text: str, reply: Reply) -> Reply:
-        """Everyday replies in the person's language. Every check has already read the English one.
+        """Everyday replies in the person's language and letters. Every check has already read the English one.
 
         Crisis, careful-topic and helpline wording stays in English until a fluent speaker has checked a translation:
         a wrong word there could hurt someone. Pending clinical review.
         """
-        for language, script in SCRIPT.items():
-            if script.search(text):
-                state.language = language
+        native = [language for language, script in SCRIPT.items() if script.search(text)]
+        if native:
+            state.language, state.english_letters = native[-1], False
+        elif re.search("[A-Za-z]", text) and text not in state.buttons:
+            state.english_letters = True
+        state.buttons = reply.quick_replies
         if (self.translate is None or state.language == "en" or reply.session_state >= RiskState.RS_2 or reply.resources
                 or reply.safety_question or state.turn <= state.careful_until):
             return reply
         try:
-            return replace(reply, text=self.translate(reply.text, state.language), language=state.language, original=reply.text)
+            shown = self.translate(reply.text, state.language)
         except Exception as exc:
             log.warning("reply not translated (%s)", exc if isinstance(exc, TranslationError) else type(exc).__name__)
             return reply
+        language = state.language
+        if state.english_letters:
+            try:
+                shown, language = romanise(shown, language), language + "-Latn"
+            except Exception as exc:
+                log.warning("reply kept in its own script (%s)", type(exc).__name__)
+        return replace(reply, text=shown, language=language, original=reply.text)
 
     def _assess(self, state: ChatState, text: str, everyday: bool):
         """Assess every 2000-character window of a long text; the one with the highest risk decides."""

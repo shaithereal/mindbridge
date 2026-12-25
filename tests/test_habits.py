@@ -7,11 +7,12 @@ from unittest import mock
 
 from app.config import KNOWLEDGE_CARDS_PATH, MODEL_CACHE_DIR, Settings
 from app.core.risk import Reading, RiskState
-from app.services import ollama
+from app.services import conversation, ollama
 from app.services import translate as translate_module
 from app.services.chat_model import screen_reply
 from app.services.cards import CardSearch, load_cards
 from app.services.ollama_chat import OllamaChat, answer_faults
+from app.services.romanise import romanise
 from app.services.tracker import date_for, slept, valid_fields
 from app.services.translate import FOLDER, TranslationError, translate, translation_faults
 from app.services.understanding import Understood, understand
@@ -224,7 +225,7 @@ class TestTranslatedReplies(HabitCase):
     def test_reply_follows_the_language_and_english_is_kept(self):
         sid, _ = self.start()
         r = self.say(sid, "aaj office mein bahut kaam tha", language="hi", day="none")
-        self.assertEqual((r["text"], r["original"], r["language"]), ("[hi] " + FakeChat.text, FakeChat.text, "hi"))
+        self.assertEqual((r["text"], r["original"], r["language"]), ("[hi] " + FakeChat.text, FakeChat.text, "hi-Latn"))
         history = self.client.get(f"/sessions/{sid}/export").json()["history"]
         self.assertEqual((history[-1]["content"], history[-1]["shown"]), (FakeChat.text, r["text"]))
         r = self.say(sid, "today was a long day at work", language="en", day="none")
@@ -258,6 +259,31 @@ class TestTranslatedReplies(HabitCase):
         r = self.say(self.start()[0], "aaj office mein bahut kaam tha", language="hi", day="none")
         self.assertEqual((r["text"], r["language"], r["original"]), (FakeChat.text, "en", ""))
 
+    def test_reply_comes_in_the_letters_the_person_typed(self):
+        self.engine.translate = lambda text, language: {"hi": "आप कैसे हैं?", "ta": "நீங்கள் எப்படி இருக்கிறீர்கள்?"}[language]
+        sid, _ = self.start()
+        for text, language, shown in (("aaj office mein bahut kaam tha", "hi", "Aap kaise hain?"),
+                                      ("आज ऑफिस में बहुत काम था", "hi", "आप कैसे हैं?"),
+                                      ("yaar aaj phir bahut kaam tha", "hi", "Aap kaise hain?"),
+                                      ("innaiku office la romba velai", "ta", "Neenga eppadi irukinga?"),
+                                      ("இன்னைக்கு ஆபீஸ்ல ரொம்ப வேலை", "ta", "நீங்கள் எப்படி இருக்கிறீர்கள்?")):
+            r = self.say(sid, text, language=language, day="none")
+            self.assertEqual((r["text"], r["original"]), (shown, FakeChat.text), text)
+            self.assertEqual(r["language"], language + ("-Latn" if text.isascii() else ""))
+
+    def test_a_tapped_english_button_does_not_change_the_letters(self):
+        self.engine.translate = lambda text, language: "ठीक है।"
+        sid, _ = self.start()
+        self.say(sid, "आज आठ बजे उठा", language="hi", wake_time="08:00")
+        r = self.say(sid, "नहीं, सात बजे उठा", language="hi", wake_time="07:00")
+        self.assertEqual(self.say(sid, r["quick_replies"][0], language="hi", day="none")["text"], "ठीक है।")
+
+    def test_failed_conversion_shows_the_translated_reply(self):
+        self.engine.translate = lambda text, language: "आप कैसे हैं?"
+        with mock.patch.object(conversation, "romanise", side_effect=ValueError("no rule")):
+            r = self.say(self.start()[0], "aaj office mein bahut kaam tha", language="hi", day="none")
+        self.assertEqual((r["text"], r["language"], r["original"]), ("आप कैसे हैं?", "hi", FakeChat.text))
+
     def test_yes_in_hindi_and_tamil_changes_a_saved_value(self):
         for yes in ("हाँ", "ஆமா"):
             sid, _ = self.start()
@@ -289,6 +315,29 @@ class TestTranslator(unittest.TestCase):
         text = "Stop tea and coffee at least 6 hours before bed."
         self.assertIn("चाय", translate(text, "hi"))
         self.assertIn("காபி", translate(text, "ta"))
+
+
+class TestRomanise(unittest.TestCase):
+    def test_chat_spelling(self):
+        for language, script, typed in (
+                ("hi", "मैं ठीक हूँ। क्या आपको नींद नहीं आती है?", "Main theek hoon. Kya aapko neend nahi aati hai?"),
+                ("hi", "समझना, रहना, पहले, अच्छा, बातचीत", "Samajhna, rehna, pehle, accha, baatcheet"),
+                ("hi", "आप १:३० से 8:00 तक सोए।", "Aap 1:30 se 8:00 tak soye."),
+                ("hi", "टेली - मानस", "Tele-MANAS"),
+                ("ta", "உங்களுக்கு என்ன வேண்டும்?", "Ungaluku enna venum?"),
+                ("ta", "உங்கள் மனதில் என்ன இருக்கிறது?", "Unga manasula enna iruku?"),
+                ("ta", "நான் கேட்கிறேன், சொல்லுங்கள்.", "Naan kekuren, sollunga.")):
+            self.assertEqual(romanise(script, language), typed)
+
+    def test_yes_and_no_stay_apart(self):
+        for language, yes, no in (("ta", "முடியும்", "முடியாது"), ("ta", "வேண்டும்", "வேண்டாம்"), ("ta", "இருக்கிறது", "இல்லை"),
+                                  ("ta", "ஆம்", "இல்லை"), ("ta", "செய்யவேண்டும்", "செய்யவில்லை"), ("hi", "है", "नहीं है")):
+            self.assertNotEqual(romanise(yes, language), romanise(no, language))
+        self.assertEqual([romanise(w, "ta") for w in ("முடியாது", "வேண்டாம்", "சொல்லவில்லை")], ["Mudiyadhu", "Venaam", "Sollala"])
+
+    def test_a_letter_without_a_rule_is_refused(self):
+        for text in ("আপনি", "ॐ"):
+            self.assertRaises(ValueError, romanise, text, "hi")
 
 
 class TestDefaults(unittest.TestCase):

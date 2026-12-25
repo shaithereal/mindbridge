@@ -68,7 +68,8 @@ The label "Prototype, not a medical device, wording pending clinical review" sta
 - Tanglish is the weakest language, for both risk and fact reading. Tanglish messages get a word guide, a second risk check and, when only
   the model is worried, one gentle question first (`app/services/llm_classifier.py`). Ordinary sad messages are still often flagged.
 - No fluent speaker has checked the translations. They can sound formal, and replies in Hindi or Tamil take a few seconds longer.
-- Hinglish and Tanglish messages are answered in Hindi or Tamil script.
+- Hinglish and Tanglish messages are answered in English letters, made by rules (`app/services/romanise.py`). Hindi spelling reads well; Tamil is
+  understandable but bookish. No native speaker has checked either: [comparison and samples](superpowers/specs/2026-12-26-english-letter-replies.md).
 - The model can save a wrong value, so the saved values are always shown.
 - Someone who shares the browser can open the Sleep screen. The start page says so.
 - The risk check misses some messages. It must not be relied on by anyone in distress.
