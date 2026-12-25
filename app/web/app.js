@@ -529,6 +529,7 @@ async function resume() {
     else addBot({ text: m.shown || m.content, kind: "greeting", resumed: true });
   }
   if (!data.history.length) $("#resumed").hidden = false;
+  if (data.reminder) addBot({ ...data.reminder, resumed: true }); // a reload must not hide the numbers in a crisis
 }
 
 function trackHeaderHeight() {
@@ -549,6 +550,7 @@ function wire() {
   $("#open-mood").addEventListener("click", openMood);
   $("#open-sleep").addEventListener("click", openSleep);
   $("#sleep-form").addEventListener("submit", saveDay);
+  $("#sleep-form").addEventListener("input", () => { $("#sleep-status").textContent = ""; }); // "Saved." is about the last save
   $("#habit-date").addEventListener("change", () => {
     if ($("#habit-date").value) openDay($("#habit-date").value);
   });

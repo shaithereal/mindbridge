@@ -186,7 +186,9 @@ function wire() {
       return;
     }
     localStorage.setItem(NAME, $("#reviewer").value.trim());
-    $("#key-form button").disabled = true;
+    const open = $("#key-form button"), label = open.textContent;
+    open.disabled = true;
+    open.textContent = "Preparing answers, the first time can take a minute…";
     try {
       await loadBoard();
       sessionStorage.setItem(KEY, reviewKey);
@@ -196,7 +198,8 @@ function wire() {
       $("#key-error").textContent = error.message;
       $("#key").focus();
     } finally {
-      $("#key-form button").disabled = false;
+      open.disabled = false;
+      open.textContent = label;
     }
   });
 

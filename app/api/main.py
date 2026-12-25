@@ -341,8 +341,10 @@ def create_app(
     @app.get("/sessions/{session_id}/export")
     def export(session_id: str = PathParam(pattern=SESSION_ID)):
         state = consented_state(session_id)
+        reminder = engine.reminder(state)
         return {
             "session": dump_state(state),
+            "reminder": reminder and reply_json(reminder, question),
             "history": list(state.history),  # held in memory only, this process
             "feedback": _read_jsonl(feedback_path, session_id),
             "habits": engine.tracker.recent(state.person, 100_000) if engine.tracker and state.person else [],

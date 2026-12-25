@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 from app.api.main import RateLimiter, create_app
 from app.bootstrap import build_engine
 from app.config import Settings
+from app.core.risk import RiskState
 
 CASES = json.loads(
     (Path(__file__).parent / "data" / "crisis_cases.json").read_text(encoding="utf-8")
@@ -250,6 +251,27 @@ class TestPhase6Endpoints(ApiCase):
         for bad in (0, 11, "high"):
             r = self.client.post("/mood", json={"session_id": sid, "rating": bad})
             self.assertEqual(r.status_code, 422, bad)
+
+    def test_a_reloaded_page_gets_the_numbers_and_open_question_back(self):
+        sid = self.new_session()
+        self.assertIsNone(self.client.get(f"/sessions/{sid}/export").json()["reminder"])
+        first = self.chat(sid, RS2_TEXT).json()
+        self.assertTrue(first["safety_question"])
+        reminder = self.client.get(f"/sessions/{sid}/export").json()["reminder"]
+        self.assertEqual({k: reminder[k] for k in ("resources", "resources_note", "safety_question_text", "safety_options")},
+                         {k: first[k] for k in ("resources", "resources_note", "safety_question_text", "safety_options")})
+        self.client.post("/chat/safety-answer", json={"session_id": sid, "answer": "no"})
+        reminder = self.client.get(f"/sessions/{sid}/export").json()["reminder"]
+        self.assertTrue(reminder["resources"])
+        self.assertFalse(reminder["safety_question"])
+
+    def test_the_reminder_fits_what_the_crisis_is_about(self):
+        for topic, state, style in (("abuse", RiskState.RS_2, "quiet"), ("harm_others", RiskState.RS_2, "prominent"),
+                                    ("crisis", RiskState.RS_3, "prominent")):
+            chat = self.engine.new_state("x")
+            chat.risk.state, chat.crisis_topic = state, topic
+            r = self.engine.reminder(chat)
+            self.assertEqual((r.safety_question, r.resources_style, bool(r.resources)), (False, style, True), topic)
 
     def test_mood_history_persists_and_exports_and_deletes(self):
         sid = self.new_session()
