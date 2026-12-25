@@ -25,7 +25,8 @@ Everything runs on your own machine. **No message is ever sent to an AI company.
   suicide, abuse and dowry pressure, threats to others, eating difficulties, sexuality, drinking,
   workplace harassment, loan-app threats, medical emergencies, medicine and diagnosis questions,
   privacy, and attempts to make it role-play.
-- **Hindi, Tamil and Hinglish/Tanglish** crisis wording is covered by the safety rules.
+- **Hindi, Tamil and Hinglish/Tanglish** crisis wording is covered by the safety rules. Tanglish gets a second check by the 4B
+  model, and one gentle question first when only the model is worried.
 - **Your data is yours**: download or delete it at any time.
 
 ## How a message is handled
@@ -122,10 +123,13 @@ With the reviewer key (in `MINDBRIDGE_REVIEW_KEY`, or printed in the server wind
 .venv\Scripts\python -m unittest discover -s tests
 ```
 
-514 tests: safety rules (English, Hindi, Tamil, Hinglish/Tanglish, mixed), the explore step and crisis
+587 tests: safety rules (English, Hindi, Tamil, Hinglish/Tanglish, mixed), the explore step and crisis
 replies, fixed answers, elevated/impulsive-state handling, 31 scripted multi-turn conversations, the
 chat-model reply checks, exercises and follow-ups, the API and privacy, training data and checkpoints. Last stress test of 65 everyday and 30 risky messages: **0 false safety questions**, 28 of
 30 risky messages caught after a low start.
+
+On a 16 GB computer run the tests with nothing else heavy open: they can use more than 4 GB, and an "OpenBLAS memory" crash
+means the computer ran out of memory, not that a test failed.
 
 Scores for the 4B model: `python -m app.services.safety_eval` and `python -m app.services.companion_eval`
 (results in `docs/superpowers/specs/`).
@@ -145,6 +149,21 @@ so its real rate is probably lower. **All examples were written by the project, 
 native speaker has reviewed the labels, so treat these numbers as optimistic.** On fresh Hinglish/Tanglish phrasing
 the rules caught about 60% on first sight. See `reports/RISK_REPORT.md` and `CLINICAL_REVIEW.md` for the full
 caveats and the list of wording and patterns waiting for review.
+
+Tanglish messages with the 4B model and the rules, on the frozen set: 29 of 32 crisis messages caught (26 before the Tanglish
+word guide). Everyday and ordinary sad messages are still often flagged. Details: `CLINICAL_REVIEW.md`, last section.
+
+## Native-speaker review of emotion lines
+
+280 AI-written Tanglish and Hinglish lines wait for native speakers. Do not train on them before that.
+
+```powershell
+.venv\Scripts\python -m app.services.emotion_review                      # writes var/regional_review/emotion_lines_review.xlsx
+.venv\Scripts\python -m app.services.emotion_review import filled.xlsx   # keeps only lines the reviewers passed or corrected
+.venv\Scripts\python -m app.services.emotion_eval                        # compares the ways to read emotions
+```
+
+`app/services/codemix_training.py` trains a small sentiment model on public Tanglish and Hinglish comments. The app does not use it.
 
 ## Fine-tune the 4B model
 
