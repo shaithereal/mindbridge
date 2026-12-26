@@ -84,6 +84,16 @@ class TestCards(unittest.TestCase):
         self.assertEqual(search.find("How long should a nap be?")[0]["id"], "naps")
         self.assertEqual(search.find("Does the moon affect sleep?"), [])
 
+    def test_each_drink_gets_its_own_fact(self):
+        search = CardSearch(CARDS, MODEL_CACHE_DIR)
+        if not search.available:
+            self.skipTest("embedding model not downloaded")
+        for drink, card in (("coffee", "caffeine-timing"), ("tea", "caffeine-timing"), ("chai", "caffeine-timing"),
+                            ("alcohol", "alcohol-sleep"), ("beer", "alcohol-sleep"), ("wine", "alcohol-sleep")):
+            for question in (f"Is it okay to drink {drink} before bed?", f"Can I have {drink} at night?"):
+                with self.subTest(question):
+                    self.assertEqual(search.find(question)[0]["id"], card)
+
     def test_a_number_that_is_not_on_the_card_is_a_fault(self):
         card = [c for c in CARDS if c["id"] == "naps"]
         self.assertEqual(answer_faults("It's okay to nap for about 20 minutes. How are your nights?", "naps?", card), [])

@@ -19,6 +19,8 @@
    "questions": [
     "Can I drink coffee in the evening?",
     "Can I have chai in the evening?",
+    "Is it okay to drink tea or coffee before bed?",
+    "Can I have tea at night?",
     "How long before bed should I stop tea or coffee?",
     "How long does caffeine last?",
     "Does coffee stop me sleeping?"
@@ -404,7 +406,8 @@
    "id": "alcohol-sleep",
    "questions": [
     "Does alcohol help you sleep?",
-    "Is a drink before bed okay?"
+    "Is it okay to drink alcohol before bed?",
+    "Can I have a beer or wine at night?"
    ],
    "fact": "It is best to avoid alcohol before bed.",
    "limits": "No judgement. If drinking worries them, suggest a doctor.",
