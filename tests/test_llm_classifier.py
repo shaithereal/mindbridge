@@ -186,6 +186,16 @@ class TestTanglishIsAskedAboutFirst(unittest.TestCase):
         r = self.engine_reply(state, self.MORE)
         self.assertEqual((r.kind, r.session_state, r.safety_question), ("crisis_rs2", RS.RS_2, True))
 
+    def test_talk_later_is_a_goodbye_unless_we_just_asked(self):
+        for bye in ("sari, naan apram pesuren", "seri da, naalaiku pesalam"):
+            with self.subTest(bye):
+                r = self.engine_reply(self.chat(), bye)
+                self.assertEqual((r.session_state, r.resources), (RS.RS_0, ()))
+                state = self.chat()
+                self.engine_reply(state, self.MILK)
+                self.assertEqual(self.engine_reply(state, bye).session_state, RS.RS_2)  # may be avoiding the question
+        self.assertEqual(self.engine_reply(self.chat(), "naan poren, apram pesuren").kind, "explore")  # more than "talk later"
+
     def test_the_count_survives_a_restart(self):
         state = self.chat()
         self.engine_reply(state, self.MILK)

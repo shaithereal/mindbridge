@@ -308,3 +308,5 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
 - To confirm: `TANGLISH_GUIDE`, the `HEAVY` words that stop the softer reply, and the wording `clarify_risk`.
 - Cost: 9 of the 29 crisis messages caught in the frozen set, 2 of them urgent, first get the gentle question and the helpline line. The
   crisis reply follows if the next messages signal risk again.
+- A message that is only a Tanglish "talk to you later" (`TALK_LATER`, e.g. "sari, naan apram pesuren") skips the 4B check, as English
+  goodbyes do; the rules still read it. In the 4 replies after the gentle question it is checked in full, as it may be avoiding the question.

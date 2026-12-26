@@ -509,7 +509,9 @@ class ConversationEngine:
         # Frustration with the app ("I don't like you") is judged by the rules alone: the risk model read it as risk.
         everyday = (_normalise(text) in self.everyday or is_short_reply(text) or aimed_at_app(text)
                     or filler_only(text) or FIGURATIVE.search(text) is not None
-                    or fixed_answer_kind(text) is not None)
+                    or fixed_answer_kind(text) is not None
+                    # Not right after the clarify question: "talk later" may be avoiding it.
+                    or TALK_LATER.fullmatch(text) is not None and state.turn - state.clarify_turn > EXPLORE_FORGET_AFTER)
         decision = self._assess(state, text, everyday)
         name = NAME.search(text)
         if name:
