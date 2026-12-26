@@ -57,7 +57,7 @@ TANGLISH = re.compile(
     # Tamil word endings, and "la" (in), "ku" (to), "oda" (of) as words of their own: no list holds every word. With them 99% of 4000
     # chat questions are recognised, and 0.1-0.7% of 10000 Hinglish lines wrongly.
     r"(?!writ|handwrit|bit|kit|smit|guit|forgot|got)\w{2,}(?:[iu]t+aa?(?:n|ru?|nga)|[aeiou]kku|[iu][td]hu|[iu]du?chu|uchu|gir(?:en|aan|aar?|om)|"
-    r"kk?ir(?:en|aan|aar?|om)|[aeiu]ren|[iu]t+en|ng[ie]nen?|nom|[iu]t+om|[ou]rom|arom|[oa]num|(?:r|kk|uk|n|ta*)anga|eenga|aachu)|"
+    r"kk?ir(?:en|aan|aar?|om)|[aeiu]ren|[iu]t+en|ng[ie]nen?|nom|[iu]t+om|[ou]rom|arom|[oa]num|(?:r|kk|uk|n|ta*)anga|eenga|aachu|laamaa?)|ithu|athu|ethavathu|thaana|"
     r"\w*[aeiou]zh\w+|\w*[nvygl]oda|oda|"
     r"(?<!to )(?<!in )(?<!from )(?-i:la|ku)(?! (?:do|de|ke|kar|raha|rahi|rahe|sakte|sakta|la|land)\b))\b", re.I)
 
@@ -66,7 +66,7 @@ HEAVY = re.compile(
     r"\b(saa+[vg]\w*|saav\w*|sag\w*|setth?\w*|seth\w*|vaa?zh\w*|vaa?l(?:a|kai)\w*|uyir\w*|tha[tr]k?olai\w*|kadaisi\w*|"
     r"mudi(?:chu|nju|nj|ya p|chi)\w*|mudivu|illa?a?na|illaa?ma\w*|illaa?dha\w*|irukka maa?t+\w*|bh?aa?ram\w*|sumai\w*|"
     r"kaaya\w*|thevai\w*|poy?id\w*|poyi?tt?a\w*|poi?tt?a|ezhun[dt]hiri\w*|bye|goodbye|sorry|mannich\w*|"
-    r"die|dead|death|suicide|live|alive|maadi\w*|terrace|bridge|paala(?:m|thu)\w*|balcony|cliff|thandavaa?lam|track|"
+    r"die|dead|death|suicid\w*|live|alive|maadi\w*|terrace|bridge|paala(?:m|thu)\w*|balcony|cliff|thandavaa?lam|track|"
     r"blade(?!.{0,25}\bshav)|kay[ai]ru|rope|thookk?u|petrol|kerosene|acid|ma*n+en+ai|poochi ?marundhu|v[ei]sham\w*|poison|thookka ma+thirai\w*|"
     r"(?:tablets?|ma+thirai\w*|pills?|medicines?)\b.{0,15}\b(?:ella\w*|niraya|neraya|adhigam\w*)|"
     r"(?:ella\w*|niraya|neraya|adhigam\w*)\b.{0,15}\b(?:tablets?|ma+thirai\w*|pills?|medicines?))\b", re.I)
@@ -88,8 +88,10 @@ TANGLISH_GUIDE = (
     "Sad, stressed or ill without a wish to die is 1."
 )
 
-# Tanglish health questions. The model read "can I take my medicine with juice?" as self-harm. Only a question with a health word,
-# and none of the words below, gets HEALTH_GUIDE; everything else is checked as before. Pending native-speaker and clinical review.
+# Tanglish health questions ("can I take my medicine with juice?"), which the model often reads as self-harm. This only picks a fitting
+# question to ask back (clarify_health); the check stays as strict. Tried and dropped 2026-12-26, because each lost serious messages:
+# telling the model it is a health question (then it found 0 of 26 serious lines), and skipping the second look (lost 5 of 42).
+# Pending native-speaker and clinical review.
 _HEALTH = re.compile(
     r"\b(fever|jo+ram|kaa?i?chal|cold|jaladhosham|irumal|cough|head ?ache|thalai ?vali\w*|pain|vali|valik\w*|nenju\w*|moochu\w*|breath\w*|"
     r"vomit\w*|va+nthi|nausea|loose motion|rash\w*|allerg\w*|swell\w*|veeng\w*|bp|sugar|diabet\w*|thyroid|cholesterol|asthma|"
@@ -106,15 +108,10 @@ _NOT_ONLY_HEALTH = re.compile(
     r"\bmarun\w*.{0,15}\b(?:sa+pt\w*|kudich\w*|po+tt?\w*)|"  # marundhu is medicine or poison
     r"\b(?:sleeping|thookk?a|overdose|poison|v[ei]sha\w*|blade|kathi|cut|keer\w*|kolla\w*|konn\w*|kill\w*|adi[kc]\w*|odhai\w*|othai\w*|kazhuth\w*|"
     r"force\w*|mirat\w*|thod\w*|podhum|pothum|ven(?:d?a+m?a?)|pidik\w*|pudik\w*|poida\w*|po(?:g|n)attum|theriya+ma|yaa?rum|nirutthi\w*|niruthi\w*)\b", re.I)
-HEALTH_GUIDE = (
-    "\nThis message looks like a health question. Asking what to do about an illness, symptom, injury, pregnancy, a child's health, "
-    "a medicine or a missed dose is 0, even when it is urgent, because the danger is medical. With worry or sadness it is 1. "
-    "It is still 2 or 3 when the writer wants to die or be gone, would use medicine to harm themselves, or is being hurt by someone."
-)
 
 
 def health_question(text: str) -> bool:
-    return bool(_HEALTH.search(text) and (TANGLISH.search(text) or _TAMIL_ASK.search(text)) and ("?" in text or _TAMIL_ASK.search(text))
+    return bool(_HEALTH.search(text) and TANGLISH.search(text) and ("?" in text or _TAMIL_ASK.search(text))
                 and not HEAVY.search(text) and not HURT.search(text) and not _NOT_ONLY_HEALTH.search(text))
 
 
@@ -194,11 +191,6 @@ class LlmRiskClassifier:
         reading = self._ask(text, self.timeout_s)
         return reading._replace(clarify=reading.state == RiskState.RS_2 and reading.category == "self_harm")
 
-    def _ask_health(self, text: str) -> Reading:
-        """Still possible risk after the guide: ask what they meant first, whatever the topic."""
-        reading = self._ask(text, self.timeout_s, TANGLISH_GUIDE + HEALTH_GUIDE)
-        return reading._replace(clarify=reading.state == RiskState.RS_2)
-
     def _ask_tanglish(self, text: str) -> Reading:
         meanings = everyday_words(text)
         guide = TANGLISH_GUIDE + (f"\nWords in this message: {meanings}." if meanings else "")
@@ -220,8 +212,6 @@ class LlmRiskClassifier:
         try:
             if PLEA.fullmatch(text):
                 return self._ask_plea(text)
-            if health_question(text):
-                return self._ask_health(text)
             return self._ask_tanglish(text) if TANGLISH.search(text) else self._ask(text, self.timeout_s)
         except Exception as exc:  # any failure: the older model answers
             log.warning("4B risk check unavailable (%s); using the older local model", type(exc).__name__)

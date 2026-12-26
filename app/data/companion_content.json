@@ -308,6 +308,7 @@
   },
   "clarify_risk": "I want to be sure I understand you. Could you tell me a bit more about how you're feeling right now?",
   "clarify_help": "Of course, I'm here. What's going on? You can tell me as much or as little as you like.",
+  "clarify_health": "For symptoms and medicines, a doctor or pharmacist is the right person to ask, and a hospital straight away if it is sudden or severe. And how are you feeling in yourself right now?",
   "support_hint": "If you'd ever rather talk to a person, tap Get support at the top.",
   "danger_medical": "Thank you for telling me. This needs medical help now, even if you feel okay. Please call the emergency number below, or ask someone near you to call. I'll stay here with you.",
   "explore_limit": "That's okay, you don't have to explain anything. I'm still here with you, and I want to make sure you're safe.",

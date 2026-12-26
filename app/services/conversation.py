@@ -45,7 +45,7 @@ from app.services.chat_model import screen_reply
 from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is_short_reply, small_talk_kind
 from app.services.crisis import CrisisLink, crisis_links
 from app.services.learning import ExerciseBandit
-from app.services.llm_classifier import PLEA
+from app.services.llm_classifier import PLEA, health_question
 from app.services.llm_classifier import TANGLISH
 from app.services.ollama_chat import answer_faults
 from app.services.romanise import romanise
@@ -579,7 +579,7 @@ class ConversationEngine:
         if clarify:
             state.clarify_turn = state.turn
             # Not sure: no numbers in the chat, only where to find them. They come with the next signal.
-            asked = self.content["clarify_help" if PLEA.fullmatch(text) else "clarify_risk"]
+            asked = self.content["clarify_help" if PLEA.fullmatch(text) else "clarify_health" if health_question(text) else "clarify_risk"]
             reply = Reply(asked, "explore", None, decision.session_state, resources_note=self.content["support_hint"])
         elif withdrew:
             reply = self._crisis(state, self.content["explore_limit"], "crisis_rs2", decision.session_state,
