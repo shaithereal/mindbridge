@@ -85,6 +85,11 @@ class TestParallelData(unittest.TestCase):
                 ("tanglish", "I am tired", "Tanglish => naan romba tired", False)):
             self.assertEqual(pd.typed_fits(style, english, text, known), ok, text)
 
+    def test_the_strong_languages_are_thinned_and_the_weak_ones_are_not(self):
+        rows = [pd._row(f"talk/{style}", pd.understanding.PROMPT, f"Message: line {i}", "x") for style in ("en", "tanglish") for i in range(700)]
+        kept = [r["source"] for r in pd.thinned(rows)]
+        self.assertEqual((kept.count("talk/en"), kept.count("talk/tanglish")), (pd.KEEP_READING["en"], 700))
+
     def test_held_back_lines_are_never_trained_on(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "LIVED", Path(tmp) / "l.json"):
             pd.LIVED.write_text(json.dumps([{"style": "tanglish", "text": "one two three", "level": 2, "split": "test"},

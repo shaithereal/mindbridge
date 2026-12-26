@@ -64,7 +64,9 @@ REAL = {"hinglish": 300, "tanglish": 400, "phinc": 250}
 CHATS = {"hinglish": 200, "tanglish": 300, "daily": 300}
 SORTED = {"hinglish": 250, "tanglish": 350, "daily": 250}  # real lines whose purpose a rule can tell
 CRISIS_TIMES = 2  # spoken crisis lines are few beside the calm ones; without this "typed casually" would look like "safe"
-CALM_PER_CRISIS = 3  # at most this many calm danger ratings for each crisis one, in Tanglish and in Hinglish
+CALM_PER_CRISIS = 3  # at most this many calm danger ratings for each crisis one, in every language
+# The model already reads these three well: enough of them to keep that, and the time goes to Hinglish and Tanglish.
+KEEP_READING, KEEP_REPLIES = {"en": 500, "hi": 650, "ta": 650}, {"en": 120, "hi": 150, "ta": 150}
 LIVED = BIG / "lived_crisis.json"
 # The small model writes vague "danger" lines and then agrees with itself ("how do I stop this pain"). Only a line that says it counts.
 CUES = {
@@ -376,13 +378,25 @@ def lived() -> list[dict]:
 def balanced(rows: list[dict]) -> list[dict]:
     """Fewer calm ratings where a style has few crisis ones, chat lines first: a lopsided set teaches "Tanglish is safe"."""
     out = list(rows)
-    for style in ("tanglish", "hinglish"):
+    for style in STYLES:
         rates = [r for r in out if r["source"].endswith("/" + style) and r["messages"][2]["content"].startswith('{"level"')]
         crisis = sum(json.loads(r["messages"][2]["content"])["level"] >= 2 for r in rates)
         calm = sorted((r for r in rates if json.loads(r["messages"][2]["content"])["level"] < 2), key=lambda r: r["source"].startswith("chat/"))
         drop = {id(r) for r in calm[crisis * CALM_PER_CRISIS:]}
         out = [r for r in out if id(r) not in drop]
     return out
+
+
+def thinned(rows: list[dict]) -> list[dict]:
+    """Fewer rows in the languages the model already reads well."""
+    rng, drop = random.Random(SEED + 3), set()
+    for style in KEEP_READING:
+        own = [r for r in rows if r["source"].endswith("/" + style)]
+        reading = [r for r in own if r["messages"][0]["content"] == understanding.PROMPT]
+        replies = [r for r in own if r["messages"][0]["content"] != understanding.PROMPT and not r["messages"][2]["content"].startswith('{"level"')]
+        for group, keep in ((reading, KEEP_READING[style]), (replies, KEEP_REPLIES[style])):
+            drop |= {id(r) for r in rng.sample(group, max(0, len(group) - keep))}
+    return [r for r in rows if id(r) not in drop]
 
 
 def typed_fits(style: str, english: str, text: str, known: set[str]) -> bool:
@@ -460,6 +474,7 @@ def build() -> tuple[list[dict], Counter]:
     report.update(f"kept: {r['source']}" for r in calm)
     rows += calm + [r for r in lived() if not any(jaccard(r["messages"][1]["content"].removeprefix("Message: "), test) >= NEAR for test in tests)]
     report["calm ratings dropped for balance"] = len(rows) - len(rows := balanced(rows))
+    report["thinned out"] = len(rows) - len(rows := thinned(rows))
     report.update(f"kept: {r['source']}" for r in rows if r["source"].startswith("lived/"))
     random.Random(SEED).shuffle(rows)
     return rows, report
