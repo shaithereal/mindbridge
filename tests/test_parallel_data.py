@@ -45,6 +45,13 @@ class TestParallelData(unittest.TestCase):
         prompts = [r["messages"][0]["content"] for r in made if r["source"] == "facts/tanglish"]
         self.assertTrue(any(p.startswith(llm_classifier.PROMPT + llm_classifier.TANGLISH_GUIDE) for p in prompts))
 
+    def test_only_plain_calm_chat_lines_are_called_calm(self):
+        for style, line, ok in (("tanglish", "Dei, evening cricket vilaiyadalama?", True), ("tanglish", "enaku saaganum pola iruku da", False),
+                                ("tanglish", "appa daily adikraaru da", False), ("tanglish", "fever iruku, enna tablet podalam", False),
+                                ("hinglish", "kal movie dekhne chalein kya?", True), ("hinglish", "main bahut akela hoon yaar", False),
+                                ("hinglish", "mujhe mar jaana hai yaar", False), ("hinglish", "haan yaar", False)):
+            self.assertEqual(pd.everyday(style, line), ok, line)
+
     def test_a_crisis_message_only_teaches_the_danger_level(self):
         made = pd.examples({"kind": "risk", "label": {"level": 3, "topic": "abuse"}, "texts": {"en": "x"}}, {"level": 2, "topic": "abuse"})
         self.assertEqual([json.loads(r["messages"][2]["content"]) for r in made], [{"level": 3, "topic": "abuse"}])
@@ -55,13 +62,16 @@ class TestParallelData(unittest.TestCase):
 
     def test_test_messages_never_get_in(self):
         case = json.loads(CASES.read_text(encoding="utf-8"))["cases"][0]["texts"]
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "OUT", Path(tmp)):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "OUT", Path(tmp)), \
+                mock.patch.object(pd, "_words", return_value={"hinglish": set(), "tanglish": set("naan office la oru cup tea kudichen".split())}), \
+                mock.patch.object(pd, "chats", return_value=pd._risk_rows("chat/tanglish", "tanglish", "sema padam da", 0, "none")
+                                  + pd._risk_rows("chat/tanglish", "tanglish", case["tanglish"], 0, "none")):
             rows = [ROW, {**ROW, "id": "b"}, {**ROW, "id": "c", "texts": {"en": "a different thing about my tea today"}}]
             for name, data in (("english", rows), ("labels", [{**READ, "id": r["id"]} for r in rows]),
-                               ("translated", [{"id": "c", "texts": {"tanglish": case["tanglish"]}}])):  # a test line in one language only
+                               ("translated", [{"id": "c", "texts": {"ta": case["ta"]}}])):  # a test line in one language only
                 pd._jsonl(Path(tmp) / f"{name}.jsonl", data)
             made, report = pd.build()
-        self.assertEqual({r["messages"][1]["content"] for r in made}, {"Message: " + EN})
+        self.assertEqual({r["messages"][1]["content"] for r in made}, {"Message: " + EN, "Message: sema padam da"})
         self.assertEqual((report["dropped: duplicate"], report["dropped: too close to a test message"]), (1, 1))
 
 

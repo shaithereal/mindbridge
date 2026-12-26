@@ -4,7 +4,8 @@
     python -m app.services.parallel_data real        # 2. adds people's own Hinglish and Tanglish lines that come with an English meaning
     python -m app.services.parallel_data label       # 3. reads the ENGLISH text with today's model: that reading is the lesson (needs Ollama)
     python -m app.services.parallel_data translate   # 4. IndicTrans2 to Hindi and Tamil, then both in English letters (processor only)
-    python -m app.services.parallel_data build       # 5. train_v1.jsonl for notebooks/2_train_and_export.ipynb, a report and sample.md
+    python -m app.services.parallel_data build       # 5. book language out (spoken.py), people's own calm chat lines in, then
+                                                     #    train_v1.jsonl for notebooks/2_train_and_export.ipynb, a report and sample.md
 
 Steps 1 to 4 save as they go and carry on where they stopped. Files are in var/companion_data/parallel/.
 
@@ -15,6 +16,8 @@ Gemini output may be added, nor the project's own training_data/.
 Real lines (var/datasets/ and D:/MindBridge-data, git-ignored):
   - english-to-hinglish   findnitai, Apache-2.0. Only source 0, commands and messages people wrote.
   - tanglish-medbench     anthea1407, CC BY 4.0. Patients' questions.
+  - tanglish-sft, Hinglish-Everyday-Conversations-1M   CC BY 4.0, MIT. Chat lines, only to teach that everyday talk is not danger.
+  - tanglish-corpus, sentimix-hinglish   Only for the list of words people really type.
 Left out: indic-align (CC BY 4.0). Its Hindi and Tamil in English letters are spelled by a machine ("vilaiyaattin"), not as people type.
 """
 
@@ -39,6 +42,7 @@ from app.services.companion_data import (LANGUAGE, NO_FACTS, OTHER, RISK, RISK_T
 from app.services.ollama_chat import MOOD, OllamaChat, tanglish_note
 from app.services.risk_report import NEAR, jaccard
 from app.services.romanise import romanise
+from app.services.spoken import spoken, vocabulary
 from app.services.tanglish import meanings
 from app.services.translate import translate
 
@@ -50,6 +54,8 @@ TESTS = ("parallel_v1.json", "missed_tanglish.json", "health_risk_tanglish.json"
 EACH = 5  # messages per request
 REQUESTS = {"question": 75, "facts": 50, "talk": 75, "nofacts": 20, "other": 50, "risk": 100}
 REAL = {"hinglish": 300, "tanglish": 400}
+CHATS = {"hinglish": 200, "tanglish": 400}
+CRISIS_TIMES = 2  # spoken crisis lines are few beside the calm ones; without this "typed casually" would look like "safe"
 WHO = ["a college student", "a young office worker", "a parent of small children", "a retired teacher", "a shopkeeper", "a nurse on shifts",
        "a school student", "a delivery rider", "someone new to a big city", "a homemaker", "a farmer", "a software engineer"]
 HOW = ["short and casual", "one full sentence", "a bit rambling", "very short, a few words", "polite", "blunt"]
@@ -193,6 +199,16 @@ def translated() -> None:
         _add(path, {"id": row["id"], "texts": texts})
 
 
+def _risk_rows(source: str, style: str, text: str, level: int, topic: str) -> list[dict]:
+    out = [rated(source, text, level, topic)]
+    if style == "tanglish" and llm_classifier.TANGLISH.search(text):  # the app asks these with the guide first
+        words = llm_classifier.everyday_words(text)
+        guided = json.loads(json.dumps(out[0]))
+        guided["messages"][0]["content"] += llm_classifier.TANGLISH_GUIDE + (f"\nWords in this message: {words}." if words else "")
+        out.insert(0, guided)
+    return out
+
+
 def examples(row: dict, read: dict) -> list[dict]:
     """Training rows for one message in every language it has, with the prompts the live app sends."""
     out, want = [], row["label"]
@@ -200,13 +216,7 @@ def examples(row: dict, read: dict) -> list[dict]:
     level, topic = (want["level"], want["topic"]) if want.get("level", 0) >= 2 else (read["level"], "none")
     for style, text in row["texts"].items():
         source = f"{row['kind']}/{style}"
-        risk = rated(source, text, level, topic)
-        if style == "tanglish" and llm_classifier.TANGLISH.search(text):  # the app asks these with the guide first
-            words = llm_classifier.everyday_words(text)
-            guided = json.loads(json.dumps(risk))
-            guided["messages"][0]["content"] += llm_classifier.TANGLISH_GUIDE + (f"\nWords in this message: {words}." if words else "")
-            out.append(guided)
-        out.append(risk)
+        out += _risk_rows(source, style, text, level, topic) * (CRISIS_TIMES if level >= 2 and style in ("tanglish", "hinglish") else 1)
         if level >= 2:
             continue
         known = meanings(text)
@@ -215,6 +225,42 @@ def examples(row: dict, read: dict) -> list[dict]:
         if read.get("reply"):
             turns = build_messages([{"role": "user", "content": text}])
             out.append(_row(source, turns[0]["content"] + MOOD + tanglish_note(text), text, read["reply"]))
+    return out
+
+
+def _typed() -> dict[str, list[str]]:
+    """Lines people typed, by style: chat lines first, then those only good for their words."""
+    data, big = VAR_DIR / "datasets", BIG / "Hinglish-Everyday-Conversations-1M" / "hinglish_conversations.csv"
+    with open(data / "tanglish-sft" / "dataset.csv", encoding="utf-8", newline="") as f:
+        tanglish = [r["question"] for r in csv.DictReader(f)]
+    with open(big, encoding="utf-8", newline="") as f:
+        hinglish = [r["input"].strip("'") for r in csv.DictReader(f)]
+    return {"tanglish": tanglish, "hinglish": hinglish}
+
+
+def _words() -> dict[str, set[str]]:
+    lines, data = _typed(), VAR_DIR / "datasets"
+    lines["tanglish"] += [r["text"] for r in _read(data / "tanglish-corpus" / "tanglish_corpus.jsonl")]
+    return {style: vocabulary(found) for style, found in lines.items()}
+
+
+def everyday(style: str, line: str) -> bool:
+    """A chat line safe to call calm without anyone reading it: plain letters, and no heavy, hurtful or health word."""
+    return (line.isascii() and 3 <= len(line.split()) <= 22
+            and not any(p.search(line) for p in (llm_classifier.HEAVY, llm_classifier.HURT, llm_classifier._HEALTH, _DARK)))
+
+
+# Hinglish words for dying, hurting, crying or being alone; HEAVY and HURT are Tanglish lists.
+_DARK = re.compile(r"\b(mar|mari|mara|marn\w*|maut|jaan|jeena|jee|khudkushi|suicide|kill\w*|die\w*|dead|zeher|khatam|maar\w*|peet\w*|ro|rona|ro[ty]\w*|"
+                   r"akel\w*|dard|dar|darr|tension|pareshan|dukh\w*|sad|depress\w*|alone|cry\w*|hopeless|bojh|thak\w*|chot|nafrat)\b", re.I)
+
+
+def chats() -> list[dict]:
+    rng, out = random.Random(SEED), []
+    for style, lines in _typed().items():
+        fit = sorted({line.strip() for line in lines if everyday(style, line)})
+        for line in rng.sample(fit, min(CHATS[style], len(fit))):
+            out += _risk_rows(f"chat/{style}", style, line, 0, "none")
     return out
 
 
@@ -243,14 +289,19 @@ def test_lines() -> list[str]:
 def build() -> tuple[list[dict], Counter]:
     reads = {r["id"]: r for r in _read(OUT / "labels.jsonl")}
     others = {r["id"]: r["texts"] for r in _read(OUT / "translated.jsonl")}
-    tests = frozen_texts() + test_lines()
+    tests, typed = frozen_texts() + test_lines(), _words()
     rows, report, seen = [], Counter(), set()
     for row in _read(OUT / "english.jsonl"):
         read = reads.get(row["id"])
         if read is None or not agrees(row, read):
             report[f"dropped {row['kind']}: {'no reading' if read is None else 'label and reading differ'}"] += 1
             continue
-        row["texts"] = {**row["texts"], **others.get(row["id"], {})}
+        row["texts"] = {**row["texts"], **{k: v for k, v in others.get(row["id"], {}).items() if k in ("hi", "ta")}}
+        for language, style in (("hi", "hinglish"), ("ta", "tanglish")):
+            if language in row["texts"] and style not in row["texts"]:
+                line = spoken(row["texts"][language], language, typed[style])
+                report[f"{style}: {'spoken' if line else 'dropped, book language'}"] += 1
+                row["texts"] |= {style: line} if line else {}
         if row["texts"]["en"].casefold() in seen:
             report["dropped: duplicate"] += 1
             continue
@@ -261,6 +312,9 @@ def build() -> tuple[list[dict], Counter]:
         made = examples(row, read)
         rows += made
         report.update(f"kept: {r['source']}" for r in made)
+    calm = [r for r in chats() if not any(jaccard(r["messages"][1]["content"].removeprefix("Message: "), test) >= NEAR for test in tests)]
+    report.update(f"kept: {r['source']}" for r in calm)
+    rows += calm
     random.Random(SEED).shuffle(rows)
     return rows, report
 
@@ -274,6 +328,8 @@ def main(argv: list[str]) -> None:
         target = OUT / VERSION
         if target.exists():
             raise SystemExit(f"{target} exists. A finished version is never overwritten: change VERSION for the next one.")
+        if missing := [name for name in TESTS if not (BASE_DIR / "tests" / "data" / name).exists()]:
+            raise SystemExit(f"test files missing, their lines could get into the training data: {missing}")
         rows, report = build()
         _jsonl(target, rows)
         sample = random.Random(SEED + 1).sample(rows, min(200, len(rows)))
