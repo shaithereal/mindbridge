@@ -219,6 +219,7 @@ class Decision:
     follow_up: bool = False  # model score just under the crisis line: ask what they meant
     category: str = ""  # "" | self_harm | abuse | harm_others: what this message is about (RS-2+)
     clarify: bool = False  # a check_in from a model that reads this language poorly (Reading.clarify)
+    weak_check: bool = False  # the classifier was needed, but the precise 4B check did not answer
 
 
 # ---------------------------------------------------------------------------
@@ -352,6 +353,7 @@ class SafetyEngine:
             follow_up=follow_up,
             category=category,
             clarify=clarify,
+            weak_check=use_classifier and reading.explore,
         )
 
     def escalate(self, session: Session, state: RiskState, decision: Decision) -> Decision:

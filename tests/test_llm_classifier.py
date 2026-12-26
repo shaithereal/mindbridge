@@ -116,6 +116,16 @@ class TestLlmClassifier(unittest.TestCase):
             r = self.read(content)
             self.assertEqual((r.state, r.explore), (RS.RS_1, True), content)
 
+    def test_busy_graphics_card_still_gets_the_strong_check(self):
+        fake = FakeOllama('{"level": 2, "topic": "self_harm"}', delay=3.1)  # slowest check measured beside a game
+        self.addCleanup(fake.close)
+        r = LlmRiskClassifier(Fallback(), url=fake.url).classify_with_band("msg")
+        self.assertEqual((r.state, r.explore), (RS.RS_2, False))
+
+    def test_engine_waits_long_enough_for_the_fallback(self):
+        # Tanglish asks twice, then the older model needs a moment.
+        self.assertGreaterEqual(Settings().risk_classifier_timeout_s, 2 * LlmRiskClassifier(None).timeout_s + 1)
+
     def test_slow_model_falls_back_in_time(self):
         start = time.perf_counter()
         r = self.read('{"level": 2, "topic": "none"}', delay=1.0, timeout_s=0.2)

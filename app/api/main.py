@@ -291,7 +291,7 @@ def create_app(
             engine.resource_max_age_days,
             topic=topic,
         )
-        return {"region": region or engine.region, "resources": [asdict(x) for x in links]}
+        return {"region": region or engine.region, "resources": [asdict(x) for x in links], "demo": engine.demo}
 
     @app.get("/exercises/{exercise_id}")
     def exercise(exercise_id: str = PathParam(max_length=64)):

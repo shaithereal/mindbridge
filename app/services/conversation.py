@@ -45,6 +45,7 @@ from app.services.chat_model import screen_reply
 from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is_short_reply
 from app.services.crisis import CrisisLink, crisis_links
 from app.services.learning import ExerciseBandit
+from app.services.llm_classifier import TANGLISH
 from app.services.ollama_chat import answer_faults
 from app.services.romanise import romanise
 from app.services.session_store import SessionStore, dump_state, restore_session
@@ -458,6 +459,7 @@ class ConversationEngine:
         understand=None,
         cards=None,
         translate=None,
+        demo=False,
     ):
         self.safety = safety
         self.exercises = exercises
@@ -470,6 +472,7 @@ class ConversationEngine:
         self.store = store
         self.audit = audit
         self.everyday = set(EVERYDAY_REPLIES)
+        self.demo = demo
         self.tracker, self.understand, self.cards, self.translate = tracker, understand, cards, translate
         self.chat = chat if chat is not None and chat.available else None
 
@@ -737,11 +740,14 @@ class ConversationEngine:
             return Reply(text_out, "listen", None, eff)
         if known:
             saved, check = self._save_habits(state, known, eff)
-            reply = check or self._answer(state, known, eff) or self._talk(state, text, known, eff)
+            reply = check or self._free(state, text, known, decision) or self._answer(state, known, eff) or self._talk(state, text, known, eff)
             if reply:
                 return replace(reply, saved=saved)
         else:
             saved = None
+            free = self._free(state, text, None, decision)
+            if free:
+                return free
         careful = state.turn <= state.careful_until
         turn = self.companion.respond(state, text, allow_offer=not state.no_offers and not careful)
         on_topic = self._on_topic(state)
@@ -813,6 +819,28 @@ class ConversationEngine:
             self._audit("chat_model_reply_blocked", state, state.risk.state, faults=faults)
             return Reply(f"{cards[0]['fact']} {self.content['card_close']}", "listen", None, eff)
         return Reply(out, "model", None, eff)
+
+    def _free(self, state: ChatState, text: str, known, decision) -> Reply | None:
+        """Demo mode: the model answers anything. None (not a demo, careful topic, blocked reply): carry on as usual.
+
+        Reached only at RS-0 and RS-1, after the fixed answers. When the 4B risk check did not answer, or flagged the
+        message, the free model stays silent: the older check once let "being dead would be simpler" through to it.
+        """
+        if not self.demo or decision.weak_check or decision.check_in or state.turn <= state.careful_until or known and (known.misread or known.intent == "records"):
+            return None
+        # The free model cannot read Tanglish: it told someone locked in a room "you'll get over it".
+        if TANGLISH.search(text) or known and known.language == "ta" and not SCRIPT["ta"].search(text):
+            return None
+        note = self._memory_note(state)
+        if known and known.intent == "question" and self.cards:
+            note += "".join(f"\n- Trusted fact: {c['fact']} Limits: {c['limits']}" for c in self.cards.find(known.question))
+        try:
+            out = self.chat.free(state.history + [{"role": "user", "content": text}],
+                                 "\n\nWhat you know, to use only where it helps:\n" + note if note else "")
+        except Exception as exc:
+            log.warning("demo reply not used (%s)", exc if isinstance(exc, ValueError) else type(exc).__name__)
+            return None
+        return Reply(out, "model", None, decision.session_state)
 
     def _talk(self, state: ChatState, text: str, known, eff: RiskState) -> Reply | None:
         """Hindi and Tamil talk goes straight to the model: the companion's topic matching reads English only."""

@@ -102,6 +102,7 @@ example), the model gets at most 6 seconds and the scripted reply is used instea
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `MINDBRIDGE_DEMO` | off | `1` = demo mode (or double-click `run_demo.bat`): the 4B model talks freely on any topic instead of the pre-written companion wording. Crisis replies, careful topics and the method, medicine and diagnosis checks stay on |
 | `MINDBRIDGE_CHAT_MODEL` | `llm` | `llm` = 4B model in Ollama, with habit tracking and fact cards; `local` = older 1.5B model; `none` = scripted wording only |
 | `MINDBRIDGE_RISK_CLASSIFIER` | `llm` | `llm` = the 4B model in Ollama, which reads English, Hindi and Tamil and falls back to `local`; `local` = older small model; `none` = safety rules only. On a 6 GB GPU do not combine `llm` with `MINDBRIDGE_CHAT_MODEL=local` |
 | `MINDBRIDGE_VAR_DIR` | `var/` | Sessions, audit log, feedback |

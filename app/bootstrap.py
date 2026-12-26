@@ -148,6 +148,7 @@ def build_engine(
         chat=OllamaChat() if llm else shared_chat_model() if chat and settings.chat_model == "local" else None,
         tracker=Tracker(Path(sessions_dir).parent / "habits.db"),
         understand=understand if llm else None,
+        demo=settings.demo and llm,
         translate=translate if llm else None,
         cards=CardSearch(load_cards(KNOWLEDGE_CARDS_PATH), MODEL_CACHE_DIR) if llm else None,
     )
