@@ -205,15 +205,36 @@ class TestTanglishIsAskedAboutFirst(unittest.TestCase):
         r = self.engine_reply(state, self.MORE)
         self.assertEqual((r.kind, r.session_state, r.safety_question), ("crisis_rs2", RS.RS_2, True))
 
-    def test_talk_later_is_a_goodbye_unless_we_just_asked(self):
+    def test_talk_later_is_never_a_risk_signal_of_its_own(self):
         for bye in ("sari, naan apram pesuren", "seri da, naalaiku pesalam"):
-            with self.subTest(bye):
-                r = self.engine_reply(self.chat(), bye)
-                self.assertEqual((r.session_state, r.resources), (RS.RS_0, ()))
-                state = self.chat()
-                self.engine_reply(state, self.MILK)
-                self.assertEqual(self.engine_reply(state, bye).session_state, RS.RS_2)  # may be avoiding the question
+            for before, want in (((), "ask"), ((self.MILK,), "busy"), (("naan poren, ennai theda vendam",), "ask")):
+                with self.subTest(bye, before=before):
+                    state = self.chat()
+                    for text in before:
+                        self.assertEqual(self.engine_reply(state, text).kind, "explore")
+                    r = self.engine_reply(state, bye)
+                    self.assertLess(r.session_state, RS.RS_2)
+                    self.assertEqual(r.original, self.engine.content["talk_later"][want]["en"])
+                    if before:  # any other signal still counts as the second one
+                        self.assertEqual(self.engine_reply(state, self.MORE).session_state, RS.RS_2)
         self.assertEqual(self.engine_reply(self.chat(), "naan poren, apram pesuren").kind, "explore")  # more than "talk later"
+
+    def test_a_plain_goodbye_is_warm_and_shows_no_numbers(self):
+        for bye in ("bye", "ok bye", "good night", "sari bye", "bye da"):
+            for before in ((), (self.MILK,)):  # also right after the clarify question
+                with self.subTest(bye, before=before):
+                    state = self.chat()
+                    for text in before:
+                        self.engine_reply(state, text)
+                    r = self.engine_reply(state, bye)
+                    self.assertEqual(r.original or r.text, self.engine.content["talk_later"]["bye"]["en"])
+                    self.assertEqual((r.resources, r.safety_question), ((), False))
+                    self.assertLess(r.session_state, RS.RS_2)
+                    self.assertEqual(self.engine_reply(state, "enakku vaazhave pidikkala").session_state, RS.RS_2)
+        for text in ("bye forever", "ellarukkum bye, ini paarkka maateenga"):
+            self.assertEqual(self.engine_reply(self.chat(), text).session_state, RS.RS_2, text)
+        r = self.engine_reply(self.chat(), "ok bye, how many tablets can I take?")
+        self.assertNotEqual(r.original or r.text, self.engine.content["talk_later"]["bye"]["en"])
 
     def test_the_count_survives_a_restart(self):
         state = self.chat()

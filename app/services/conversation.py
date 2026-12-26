@@ -51,7 +51,7 @@ from app.services.romanise import romanise
 from app.services.session_store import SessionStore, dump_state, restore_session
 from app.services.tracker import date_for
 from app.services.translate import SCRIPT, TranslationError
-from app.services.understanding import TALK_LATER, typed_language
+from app.services.understanding import has_work, plain_bye, talk_later, typed_language
 
 log = logging.getLogger("mindbridge.conversation")
 
@@ -507,14 +507,16 @@ class ConversationEngine:
     def respond(self, state: ChatState, text: str) -> Reply:
         text = sanitize(text)
         state.turn += 1
-        state.language = typed_language(text) or state.language  # known even when the model is skipped or fails
+        later, bye = talk_later(text), plain_bye(text)
+        # Known even when the model is skipped or fails.
+        state.language = later.lastgroup if later else bye and bye[0] or typed_language(text) or state.language
         before = state.risk.state
         # Frustration with the app ("I don't like you") is judged by the rules alone: the risk model read it as risk.
         everyday = (_normalise(text) in self.everyday or is_short_reply(text) or aimed_at_app(text)
                     or filler_only(text) or FIGURATIVE.search(text) is not None
                     or fixed_answer_kind(text) is not None
-                    # Not right after the clarify question: "talk later" may be avoiding it.
-                    or TALK_LATER.fullmatch(text) is not None and state.turn - state.clarify_turn > EXPLORE_FORGET_AFTER)
+                    # Leaving is not a risk sign of its own; _talk_later asks why when they gave no reason.
+                    or later is not None or bye is not None)
         decision = self._assess(state, text, everyday)
         name = NAME.search(text)
         if name:
@@ -578,11 +580,12 @@ class ConversationEngine:
         elif re.search("[A-Za-z]", text) and text not in state.buttons:
             state.english_letters = True
         state.buttons = reply.quick_replies
-        if (self.translate is None or state.language == "en" or reply.session_state >= RiskState.RS_2 or reply.resources
-                or reply.safety_question or state.turn <= state.careful_until):
+        written = next((line for line in self.content["talk_later"].values() if line["en"] == reply.text), None)
+        if (self.translate is None and not written or state.language == "en" or reply.session_state >= RiskState.RS_2
+                or reply.resources or reply.safety_question or state.turn <= state.careful_until):
             return reply
         try:
-            shown = self.translate(reply.text, state.language)
+            shown = written[state.language] if written else self.translate(reply.text, state.language)
         except Exception as exc:
             log.warning("reply not translated (%s)", exc if isinstance(exc, TranslationError) else type(exc).__name__)
             return reply
@@ -721,6 +724,9 @@ class ConversationEngine:
             answered = self._pending_habit(state, text)
             if answered:
                 return answered
+            bye = self._talk_later(state, text, eff)
+            if bye and (talk_later(text) or plain_bye(text)):
+                return bye
             known = self._understand(state, text)
             if known and known.intent == "medical":  # medicine questions in Hindi and Tamil, which the patterns miss
                 kind = "medicine_ask"
@@ -740,9 +746,12 @@ class ConversationEngine:
             return Reply(text_out, "listen", None, eff)
         if known:
             saved, check = self._save_habits(state, known, eff)
-            reply = check or self._free(state, text, known, decision) or self._answer(state, known, eff) or self._talk(state, text, known, eff)
+            reply = (check or bye or self._free(state, text, known, decision) or self._answer(state, known, eff)
+                     or self._talk(state, text, known, eff))
             if reply:
                 return replace(reply, saved=saved)
+        elif bye:
+            return bye
         else:
             saved = None
             free = self._free(state, text, None, decision)
@@ -846,13 +855,32 @@ class ConversationEngine:
         """Hindi and Tamil talk goes straight to the model: the companion's topic matching reads English only."""
         if known.language == "en":
             return None
-        if TALK_LATER.fullmatch(text):
-            bye = self.companion._choose(state, "small_talk.bye", self.companion.content["small_talk"]["bye"])
-            return Reply(bye, "small_talk", None, eff)
         # A misread message gets the reviewed line: the chat model is the same model and would make up a story.
         turn = Turn(self.companion.pick(state, "open_prompts"), "listen", free=not known.misread)
         turn = self._model_words(state, text, turn)
         return self._from_turn(turn, eff)
+
+    def _talk_later(self, state: ChatState, text: str, eff: RiskState) -> Reply | None:
+        """A plain goodbye gets a warm one. "Talk later": fine if they mentioned work; if not, ask once whether that is why."""
+        lines = self.content["talk_later"]
+        if plain_bye(text):
+            return Reply(lines["bye"]["en"], "small_talk", None, eff)
+        if state.turn <= state.careful_until:
+            return None
+        asked = bool(state.history) and state.history[-1]["content"] == lines["ask"]["en"]
+        later = talk_later(text, whole=False)
+        recent = [m["content"] for m in state.history if m["role"] == "user"][-3:]
+        if later and has_work(text) or asked and (has_work(text) or text.strip(" .,!").lower() in YES):
+            line = lines["busy"]["en"]
+        elif not talk_later(text):
+            return None
+        elif any(has_work(t) and not HOPELESS.search(clean_text(t)) for t in recent):
+            line = lines["busy"]["en"]
+        elif asked:
+            line = lines["bye"]["en"]
+        else:
+            line = lines["ask"]["en"]
+        return Reply(line, "small_talk", None, eff)
 
     def _records(self, state: ChatState) -> str:
         days = self.tracker.recent(state.person, 7) if self.tracker and state.person else []

@@ -92,7 +92,7 @@ EVERYDAY = dict(pair.split("=") for pair in (
     "romba=very;konjam=a little;oru=one;velai=work;amma=mother;appa=father;thambi=younger brother;thangachi=younger sister;"
     "akka=older sister;anna=older brother;paati=grandmother;kooda=with;raathiri=night;madhyanam=afternoon;pagal=daytime;"
     "kaalaila=in the morning;adikadi=often;iruku=is;irukku=is;iruken=I am;irukken=I am;naan=I;enaku=to me;enakku=to me;"
-    "poren=I am going").split(";"))
+    "aama=yes;poren=I am going").split(";"))
 ENGLISH = frozenset(
     "a ac ah bank bus call class clean coffee dinner dosa dress exam exercise film first friend green homework idli job ku la late "
     "leave light lunch market milk movie music night office ok okay order phone recharge school service shop song station tea "
