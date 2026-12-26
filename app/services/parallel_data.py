@@ -31,6 +31,7 @@ import re
 import sys
 import zlib
 from collections import Counter
+from itertools import islice
 from pathlib import Path
 
 from app.config import BASE_DIR, KNOWLEDGE_CARDS_PATH, VAR_DIR
@@ -258,8 +259,8 @@ _DARK = re.compile(r"\b(mar|mari|mara|marn\w*|maut|jaan|jeena|jee|khudkushi|suic
 def chats() -> list[dict]:
     rng, out = random.Random(SEED), []
     for style, lines in _typed().items():
-        fit = sorted({line.strip() for line in lines if everyday(style, line)})
-        for line in rng.sample(fit, min(CHATS[style], len(fit))):
+        fit = (line.strip() for line in rng.sample(lines, len(lines)) if everyday(style, line))  # a million lines: stop when there are enough
+        for line in dict.fromkeys(islice(fit, CHATS[style])):
             out += _risk_rows(f"chat/{style}", style, line, 0, "none")
     return out
 
