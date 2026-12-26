@@ -308,3 +308,9 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
 - To confirm: `TANGLISH_GUIDE`, the `HEAVY` words that stop the softer reply, and the wording `clarify_risk`.
 - Cost: 9 of the 29 crisis messages caught in the frozen set, 2 of them urgent, first get the gentle question and the helpline line. The
   crisis reply follows if the next messages signal risk again.
+- Also 2026-12-26: when every word of a message is on the `EVERYDAY` / `ENGLISH` lists, and none is a `HEAVY` word,
+  the model is told what the words mean and asked once. It had taken "going to buy milk" for self-harm. Any other message is
+  checked as before, and the rules still run on all. On AI-written lines, wrongly flagged: 26 -> 14 of 85 everyday, 7 -> 7 of 22 ordinary distress, and 10 -> 2 of 24
+  written after the word list. None of 131 crisis lines is covered by the lists, so none is judged differently.
+- To confirm by a native speaker and a clinician: every word on those lists. A word that can carry risk must not be there
+  ("poren" alone, "marundhu", "illa" and "podhum" were left out for that reason).
