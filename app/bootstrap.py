@@ -124,15 +124,13 @@ def build_engine(
     classifier = classifier or default_classifier(settings)
     if isinstance(classifier, LlmRiskClassifier):
         classifier.warm_up()
-        if settings.demo:
-            classifier.timeout_s = 4.0  # free replies wait for this check, so it gets time to answer
     if llm:
         no_efficiency_mode()  # Windows slowed the server down like a background job
         warm_up_translator()
     safety = SafetyEngine(
         RulesLayer.from_file(RISK_RULES_PATH),
         classifier,
-        timeout_s=max(settings.risk_classifier_timeout_s, 9.0) if settings.demo else settings.risk_classifier_timeout_s,
+        timeout_s=settings.risk_classifier_timeout_s,
         classifier_max_state=classifier_max_state(classifier),
     )
     return ConversationEngine(

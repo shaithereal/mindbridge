@@ -72,7 +72,8 @@ TANGLISH_GUIDE = (
 
 
 class LlmRiskClassifier:
-    def __init__(self, fallback, url: str = OLLAMA_URL, model: str = OLLAMA_MODEL, timeout_s: float = 1.2):
+    def __init__(self, fallback, url: str = OLLAMA_URL, model: str = OLLAMA_MODEL, timeout_s: float = 4.0):
+        # 4 s: usually 0.6 s, but 3.1 s was measured with a game on the same graphics card.
         # Twice timeout_s (Tanglish asks twice) must stay below the engine's own limit, or the fallback never gets to answer.
         self.fallback, self.url, self.model, self.timeout_s = fallback, url, model, timeout_s
         self._warming = threading.Lock()

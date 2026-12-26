@@ -81,10 +81,11 @@ class Settings:
     # careful topics and the method, medicine and diagnosis checks stay on.
     demo: bool = field(default_factory=lambda: os.environ.get("MINDBRIDGE_DEMO") == "1")
 
-    # Section 6.6 / FR-6.14: proposed timeouts. 2.8 s: a Tanglish message is checked twice, 1.2 s each at most.
+    # Section 6.6 / FR-6.14: proposed timeouts. 9 s: a Tanglish message is checked twice, 4 s each at most,
+    # and then the older model may still have to answer.
     risk_classifier_timeout_s: float = field(
         default_factory=lambda: _env_float(
-            "MINDBRIDGE_RISK_CLASSIFIER_TIMEOUT_S", 2.8
+            "MINDBRIDGE_RISK_CLASSIFIER_TIMEOUT_S", 9.0
         )
     )
     # Saved session state older than this is deleted at startup. Proposed value;
