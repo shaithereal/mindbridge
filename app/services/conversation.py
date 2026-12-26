@@ -1056,7 +1056,8 @@ class ConversationEngine:
                              topic=topic)
         state.resources_turn = state.turn
         if kind.startswith("crisis"):
-            state.crisis_topic = "harm_others" if text == self.content.get("harm_others_first") else topic
+            state.crisis_topic = ("harm_others" if text == self.content.get("harm_others_first") else
+                                  "danger" if style == "prominent" else topic)
             if state.crisis_topic in ("abuse", "harm_others"):
                 state.careful_until, state.careful_topic = state.turn + CAREFUL_TURNS, state.crisis_topic
         return Reply(text, kind, None, eff, resources=links, resources_style=style if links else "",
@@ -1068,10 +1069,10 @@ class ConversationEngine:
         eff, topic = state.risk.state, state.crisis_topic
         if eff < RiskState.RS_2:
             return None
-        urgent = eff >= RiskState.RS_3 or topic == "harm_others"
+        urgent = eff >= RiskState.RS_3 or topic in ("harm_others", "danger")
         links = crisis_links(self.resources, RiskState.RS_3 if urgent else eff, self.region, self.resource_max_age_days,
                              topic="abuse" if topic == "abuse" else "crisis")
-        ask = eff == RiskState.RS_2 and state.risk.safety_answer is None and topic not in ("abuse", "harm_others")
+        ask = eff == RiskState.RS_2 and state.risk.safety_answer is None and topic not in ("abuse", "harm_others", "danger")
         note = "abuse_resource_line" if topic == "abuse" else "rs3_resource_line" if urgent else "rs2_resource_line"
         return Reply("", "support", None, eff, resources=links, resources_style="prominent" if urgent else "quiet",
                      resources_note=self.content[note], safety_question=ask,

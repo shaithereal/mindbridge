@@ -216,9 +216,12 @@ class TestTanglishIsAskedAboutFirst(unittest.TestCase):
         for text, level, words in (("I already took a lot of tablets", 2, "danger_medical"), ("naan niraya maathirai saaptuten", 2, "danger_medical"),
                                    ("I have decided, it happens in an hour", 3, "rs3_first")):
             with self.subTest(text):
-                r = self.engine_reply(self.chat(level), text)
+                state = self.chat(level)
+                r = self.engine_reply(state, text)
                 self.assertEqual((r.kind, r.resources_style, r.text), ("crisis_rs3", "prominent", self.engine.content[words]))
                 self.assertEqual(r.resources[0].number, "112")
+                again = self.engine.reminder(state)  # and keeps them after a page reload
+                self.assertEqual((again.resources_style, again.safety_question), ("prominent", False))
 
     def test_second_signal_is_possible_risk(self):
         state = self.chat()

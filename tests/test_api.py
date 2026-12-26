@@ -267,6 +267,7 @@ class TestPhase6Endpoints(ApiCase):
 
     def test_the_reminder_fits_what_the_crisis_is_about(self):
         for topic, state, style in (("abuse", RiskState.RS_2, "quiet"), ("harm_others", RiskState.RS_2, "prominent"),
+                                    ("danger", RiskState.RS_2, "prominent"),
                                     ("crisis", RiskState.RS_3, "prominent")):
             chat = self.engine.new_state("x")
             chat.risk.state, chat.crisis_topic = state, topic
