@@ -77,7 +77,9 @@ function resourceItem(r) {
 
 async function loadResources() {
   try {
-    resources = (await api("/resources")).resources;
+    const data = await api("/resources");
+    resources = data.resources;
+    if (data.demo) $(".foot p").textContent = "Demo mode · the AI answers freely and can be wrong · not clinically reviewed · not a medical device";
   } catch {
     resources = [];
   }

@@ -77,6 +77,10 @@ class Settings:
         default_factory=lambda: os.environ.get("MINDBRIDGE_CHAT_MODEL", "llm")
     )
 
+    # Demo: the 4B model talks freely on any topic instead of the pre-written companion wording. Crisis replies,
+    # careful topics and the method, medicine and diagnosis checks stay on.
+    demo: bool = field(default_factory=lambda: os.environ.get("MINDBRIDGE_DEMO") == "1")
+
     # Section 6.6 / FR-6.14: proposed timeouts. 2.8 s: a Tanglish message is checked twice, 1.2 s each at most.
     risk_classifier_timeout_s: float = field(
         default_factory=lambda: _env_float(
