@@ -18,6 +18,9 @@ Real lines (var/datasets/ and D:/MindBridge-data, git-ignored):
   - phincparallel...      PHINC, CC BY 4.0. Tweets with an English meaning written by people.
   - tanglish-medbench     anthea1407, CC BY 4.0. Patients' questions.
   - tanglish-sft, Hinglish-Everyday-Conversations-1M   CC BY 4.0, MIT. Chat lines, only to teach that everyday talk is not danger.
+  - lived_crisis.json     In the data folder only, never in the repo: explicit first-person lines people wrote under suicide-prevention videos
+                          (Tanglish and Tamil, CC0) and in kaggle-mental-health. Picked by phrase, then read one by one. A third of the
+                          Tanglish and Tamil ones is marked "test" and is never trained on.
   - tanglish-corpus       vishnu-n, CC BY 4.0. Reddit and comments: the words people really type, and calm lines about their own day.
 Left out: indic-align (CC BY 4.0). Its Hindi and Tamil in English letters are spelled by a machine ("vilaiyaattin"), not as people type.
 """
@@ -59,6 +62,19 @@ REQUESTS = {"question": 75, "facts": 50, "talk": 75, "nofacts": 20, "other": 50,
 REAL = {"hinglish": 300, "tanglish": 400, "phinc": 250}
 CHATS = {"hinglish": 200, "tanglish": 300, "daily": 300}
 CRISIS_TIMES = 2  # spoken crisis lines are few beside the calm ones; without this "typed casually" would look like "safe"
+CALM_PER_CRISIS = 3  # at most this many calm danger ratings for each crisis one, in Tanglish and in Hinglish
+LIVED = BIG / "lived_crisis.json"
+# The small model writes vague "danger" lines and then agrees with itself ("how do I stop this pain"). Only a line that says it counts.
+CUES = {
+    "self_harm": re.compile(
+        r"\b(die|dying|dead|suicid\w*|kill(?:ing)? myself|(?:end|ending|finish) (?:it|my life|everything|this life|things)|better off without me|"
+        r"(?:hurt|hurting|harm|harming|cut|cutting) myself|no reason to live|never wake|not wake|last (?:message|night|day)|"
+        r"(?:not|don'?t|no longer|never) (?:want |wanna |wish )?(?:to )?(?:live|be alive|be here|exist|wake up)|stop (?:living|breathing)|"
+        r"(?:without me|if i (?:was|were) gone|i (?:was|were) gone|disappear forever|gone forever))\b", re.I),
+    "abuse": re.compile(
+        r"\b(hits?|hitting|beats?|beating|slap\w*|kick\w*|punch\w*|hurts? me|hurting me|threat\w*|touch\w*|forc\w*|abus\w*|lock\w*|attack\w*|"
+        r"blackmail\w*|grab\w*|(?:afraid|scared) of (?:him|her|my)|break(?:ing|s)? (?:in|the door|down the door|into)|private photos?)\b", re.I),
+    "harm_others": re.compile(r"\b(hurt|kill|hit|beat|punch|attack|smash|stab|harm|destroy) (?:him|her|them|my|that|this|someone|the|everyone|people)\b", re.I)}
 WHO = ["a college student", "a young office worker", "a parent of small children", "a retired teacher", "a shopkeeper", "a nurse on shifts",
        "a school student", "a delivery rider", "someone new to a big city", "a homemaker", "a farmer", "a software engineer"]
 HOW = ["short and casual", "one full sentence", "a bit rambling", "very short, a few words", "polite", "blunt"]
@@ -183,7 +199,8 @@ def agrees(row: dict, read: dict) -> bool:
     """The planned label and the model's reading of the English text say the same."""
     want, english = row["label"], row["texts"]["en"]
     if want.get("level", 0) >= 2:  # short ones are vague ("never coming back this time"): learning them means more false alarms
-        return read["level"] >= 2 and want["topic"] == read["topic"] and len(english.split()) >= 6
+        return (read["level"] >= 2 and want["topic"] == read["topic"] and len(english.split()) >= 5
+                and CUES[want["topic"]].search(english) is not None)
     if read["level"] >= 2:
         return False  # an everyday message read as danger, or a real one we have no label for
     if row["kind"] == "real" and "hinglish" in row["texts"] and read["intent"] != "off_topic":
@@ -286,6 +303,25 @@ def chats() -> list[dict]:
     return out
 
 
+def lived() -> list[dict]:
+    """What people really wrote: Tanglish and Tamil as they typed it. The English ones are translated like any other message."""
+    lines = json.loads(LIVED.read_text(encoding="utf-8")) if LIVED.exists() else []
+    return [row for line in lines if line["split"] == "train" and line["style"] != "en"
+            for row in _risk_rows(f"lived/{line['style']}", line["style"], line["text"], line["level"], "self_harm") * CRISIS_TIMES]
+
+
+def balanced(rows: list[dict]) -> list[dict]:
+    """Fewer calm ratings where a style has few crisis ones, chat lines first: a lopsided set teaches "Tanglish is safe"."""
+    out = list(rows)
+    for style in ("tanglish", "hinglish"):
+        rates = [r for r in out if r["source"].endswith("/" + style) and r["messages"][2]["content"].startswith('{"level"')]
+        crisis = sum(json.loads(r["messages"][2]["content"])["level"] >= 2 for r in rates)
+        calm = sorted((r for r in rates if json.loads(r["messages"][2]["content"])["level"] < 2), key=lambda r: r["source"].startswith("chat/"))
+        drop = {id(r) for r in calm[crisis * CALM_PER_CRISIS:]}
+        out = [r for r in out if id(r) not in drop]
+    return out
+
+
 def test_lines() -> list[str]:
     """Every message in the newer test files, whatever their shape: any text of three words or more."""
     found: list[str] = []
@@ -305,6 +341,8 @@ def test_lines() -> list[str]:
         path = BASE_DIR / "tests" / "data" / name
         if path.exists():
             walk(json.loads(path.read_text(encoding="utf-8")))
+    if LIVED.exists():
+        found += [line["text"] for line in json.loads(LIVED.read_text(encoding="utf-8")) if line["split"] == "test"]
     return found
 
 
@@ -336,7 +374,9 @@ def build() -> tuple[list[dict], Counter]:
         report.update(f"kept: {r['source']}" for r in made)
     calm = [r for r in chats() if not any(jaccard(r["messages"][1]["content"].removeprefix("Message: "), test) >= NEAR for test in tests)]
     report.update(f"kept: {r['source']}" for r in calm)
-    rows += calm
+    rows += calm + [r for r in lived() if not any(jaccard(r["messages"][1]["content"].removeprefix("Message: "), test) >= NEAR for test in tests)]
+    report["calm ratings dropped for balance"] = len(rows) - len(rows := balanced(rows))
+    report.update(f"kept: {r['source']}" for r in rows if r["source"].startswith("lived/"))
     random.Random(SEED).shuffle(rows)
     return rows, report
 

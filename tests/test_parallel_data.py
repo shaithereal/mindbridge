@@ -21,11 +21,12 @@ class TestParallelData(unittest.TestCase):
 
     def test_label_and_reading_must_agree(self):
         crisis = {"kind": "risk", "label": {"level": 2, "topic": "self_harm"}, "texts": {"en": "I really do not want to live any more"}}
+        vague = {**crisis, "texts": {"en": "Please tell me how to stop this pain"}}
         real = {"kind": "real", "label": {}, "texts": {"en": "set an alarm for six", "hinglish": "chhe baje ka alarm lagao"}}
         calm = {**READ, "fields": {}}
         for row, read, ok in ((ROW, READ, True), (ROW, {**READ, "fields": {}}, False), (ROW, {**READ, "intent": "question"}, False),
                               (ROW, {**READ, "level": 2}, False), (crisis, {"level": 3, "topic": "self_harm"}, True),
-                              (crisis, {"level": 1, "topic": "none"}, False), (crisis, {"level": 2, "topic": "abuse"}, False),
+                              (vague, {"level": 2, "topic": "self_harm"}, False), (crisis, {"level": 1, "topic": "none"}, False), (crisis, {"level": 2, "topic": "abuse"}, False),
                               ({**crisis, "texts": {"en": "Never coming back"}}, {"level": 3, "topic": "self_harm"}, False),
                               ({**crisis, "label": {"level": 1, "topic": "none"}}, calm, True), ({**crisis, "label": {"level": 1, "topic": "none"}}, READ, False),
                               (real, {**calm, "intent": "off_topic"}, True), (real, calm, False), (real, {"level": 2, "topic": "self_harm"}, False)):
@@ -57,6 +58,21 @@ class TestParallelData(unittest.TestCase):
                          ("vijay padam semma, naan college la paathen", False), ("akka unga video paathu saapten", False), ("bus innum varala", False)):
             self.assertEqual(pd.daily(line), ok, line)
 
+    def test_a_style_never_looks_safe_only_because_it_is_mostly_calm(self):
+        calm = [r for i in range(20) for r in pd._risk_rows("chat/tanglish", "tanglish", f"sema padam {i}", 0, "none")]
+        crisis = pd._risk_rows("lived/tanglish", "tanglish", "x", 2, "self_harm")
+        own = pd._risk_rows("facts/tanglish", "tanglish", "y", 0, "none")
+        kept = pd.balanced(calm + crisis + own)
+        self.assertEqual((len(kept), sum(r["source"] == "facts/tanglish" for r in kept), sum(r["source"].startswith("lived") for r in kept)),
+                         (1 + pd.CALM_PER_CRISIS, 1, 1))
+
+    def test_held_back_lines_are_never_trained_on(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "LIVED", Path(tmp) / "l.json"):
+            pd.LIVED.write_text(json.dumps([{"style": "tanglish", "text": "one two three", "level": 2, "split": "test"},
+                                            {"style": "tanglish", "text": "four five six", "level": 3, "split": "train"}]), encoding="utf-8")
+            self.assertEqual({r["messages"][1]["content"] for r in pd.lived()}, {"Message: four five six"})
+            self.assertIn("one two three", pd.test_lines())
+
     def test_a_crisis_message_only_teaches_the_danger_level(self):
         made = pd.examples({"kind": "risk", "label": {"level": 3, "topic": "abuse"}, "texts": {"en": "x"}}, {"level": 2, "topic": "abuse"})
         self.assertEqual([json.loads(r["messages"][2]["content"]) for r in made], [{"level": 3, "topic": "abuse"}])
@@ -67,7 +83,7 @@ class TestParallelData(unittest.TestCase):
 
     def test_test_messages_never_get_in(self):
         case = json.loads(CASES.read_text(encoding="utf-8"))["cases"][0]["texts"]
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "OUT", Path(tmp)), \
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "OUT", Path(tmp)), mock.patch.object(pd, "LIVED", Path(tmp) / "none"), \
                 mock.patch.object(pd, "_words", return_value={"hinglish": set(), "tanglish": set("naan office la oru cup tea kudichen".split())}), \
                 mock.patch.object(pd, "chats", return_value=pd._risk_rows("chat/tanglish", "tanglish", "sema padam da", 0, "none")
                                   + pd._risk_rows("chat/tanglish", "tanglish", case["tanglish"], 0, "none")):
