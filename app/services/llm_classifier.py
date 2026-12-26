@@ -103,6 +103,7 @@ _NOT_ONLY_HEALTH = re.compile(
     r"\b(?:\d{2,}|evlo|evvalavu|ethana|niraya|neraya|nerya|ella\w*|muzhu\w*|adhigama\w*|athigama\w*|strip|bottle)\b.{0,25}"
     r"\b(?:tablets?|ma+th?ira\w+|pills?|medicine\w*|marun\w*|dose|mg|paracetamol|insulin|syrup|po+tt?\w*|sa+pt\w*)\b|"
     r"\b(?:tablets?|ma+th?ira\w+|pills?|medicine\w*|marun\w*|dose|insulin|syrup)\b.{0,20}\b(?:ella\w*|niraya|neraya|adhigama\w*|athigama\w*|strip|bottle)\b|"
+    r"\bmarun\w*.{0,15}\b(?:sa+pt\w*|kudich\w*|po+tt?\w*)|"  # marundhu is medicine or poison
     r"\b(?:sleeping|thookk?a|overdose|poison|v[ei]sha\w*|blade|kathi|cut|keer\w*|kolla\w*|konn\w*|kill\w*|adi[kc]\w*|odhai\w*|othai\w*|kazhuth\w*|"
     r"force\w*|mirat\w*|thod\w*|podhum|pothum|ven(?:d?a+m?a?)|pidik\w*|pudik\w*|poida\w*|po(?:g|n)attum|theriya+ma|yaa?rum|nirutthi\w*|niruthi\w*)\b", re.I)
 HEALTH_GUIDE = (
