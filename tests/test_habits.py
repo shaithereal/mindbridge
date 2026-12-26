@@ -264,7 +264,7 @@ class TestTranslatedReplies(HabitCase):
             with self.subTest(text):
                 r = self.chat(sid, text).json()
                 self.assertIn(r["original"], wording)
-                self.assertEqual(r["language"], "ta")
+                self.assertEqual(r["language"], "ta-Latn")
 
     def test_tanglish_gets_tamil_when_the_message_is_not_read(self):
         def broken(text):
@@ -278,7 +278,7 @@ class TestTranslatedReplies(HabitCase):
                 keep, self.engine.understand = self.engine.understand, understand_with
                 r = self.chat(sid, text).json()
                 self.engine.understand = keep
-                self.assertEqual(r["language"], "ta")
+                self.assertEqual(r["language"], "ta-Latn")
 
     def test_crisis_and_medicine_wording_is_never_translated(self):
         for text, extra in ((RS2_TEXT, {}), ("நான் உயிரோட இருக்க விரும்பல, என்னை முடிச்சுக்க போறேன்", {}),
