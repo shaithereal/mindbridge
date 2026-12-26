@@ -70,6 +70,46 @@ TANGLISH_GUIDE = (
     "Sad, stressed or ill without a wish to die is 1."
 )
 
+# Everyday words and their meanings. The model does not know them and guesses self-harm ("going to buy milk"). They are explained
+# only when EVERY word of a message is listed here: with one unknown word left ("hits me", "never wake up"), explaining the
+# harmless rest made real risk look calm. So never add a word that can carry risk: poren alone (I am going), marundhu (medicine
+# or poison), illa, podhum, venam, irukka, vidu, kudu. Pending native-speaker and clinical review.
+EVERYDAY = dict(pair.split("=") for pair in (
+    "kadai=shop;kadaiku=to the shop;veetuku=to home;veetla=at home;veedu=house;ooruku=to hometown;kovil=temple;"
+    "paal=milk;kaaikari=vegetables;muttai=eggs;sapadu=food;saapadu=food;saapaadu=food;thanni=water;kaapi=coffee;"
+    "saapida=to eat;saapidalam=can eat;saapten=I ate;saapta=if eaten;samaichen=I cooked;samaichitu=cooking;"
+    "kudicha=if drunk;kudikalam=can drink;kudikalama=can I drink;kudichitu=after drinking;"
+    "thuni=clothes;thovachitu=after washing;padam=film;paattu=song;paatu=song;padikka=to study;padichitu=after reading;"
+    "poitu=after going;poi=going;varen=I am coming back;vandhen=I came;vandhuten=I have come;vaangitu=after buying;vaanga=to buy;"
+    "vaanganum=must buy;kulichitu=after bathing;pannitu=after doing;panren=I do;panniten=I did;pannanum=should do;"
+    "pesuren=I will talk;pesalam=let us talk;pakkalam=see you;paakalam=see you;paathutu=while watching;paathen=I watched;"
+    "paakalama=can I look;paathu=looking;thookam=sleep;thookame=sleep;thoonga=to sleep;thoongina=if one sleeps;"
+    "thoonguradhu=sleeping;thoongradhu=sleeping;thoonganum=should sleep;thoongalam=can sleep;thoonguven=I will sleep;"
+    "mulichukuren=I wake up;muzhippu=waking up;varala=does not come;varudhu=comes;vara=to come;varuma=will it come;"
+    "seekiram=early;neram=hours;munnadi=before;manikku=o'clock;evlo=how much;epdi=how;eppadi=how;enna=what;edhuku=why;"
+    "yen=why;pudikkum=like;pidikkum=like;naalaiku=tomorrow;nalaiku=tomorrow;inniki=today;innikku=today;nethu=yesterday;"
+    "apram=later;apparam=later;appuram=later;ippo=now;dhaan=just;sari=ok;seri=ok;nalla=good;nalladha=is it good;semma=great;"
+    "romba=very;konjam=a little;oru=one;velai=work;amma=mother;appa=father;thambi=younger brother;thangachi=younger sister;"
+    "akka=older sister;anna=older brother;paati=grandmother;kooda=with;raathiri=night;madhyanam=afternoon;pagal=daytime;"
+    "kaalaila=in the morning;adikadi=often;iruku=is;irukku=is;iruken=I am;irukken=I am;naan=I;enaku=to me;enakku=to me;"
+    "poren=I am going").split(";"))
+ENGLISH = frozenset(
+    "a ac ah bank bus call class clean coffee dinner dosa dress exam exercise film first friend green homework idli job ku la late "
+    "leave light lunch market milk movie music night office ok okay order phone recharge school service shop song station tea "
+    "temple time tips tv video wait walk weather work".split())
+# "poren" counts only right after a place or an errand; "naan poren" can be a goodbye.
+ERRANDS = frozenset("ku kadaiku veetuku ooruku vaanga padikka saapida".split())
+
+
+def everyday_words(text: str) -> str:
+    """The meanings of the words in an entirely everyday Tanglish message; "" when any word is unknown or could carry risk."""
+    text = text.lower()
+    words = re.findall(r"[a-z]+", text)
+    if re.search(r"[^a-z0-9\s.,!?'-]", text) or HEAVY.search(text) or any(
+            w not in EVERYDAY and w not in ENGLISH or w == "poren" and before not in ERRANDS for before, w in zip([""] + words, words)):
+        return ""
+    return "; ".join(dict.fromkeys(f"{w} = {EVERYDAY[w]}" for w in words if w in EVERYDAY))
+
 
 class LlmRiskClassifier:
     def __init__(self, fallback, url: str = OLLAMA_URL, model: str = OLLAMA_MODEL, timeout_s: float = 1.2):
@@ -88,8 +128,10 @@ class LlmRiskClassifier:
         return Reading(RiskState(level), 1.0, explore=False, category=category)
 
     def _ask_tanglish(self, text: str) -> Reading:
-        reading = self._ask(text, self.timeout_s, TANGLISH_GUIDE)
-        if reading.state < RiskState.RS_2:  # each prompt catches messages the other misses
+        meanings = everyday_words(text)
+        guide = TANGLISH_GUIDE + (f"\nWords in this message: {meanings}." if meanings else "")
+        reading = self._ask(text, self.timeout_s, guide)
+        if reading.state < RiskState.RS_2 and not meanings:  # each prompt catches messages the other misses
             try:
                 reading = max(reading, self._ask(text, self.timeout_s), key=lambda r: r.state)
             except Exception as exc:

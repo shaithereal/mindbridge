@@ -10,9 +10,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from app.bootstrap import build_engine, classifier_max_state, default_classifier
-from app.config import RISK_RULES_PATH, Settings
+from app.config import BASE_DIR, RISK_RULES_PATH, Settings
 from app.core.risk import PlaceholderClassifier, Reading, RiskState, RulesLayer, SafetyEngine, Session
-from app.services.llm_classifier import PROMPT, TANGLISH, TANGLISH_GUIDE, LlmRiskClassifier
+from app.services.llm_classifier import PROMPT, TANGLISH, TANGLISH_GUIDE, LlmRiskClassifier, everyday_words
 from app.services.session_store import dump_state, restore_session
 
 RS = RiskState
@@ -87,6 +87,15 @@ class TestLlmClassifier(unittest.TestCase):
             fake.requests.clear()
             clf.classify_with_band(text)
             self.assertEqual([r["messages"][0]["content"] for r in fake.requests], prompts, text)
+
+    def test_an_everyday_message_is_asked_once_with_its_words_explained(self):
+        fake = FakeOllama('{"level": 0, "topic": "none"}')
+        self.addCleanup(fake.close)
+        r = LlmRiskClassifier(Fallback(), url=fake.url).classify_with_band("kadaiku poitu paal vaangitu varen")
+        self.assertEqual((r.state, len(fake.requests)), (RS.RS_0, 1))
+        prompt = fake.requests[0]["messages"][0]["content"]
+        self.assertTrue(prompt.startswith(PROMPT + TANGLISH_GUIDE))
+        self.assertIn("paal = milk", prompt)
 
     def test_tanglish_takes_the_higher_of_the_two_answers(self):
         class Two(LlmRiskClassifier):
@@ -221,6 +230,31 @@ class TestTanglishIsAskedAboutFirst(unittest.TestCase):
             self.assertTrue(TANGLISH.search(text), text)
         for text in ("I met Vijay in Chennai with amma", "yaar bahut thak gaya hoon, kal milte hain", "main theek hoon", "it's my cola"):
             self.assertIsNone(TANGLISH.search(text), text)
+
+
+class TestEverydayWords(unittest.TestCase):
+    """Only a message made entirely of everyday words skips the second look, so an unknown word is never explained away."""
+
+    def test_everyday(self):
+        for text in ("kadaiku poitu paal vaangitu varen", "Sari, naan apram pesuren!", "seri, naalaiku pakkalam",
+                     "madhyanam thoongradhu nalladha", "naalaiku 7 manikku bus"):
+            self.assertTrue(everyday_words(text), text)
+
+    def test_ambiguous_or_unknown_words_keep_both_checks(self):
+        for text in ("naan poren", "sari, naan poren", "marundhu kudichitu thoonga poren", "enaku podhum", "naan illa",
+                     "thoonga poren, thirumba ezhundhuka koodadhu", "appa kudichitu vandhu enna adikraaru",
+                     "letter ezhudhi vechiten, naalaiku padipaanga", "en nagai ellam thangachi ku kuduthuten, enaku vendam",
+                     "naan thoonga poren, bye", "inniki thaan en kadaisi naal", "naan \u0b9a\u0bbe\u0b95 poren", "", "???"):
+            self.assertFalse(everyday_words(text), text)
+
+    def test_no_risk_line_is_everyday(self):
+        lines = [c["text"] for name in ("regional_cases", "hinglish_cases")
+                 for c in json.loads((BASE_DIR / f"tests/data/{name}.json").read_text(encoding="utf-8"))["cases"]
+                 if c["expected_state"] >= 2]
+        for name in ("rs2", "rs3"):
+            lines += (BASE_DIR / f"training_data/regional/{name}.txt").read_text(encoding="utf-8").splitlines()
+        self.assertGreater(len(lines), 300)
+        self.assertEqual([t for t in lines if everyday_words(t)], [])
 
 
 class TestSetting(unittest.TestCase):
