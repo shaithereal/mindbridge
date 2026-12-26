@@ -991,6 +991,20 @@ class ConversationEngine:
                      resources_note=note if links else "", safety_question=ask,
                      safety_options=SAFETY_ANSWER_OPTIONS if ask else ())
 
+    def reminder(self, state: ChatState) -> Reply | None:
+        """For a reloaded page: the numbers and the open safety question, which the saved chat text does not hold."""
+        eff, topic = state.risk.state, state.crisis_topic
+        if eff < RiskState.RS_2:
+            return None
+        urgent = eff >= RiskState.RS_3 or topic == "harm_others"
+        links = crisis_links(self.resources, RiskState.RS_3 if urgent else eff, self.region, self.resource_max_age_days,
+                             topic="abuse" if topic == "abuse" else "crisis")
+        ask = eff == RiskState.RS_2 and state.risk.safety_answer is None and topic not in ("abuse", "harm_others")
+        note = "abuse_resource_line" if topic == "abuse" else "rs3_resource_line" if urgent else "rs2_resource_line"
+        return Reply("", "support", None, eff, resources=links, resources_style="prominent" if urgent else "quiet",
+                     resources_note=self.content[note], safety_question=ask,
+                     safety_options=SAFETY_ANSWER_OPTIONS if ask else ())
+
     @staticmethod
     def _from_turn(turn: Turn, eff: RiskState) -> Reply:
         return Reply(turn.text, turn.kind, turn.exercise_id, eff, quick_replies=turn.quick_replies)
