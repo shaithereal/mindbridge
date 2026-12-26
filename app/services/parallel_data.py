@@ -15,9 +15,10 @@ Gemini output may be added, nor the project's own training_data/.
 
 Real lines (var/datasets/ and D:/MindBridge-data, git-ignored):
   - english-to-hinglish   findnitai, Apache-2.0. Only source 0, commands and messages people wrote.
+  - phincparallel...      PHINC, CC BY 4.0. Tweets with an English meaning written by people.
   - tanglish-medbench     anthea1407, CC BY 4.0. Patients' questions.
   - tanglish-sft, Hinglish-Everyday-Conversations-1M   CC BY 4.0, MIT. Chat lines, only to teach that everyday talk is not danger.
-  - tanglish-corpus, sentimix-hinglish   Only for the list of words people really type.
+  - tanglish-corpus       vishnu-n, CC BY 4.0. Reddit and comments: the words people really type, and calm lines about their own day.
 Left out: indic-align (CC BY 4.0). Its Hindi and Tamil in English letters are spelled by a machine ("vilaiyaattin"), not as people type.
 """
 
@@ -52,10 +53,11 @@ VERSION = "train_v1.jsonl"  # never edit a finished version: write v2
 BIG = Path(os.environ.get("MINDBRIDGE_BIG_DATA", "D:/MindBridge-data"))
 SEED = 20261227
 TESTS = ("parallel_v1.json", "missed_tanglish.json", "health_risk_tanglish.json")
+PHINC = BIG / "kaggle-datasets" / "phincparallel-hinglish-corpus-machine-translation" / "English-Hindi code-mixed parallel corpus.csv"
 EACH = 5  # messages per request
 REQUESTS = {"question": 75, "facts": 50, "talk": 75, "nofacts": 20, "other": 50, "risk": 100}
-REAL = {"hinglish": 300, "tanglish": 400}
-CHATS = {"hinglish": 200, "tanglish": 400}
+REAL = {"hinglish": 300, "tanglish": 400, "phinc": 250}
+CHATS = {"hinglish": 200, "tanglish": 300, "daily": 300}
 CRISIS_TIMES = 2  # spoken crisis lines are few beside the calm ones; without this "typed casually" would look like "safe"
 WHO = ["a college student", "a young office worker", "a parent of small children", "a retired teacher", "a shopkeeper", "a nurse on shifts",
        "a school student", "a delivery rider", "someone new to a big city", "a homemaker", "a farmer", "a software engineer"]
@@ -139,9 +141,15 @@ def real() -> None:
         asked = [r for r in csv.DictReader(f) if r["tanglish_query"].isascii() and r["english_equivalent"].isascii()
                  and zlib.crc32(r["participant_id"].encode()) % 5 >= 2]  # the other writers are the test half (risk_training.py)
     rows += [("tanglish", r["english_equivalent"], r["tanglish_query"]) for r in rng.sample(asked, min(REAL["tanglish"], len(asked)))]
+    with open(PHINC, encoding="utf-8", newline="") as f:
+        tweets = [(r["Sentence"].strip(), r["English_Translation"].strip()) for r in csv.DictReader(f)]
+    tweets = [(line, english) for line, english in tweets if (line + english).isascii() and not re.search(r"[@#]|http", line + english)
+              and 5 <= len(line.split()) <= 20 and line.casefold() != english.casefold()]
+    rows += [("phinc", english, line) for line, english in rng.sample(tweets, min(REAL["phinc"], len(tweets)))]
     for n, (style, english, line) in enumerate(rows):
         if f"real-{n:04}" not in done:
-            _add(path, {"id": f"real-{n:04}", "kind": "real", "label": {}, "texts": {"en": english.strip(), style: line.strip()}})
+            kind, style = ("human", "hinglish") if style == "phinc" else ("real", style)
+            _add(path, {"id": f"real-{n:04}", "kind": kind, "label": {}, "texts": {"en": english.strip(), style: line.strip()}})
 
 
 def label() -> None:
@@ -188,7 +196,7 @@ def translated() -> None:
     path, reads = OUT / "translated.jsonl", {r["id"]: r for r in _read(OUT / "labels.jsonl")}
     done = _resume(path)
     for row in _read(OUT / "english.jsonl"):
-        if row["id"] in done or row["kind"] == "real" or row["id"] not in reads or not agrees(row, reads[row["id"]]):
+        if row["id"] in done or row["kind"] in ("real", "human") or row["id"] not in reads or not agrees(row, reads[row["id"]]):
             continue
         texts = {}
         for language, latin in (("hi", "hinglish"), ("ta", "tanglish")):
@@ -236,13 +244,24 @@ def _typed() -> dict[str, list[str]]:
         tanglish = [r["question"] for r in csv.DictReader(f)]
     with open(big, encoding="utf-8", newline="") as f:
         hinglish = [r["input"].strip("'") for r in csv.DictReader(f)]
-    return {"tanglish": tanglish, "hinglish": hinglish}
+    return {"tanglish": tanglish, "hinglish": hinglish, "daily": [r["text"] for r in _read(data / "tanglish-corpus" / "tanglish_corpus.jsonl")]}
 
 
 def _words() -> dict[str, set[str]]:
-    lines, data = _typed(), VAR_DIR / "datasets"
-    lines["tanglish"] += [r["text"] for r in _read(data / "tanglish-corpus" / "tanglish_corpus.jsonl")]
-    return {style: vocabulary(found) for style, found in lines.items()}
+    lines = _typed()
+    return {"tanglish": vocabulary(lines["tanglish"] + lines["daily"]), "hinglish": vocabulary(lines["hinglish"])}
+
+
+# Someone telling about their own day, and none of the politics, film talk, names and abuse that fill public comments.
+_OWN = re.compile(r"\b(naan|enaku|enakku|ennoda|en|\w{2,}(?:ren|kren|tten|iten|nen|chen))\b", re.I)
+_DAILY = re.compile(r"\b(thoong\w*|thook\w*|sleep\w*|saap[pd]\w*|sapd\w*|sapt\w*|coffee|kaapi|tea|pasi\w*|sandhosh\w*|santhosh\w*|happy|kovam\w*|velai\w*|office|"
+                    r"exam|padich\w*|college|boss|interview|amma|appa|akka|thambi|friends?|veetla|veetuku|gym|walking|mazhai|bus)\b", re.I)
+_PUBLIC = re.compile(r"\b(dmk|admk|tvk|bjp|vijay|modi|stalin|votes?|party|caste|ja+thi|brahmin|muslim|christian|hindu|movie|padam|actor|cm|minister|govt|police|"
+                     r"videos?|channel|subscribe\w*|thalaiva\w*|fuck\w*|shit|sex\w*|porn|otha|punda\w*|the?vdiya\w*|poda|loosu|naai|dai)\b|http|[@#*]|\b[ur]/", re.I)
+
+
+def daily(line: str) -> bool:
+    return bool(_OWN.search(line) and _DAILY.search(line) and not _PUBLIC.search(line) and llm_classifier.TANGLISH.search(line))
 
 
 def everyday(style: str, line: str) -> bool:
@@ -258,9 +277,11 @@ _DARK = re.compile(r"\b(mar|mari|mara|marn\w*|maut|jaan|jeena|jee|khudkushi|suic
 
 def chats() -> list[dict]:
     rng, out = random.Random(SEED), []
-    for style, lines in _typed().items():
-        fit = (line.strip() for line in rng.sample(lines, len(lines)) if everyday(style, line))  # a million lines: stop when there are enough
-        for line in dict.fromkeys(islice(fit, CHATS[style])):
+    for name, lines in _typed().items():
+        style = "tanglish" if name == "daily" else name
+        fit = (line.strip() for line in rng.sample(lines, len(lines))  # a million lines: stop when there are enough
+               if (name != "daily" or daily(line)) and everyday(style, line))
+        for line in dict.fromkeys(islice(fit, CHATS[name])):
             out += _risk_rows(f"chat/{style}", style, line, 0, "none")
     return out
 

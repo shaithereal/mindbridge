@@ -52,6 +52,11 @@ class TestParallelData(unittest.TestCase):
                                 ("hinglish", "mujhe mar jaana hai yaar", False), ("hinglish", "haan yaar", False)):
             self.assertEqual(pd.everyday(style, line), ok, line)
 
+    def test_daily_lines_are_about_their_own_day(self):
+        for line, ok in (("innaiku office la romba velai, naan innum saapidala", True), ("enaku amma saapadu romba pidikum", True),
+                         ("vijay padam semma, naan college la paathen", False), ("akka unga video paathu saapten", False), ("bus innum varala", False)):
+            self.assertEqual(pd.daily(line), ok, line)
+
     def test_a_crisis_message_only_teaches_the_danger_level(self):
         made = pd.examples({"kind": "risk", "label": {"level": 3, "topic": "abuse"}, "texts": {"en": "x"}}, {"level": 2, "topic": "abuse"})
         self.assertEqual([json.loads(r["messages"][2]["content"]) for r in made], [{"level": 3, "topic": "abuse"}])
