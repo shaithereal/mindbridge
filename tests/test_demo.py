@@ -85,6 +85,33 @@ class TestDemo(DemoCase):
         self.assertFalse(self.client.get("/resources").json()["demo"])
 
 
+class TestTanglishMeanings(DemoCase):
+    """The 4B model cannot read Tanglish: "great food today" got "this sounds very hard", "lost my job" got "really nice"."""
+
+    def told(self, text):
+        self.say(self.start()[0], text, language="ta", day="none")
+        return self.model.call_args.args[0][0]["content"]
+
+    def test_the_reply_model_is_told_what_the_words_mean(self):
+        for text, meanings in (("inniki semma saapaadu", ("semma = great", "saapaadu = food")),
+                               ("inniki romba sandhoshama iruken", ("sandhoshama = happy",)),
+                               ("enakku velai kedachiduchu", ("velai = work", "kedachiduchu = got")),
+                               ("appa semma adi adichaar", ("adi = hit, beating", "adichaar = hit, beating")),
+                               ("adikadi thookam varala enakku", ("adikadi = often",)),
+                               ("enakku velai kedaikala", ("kedaikala = did not get",)),
+                               ("enakku velai pochu", ("pochu = lost",)),
+                               ("inniki sandhoshame illa", ("sandhoshame = happy", "illa = not"))):
+            with self.subTest(text):
+                told = self.told(text)
+                for meaning in meanings:
+                    self.assertIn(meaning, told)
+
+    def test_other_languages_get_no_word_list(self):
+        self.engine.demo = False
+        self.say(self.start()[0], "aaj khana bahut accha tha", language="hi", day="none")
+        self.assertNotIn("Tanglish", self.model.call_args.args[0][0]["content"])
+
+
 class TestSetting(unittest.TestCase):
     def test_off_unless_asked_for(self):
         with mock.patch.dict("os.environ", {"MINDBRIDGE_DEMO": "1"}):

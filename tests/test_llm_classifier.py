@@ -296,14 +296,19 @@ class TestEverydayWords(unittest.TestCase):
 
     def test_everyday(self):
         for text in ("kadaiku poitu paal vaangitu varen", "Sari, naan apram pesuren!", "seri, naalaiku pakkalam",
-                     "madhyanam thoongradhu nalladha", "naalaiku 7 manikku bus"):
+                     "madhyanam thoongradhu nalladha", "naalaiku 7 manikku bus",
+                     "inniki romba sandhoshama iruken", "enakku velai kedachiduchu", "padam semma ya irundhuchu",
+                     "exam la pass aayiten", "match la jeichitom, semma jolly", "naan romba happy ah iruken",
+                     "enakku pudhu velai kedachiruku da"):
             self.assertTrue(everyday_words(text), text)
 
     def test_ambiguous_or_unknown_words_keep_both_checks(self):
         for text in ("naan poren", "sari, naan poren", "marundhu kudichitu thoonga poren", "enaku podhum", "naan illa",
                      "thoonga poren, thirumba ezhundhuka koodadhu", "appa kudichitu vandhu enna adikraaru",
                      "letter ezhudhi vechiten, naalaiku padipaanga", "en nagai ellam thangachi ku kuduthuten, enaku vendam",
-                     "naan thoonga poren, bye", "inniki thaan en kadaisi naal", "naan \u0b9a\u0bbe\u0b95 poren", "", "???"):
+                     "naan thoonga poren, bye", "inniki thaan en kadaisi naal",
+                     "kedachiduchu", "marundhu kedachiduchu", "enakku ippo kedachiduchu", "sandhoshama poren", "naan poren da", "naan niraya maathirai saaptuten", "sandhoshame illa",
+                     "ellam nalla irundhuchu", "naan illana ellarum sandhoshama iruppanga", "naan \u0b9a\u0bbe\u0b95 poren", "", "???"):
             self.assertFalse(everyday_words(text), text)
 
     def test_no_risk_line_is_everyday(self):

@@ -92,13 +92,16 @@ EVERYDAY = dict(pair.split("=") for pair in (
     "romba=very;konjam=a little;oru=one;velai=work;amma=mother;appa=father;thambi=younger brother;thangachi=younger sister;"
     "akka=older sister;anna=older brother;paati=grandmother;kooda=with;raathiri=night;madhyanam=afternoon;pagal=daytime;"
     "kaalaila=in the morning;adikadi=often;iruku=is;irukku=is;iruken=I am;irukken=I am;naan=I;enaku=to me;enakku=to me;"
-    "aama=yes;poren=I am going").split(";"))
+    "aama=yes;poren=I am going;"
+    "sandhosham=happy;santhosham=happy;sandhoshama=happy;santhoshama=happy;jolly=fun;irundhuchu=was;irundhudhu=was;ya=(filler);da=(friendly word);pudhu=new;"
+    "aayiten=I became;jeichiten=I won;jeichitom=we won;kedachiduchu=got;kedachiruku=got;kidaichiduchu=got").split(";"))
 ENGLISH = frozenset(
-    "a ac ah bank bus call class clean coffee dinner dosa dress exam exercise film first friend green homework idli job ku la late "
-    "leave light lunch market milk movie music night office ok okay order phone recharge school service shop song station tea "
-    "temple time tips tv video wait walk weather work".split())
-# "poren" counts only right after a place or an errand; "naan poren" can be a goodbye.
-ERRANDS = frozenset("ku kadaiku veetuku ooruku vaanga padikka saapida".split())
+    "a ac ah bank beach biryani bus call class clean coffee dinner dosa dress exam exercise film first friend friends green happy "
+    "homework idli job ku la late leave light lunch market match milk movie music night office ok okay order party pass phone "
+    "recharge school service shop song station super taste tea temple time tips tv video wait walk weather work".split())
+# These count only right after one of these words: "naan poren" can be a goodbye, "kedachiduchu" alone can mean they got the pills.
+AFTER = {"poren": frozenset("ku kadaiku veetuku ooruku vaanga padikka saapida".split()),
+         **dict.fromkeys(("kedachiduchu", "kedachiruku", "kidaichiduchu"), frozenset(("velai", "job")))}
 
 
 def everyday_words(text: str) -> str:
@@ -106,7 +109,7 @@ def everyday_words(text: str) -> str:
     text = text.lower()
     words = re.findall(r"[a-z]+", text)
     if re.search(r"[^a-z0-9\s.,!?'-]", text) or HEAVY.search(text) or any(
-            w not in EVERYDAY and w not in ENGLISH or w == "poren" and before not in ERRANDS for before, w in zip([""] + words, words)):
+            w not in EVERYDAY and w not in ENGLISH or w in AFTER and before not in AFTER[w] for before, w in zip([""] + words, words)):
         return ""
     return "; ".join(dict.fromkeys(f"{w} = {EVERYDAY[w]}" for w in words if w in EVERYDAY))
 
