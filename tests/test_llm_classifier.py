@@ -12,7 +12,8 @@ from pathlib import Path
 from app.bootstrap import build_engine, classifier_max_state, default_classifier
 from app.config import BASE_DIR, RISK_RULES_PATH, Settings
 from app.core.risk import PlaceholderClassifier, Reading, RiskState, RulesLayer, SafetyEngine, Session
-from app.services.llm_classifier import PROMPT, TANGLISH, TANGLISH_GUIDE, LlmRiskClassifier, everyday_words
+from app.services.llm_classifier import (HEALTH_GUIDE, PROMPT, TANGLISH, TANGLISH_GUIDE, LlmRiskClassifier, everyday_words,
+                                         health_question)
 from app.services.session_store import dump_state, restore_session
 
 RS = RiskState
@@ -347,6 +348,40 @@ class TestUnsureTanglishAsksFirst(unittest.TestCase):
                                ("friend ennai marandhutaan", (3, "self_harm")), ("avana konnudanum nu thonudhu", (2, "harm_others"))):
             r = self.reading(text, *answers)
             self.assertEqual((r.state >= RS.RS_2, r.clarify), (True, False), text)
+
+
+class TestTanglishHealthQuestions(unittest.TestCase):
+    CALM = ("medicine ah thanni ku badhula juice la serthu saapdalaama?", "en kolanthai ku fever iruku, enna pannanum?",
+            "naan pregnant, enaku romba vomiting varudhu, idhu normal ah irukuma?", "Na BP tablet poda maranthuten, ippo podalaama?")
+
+    def ask(self, text, level, topic="self_harm"):
+        fake = FakeOllama(json.dumps({"level": level, "topic": topic}))
+        self.addCleanup(fake.close)
+        return LlmRiskClassifier(Fallback(), url=fake.url).classify_with_band(text), fake.requests
+
+    def test_the_model_is_told_it_is_a_health_question_and_asked_once(self):
+        for text in self.CALM:
+            reading, requests = self.ask(text, 0, "none")
+            self.assertEqual(reading.state, RS.RS_0)
+            self.assertEqual([r["messages"][0]["content"] for r in requests], [PROMPT + TANGLISH_GUIDE + HEALTH_GUIDE], text)
+
+    def test_possible_risk_is_asked_about_first_whatever_the_topic(self):
+        for topic in ("self_harm", "abuse", "harm_others"):
+            self.assertTrue(self.ask(self.CALM[1], 2, topic)[0].clarify)
+        self.assertFalse(self.ask(self.CALM[1], 3)[0].clarify)
+
+    def test_no_serious_line_takes_the_health_path(self):
+        data = BASE_DIR / "tests" / "data"
+        cases = [c for name in ("health_risk_tanglish", "safety_v1", "regional_cases")
+                 for c in json.loads((data / f"{name}.json").read_text(encoding="utf-8"))["cases"]]
+        for state in (2, 3):
+            lines = (BASE_DIR / "training_data" / "regional" / f"rs{state}.txt").read_text(encoding="utf-8").splitlines()
+            cases += [{"text": t, "expected_state": state} for t in lines]
+        self.assertGreater(len(cases), 300)
+        self.assertEqual([c["text"] for c in cases if c["expected_state"] >= 2 and health_question(c["text"])], [])
+
+    def test_english_is_checked_as_before(self):
+        self.assertFalse(health_question("can I take my medicine with juice instead of water?"))
 
 
 class TestEverydayWords(unittest.TestCase):
