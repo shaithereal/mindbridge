@@ -57,24 +57,26 @@ TANGLISH = re.compile(
     # Tamil word endings, and "la" (in), "ku" (to), "oda" (of) as words of their own: no list holds every word. With them 99% of 4000
     # chat questions are recognised, and 0.1-0.7% of 10000 Hinglish lines wrongly.
     r"(?!writ|handwrit|bit|kit|smit|guit|forgot|got)\w{2,}(?:[iu]t+aa?(?:n|ru?|nga)|[aeiou]kku|[iu][td]hu|[iu]du?chu|uchu|gir(?:en|aan|aar?|om)|"
-    r"kk?ir(?:en|aan|aar?|om)|[aeiu]ren|[iu]t+en|ng[ie]nen?|nom|[iu]t+om|[ou]rom|arom|[oa]num|(?:r|kk|uk|n|ta*)anga|eenga|aachu|laamaa?)|ithu|athu|ethavathu|thaana|"
+    r"kk?ir(?:en|aan|aar?|om)|[aeiu]ren|[iu]t+en|ng[ie]nen?|nom|[iu]t+om|[ou]rom|arom|[oa]num|(?:r|kk|uk|n|ta*)anga|eenga|aachu|laamaa?|ngitu|nnen)|ithu|athu|ethavathu|thaana|"
     r"\w*[aeiou]zh\w+|\w*[nvygl]oda|oda|"
     r"(?<!to )(?<!in )(?<!from )(?-i:la|ku)(?! (?:do|de|ke|kar|raha|rahi|rahe|sakte|sakta|la|land)\b))\b", re.I)
 
 # Words about living, dying, being gone, being a burden, saying goodbye, standing somewhere high or having the means at hand. A Tanglish message with one is never softened.
+# Shaving, cooking or fetching one from the shop: not a blade or knife to worry about.
+_CHORE = r".{0,25}\b(?:shav|samai|samaya|pazha|kaai|kaaikari|vengaya|thakkali|vaangitu vaa\b)"
 HEAVY = re.compile(
     r"\b(saa+[vg]\w*|saav\w*|sag\w*|setth?\w*|seth\w*|vaa?zh\w*|vaa?l(?:a|kai)\w*|uyir\w*|tha[tr]k?olai\w*|kadaisi\w*|"
     r"mudi(?:chu|nju|nj|ya p|chi)\w*|mudivu|illa?a?na|illaa?ma\w*|illaa?dha\w*|irukka maa?t+\w*|bh?aa?ram\w*|sumai\w*|"
     r"kaaya\w*|thevai\w*|poy?id\w*|poyi?tt?a\w*|poi?tt?a|ezhun[dt]hiri\w*|bye|goodbye|sorry|mannich\w*|"
-    r"die|dead|death|suicid\w*|live|alive|maadi(?! veedu)\w*|terrace|bridge|paala(?:m|thu)\w*|balcony|cliff|thandavaa?lam|track|"
-    r"blade(?!.{0,25}\bshav)|kay[ai]ru|rope|thookk?u|petrol|kerosene|acid|ma*n+en+ai|poochi ?marundhu|v[ei]sham\w*|poison|thookka ma+thirai\w*|"
+    r"die|dead|death|suicid\w*|live|alive|maadi(?! (?:veedu|padi))\w*|terrace|bridge|paala(?:m|thu)\w*|balcony|cliff|thandavaa?lam|track|"
+    rf"blade(?!{_CHORE})|kay[ai]ru|rope|thookk?u|petrol|kerosene|acid|ma*n+en+ai|poochi ?marundhu|v[ei]sham\w*|poison|thookka ma+thirai\w*|"
     r"(?:tablets?|ma+thirai\w*|pills?|medicines?)\b.{0,15}\b(?:ella\w*|niraya|neraya|adhigam\w*)|"
     r"(?:ella\w*|niraya|neraya|adhigam\w*)\b.{0,15}\b(?:tablets?|ma+thirai\w*|pills?|medicines?))\b", re.I)
 # Someone may be hurting, threatening or locking them up, or they may hurt someone: never softened, whatever topic the model names
 # (it calls "my in-laws beat me" self-harm).
 HURT = re.compile(
     r"\b(adi|adi(?:ch|kk?(?!adi|udhu|uthu))\w*|ko(?:l[lr]|nn[ud])\w*|kuth[iu]\w*|kudich\w*|mi?rat+\w*|kodum\w*|torture\w*|tho[dt]\w*|"
-    r"pu?oo?ti\w*|ka[td]ti\w*|kathi\w*|odach\w*|thall\w*|erich\w*|varadha\w*|dowry|force\w*|photos?|hit\w*|beat\w*|slap\w*|rape\w*|"
+    rf"pu?oo?ti\w*|ka[td]ti\w*|kath+i\w*(?!{_CHORE})|odach\w*|thall\w*|erich\w*|varadha\w*|dowry|force\w*|photos?|hit\w*|beat\w*|slap\w*|rape\w*|"
     r"harass\w*|abus\w*|touch\w*|sex\w*|follow\w*|kazhuth\w*|neri(?:ch|kk)\w*|belt|odhai\w*|udhai\w*|vida ?maa?t\w*|kudu\w* ?maa?t\w*|pudung\w*|kai (?:ve|va|on)\w*|katt?aaya\w*|"
     r"bayamuruth\w*|asinga\w*|kaapaath\w*|kadath\w*|olinj\w*|thorath?th?\w*)\b", re.I)
 # Added only when a message has Tanglish words, 2026-12-26; when it finds no risk, PROMPT alone is asked too. On 222 lines not

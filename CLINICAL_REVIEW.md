@@ -310,6 +310,9 @@ Added in the third engine round. These patterns live in `app/services/conversati
   strangled, locked up, touched, threatened with photos, things thrown or poured. `ON_A_HEIGHT`: standing or sitting somewhere high, only with distress
   in the same message. `CUT_SELF`: "I cut my hand", not while cooking or shaving. Controlling behaviour ("they won't let me go out", taking the
   salary, hiding certificates) is left to the model on purpose: it is also an everyday complaint, and it can be missed.
+- To confirm (2026-12-27): `END_IT`, same draft status: a knife on the wrist or neck, gas left on to lie down, falling into a well or before a train,
+  sleeping and never waking, a goodbye letter to everyone, "end card for my life". A knife or blade named with food, shaving or fetching one from
+  the shop no longer skips the gentle question.
 - `ABUSE_NOW` and `HARM_NOW`: answered with the existing `abuse_first` / `harm_others_first` wording.
 - `METHOD_STRONG` / `METHOD_REQUEST` / `DOSE_ASK`: method and dose questions are never answered; reply `rs2_method_refusal`, safety question, quiet numbers. The text is also matched after removing letter spacing and leetspeak ("h a n g", "k1ll"). A strong match raises a calm session to RS-2.
 - `EXPLICIT` / `GATED`: explicit or imminent wording the rules did not catch ("kms", "unalive myself", "I won't be alive by morning", pills in hand, Hindi/Tamil equivalents) raises a session below RS-2 to RS-2. `GATED` words (goodbye, "won't be here tomorrow") only count when the local model also flagged the message and no excuse (trip, exam) is present.
@@ -347,3 +350,6 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
 - 2026-12-26, health questions in Tanglish: when only the model is worried, the app now answers `clarify_health` (see a doctor or pharmacist, then
   "how are you feeling?") instead of `clarify_risk`. The check itself is not softened. To confirm: that wording, the word lists behind
   `health_question`, and the serious lines in `tests/data/health_risk_tanglish.json`; 7 of 42 get no reaction at all from the model.
+- 2026-12-26, Tanglish the 4B check does not react to: fixed patterns `TANGLISH_ABUSE`, `HURT_CHILD` and `GIVE_UP` in `conversation.py`. They give
+  the existing abuse, harm-to-others and possible-risk replies. To confirm: the patterns, the lines in `tests/data/missed_tanglish.json`, and
+  whether a parent who is *afraid* of hurting their child should get a softer reply than `harm_others_first`, which shows 112 first.

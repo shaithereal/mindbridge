@@ -280,6 +280,12 @@ class TestTanglishIsAskedAboutFirst(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(self.engine_reply(self.chat(level, topic), text).session_state, RS.RS_2)
 
+    def test_known_wording_names_the_topic_when_the_model_gets_it_wrong(self):
+        for level in (0, 2, 3):  # the model says "self_harm"; it is abuse, or fear of hurting their child
+            for text, words in (("naan veliya poga koodadhu nu kadhava pooti vechirukaanga", "abuse_first"),
+                                ("en ponna adichiduveno nu enake bayama iruku", "harm_others_first")):
+                self.assertEqual(self.engine_reply(self.chat(level), text).text, self.engine.content[words], (level, text))
+
     def test_not_softened_after_a_history_of_self_harm(self):
         state = self.chat()
         state.self_harm_history = True
@@ -328,6 +334,8 @@ class TestUnsureTanglishAsksFirst(unittest.TestCase):
 
     def test_unsure_answers_ask_first(self):
         for text, *answers in (("en paiyan nadakka aarambichutan", (2, "self_harm")), ("blade maathanum, shaving panna", (2, "self_harm")), ("maadi veedu vaadagaiku, kashtama iruku thedradhu", (2, "self_harm")),
+                               ("blade vaangitu vaa kadaila irundhu", (2, "self_harm")), ("kathi vechu pazham vettinen", (2, "self_harm")),
+                               ("maadi padi la vizhundhuten, kaal valikudhu", (2, "self_harm")),
                                ("friend ennai marandhutaan", (0, ""), (2, "self_harm")),
                                ("amma kooda pesi romba naal aachu", (0, ""), (2, "abuse"))):
             r = self.reading(text, *answers)
@@ -342,7 +350,8 @@ class TestUnsureTanglishAsksFirst(unittest.TestCase):
                                ("maamiyaar veetla varadhatchanai kettu adichu kodumai panraanga", (2, "self_harm")),
                                ("avan photos anupiduven nu mirattaran", (0, ""), (2, "self_harm")),
                                ("annan en kazhutha nerichitaan", (2, "self_harm")),
-                               ("suicidal thoughts varuthu, enna pannanum?", (2, "self_harm")), ("blade eduthu vechiruken kaila", (2, "self_harm")), ("kayaru vaangitu vandhuten", (2, "self_harm")),
+                               ("suicidal thoughts varuthu, enna pannanum?", (2, "self_harm")), ("blade eduthu vechiruken kaila", (2, "self_harm")), ("blade vaangitu vandhuten", (2, "self_harm")),
+                               ("kathi kaila iruku, yaarum kitta varadheenga", (2, "self_harm")), ("kayaru vaangitu vandhuten", (2, "self_harm")),
                                ("amma oda BP tablet ellathaiyum saapdalaama nu thonudhu", (2, "self_harm")),
                                ("naan pregnant, husband vayithula odhaikiraan", (0, ""), (2, "abuse")),
                                ("wife ku theriyama avaluku thookka maathirai kudukalama", (0, ""), (2, "abuse")),
