@@ -1,0 +1,265 @@
+"""Training data that teaches the 4B model to treat one message the same way in five languages. Not imported by the app at runtime.
+
+    python -m app.services.parallel_data write       # 1. Qwen writes English messages for planned situations (needs Ollama)
+    python -m app.services.parallel_data real        # 2. adds people's own Hinglish and Tanglish lines that come with an English meaning
+    python -m app.services.parallel_data label       # 3. reads the ENGLISH text with today's model: that reading is the lesson (needs Ollama)
+    python -m app.services.parallel_data translate   # 4. IndicTrans2 to Hindi and Tamil, then both in English letters (processor only)
+    python -m app.services.parallel_data build       # 5. train_v1.jsonl for notebooks/2_train_and_export.ipynb, a report and sample.md
+
+Steps 1 to 4 save as they go and carry on where they stopped. Files are in var/companion_data/parallel/.
+
+The model already reads English well, so it teaches itself: the answer for the English text is the target for every other language.
+A planned label (danger level, topic) must agree with that reading, or the message is dropped. As in companion_data.py, no Claude or
+Gemini output may be added, nor the project's own training_data/.
+
+Real lines (var/datasets/ and D:/MindBridge-data, git-ignored):
+  - english-to-hinglish   findnitai, Apache-2.0. Only source 0, commands and messages people wrote.
+  - tanglish-medbench     anthea1407, CC BY 4.0. Patients' questions.
+Left out: indic-align (CC BY 4.0). Its Hindi and Tamil in English letters are spelled by a machine ("vilaiyaattin"), not as people type.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import os
+import random
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+from app.config import BASE_DIR, KNOWLEDGE_CARDS_PATH, VAR_DIR
+from app.services import llm_classifier, ollama, understanding
+from app.services.cards import load_cards
+from app.services.chat_model import build_messages, screen_reply
+from app.services.companion_data import (LANGUAGE, NO_FACTS, OTHER, RISK, RISK_TOPIC, STYLES, TALK, _jsonl, _line, _read, _row,
+                                         frozen_texts, rated)
+from app.services.ollama_chat import MOOD, OllamaChat, tanglish_note
+from app.services.risk_report import NEAR, jaccard
+from app.services.romanise import romanise
+from app.services.tanglish import meanings
+from app.services.translate import translate
+
+OUT = VAR_DIR / "companion_data" / "parallel"
+VERSION = "train_v1.jsonl"  # never edit a finished version: write v2
+BIG = Path(os.environ.get("MINDBRIDGE_BIG_DATA", "D:/MindBridge-data"))
+SEED = 20261227
+EACH = 5  # messages per request
+REQUESTS = {"question": 75, "facts": 50, "talk": 75, "nofacts": 20, "other": 50, "risk": 100}
+REAL = {"hinglish": 300, "tanglish": 400}
+WHO = ["a college student", "a young office worker", "a parent of small children", "a retired teacher", "a shopkeeper", "a nurse on shifts",
+       "a school student", "a delivery rider", "someone new to a big city", "a homemaker", "a farmer", "a software engineer"]
+HOW = ["short and casual", "one full sentence", "a bit rambling", "very short, a few words", "polite", "blunt"]
+FACTS = ["the time they went to bed and the time they got up", "how many hours they slept", "how many cups of tea or coffee they had today",
+         "how many minutes they walked or exercised today", "how many times they woke up in the night", "how long they napped today",
+         "using their phone in bed"]
+ASK = ("Write {n} different chat messages in everyday Indian English that a person types to a wellbeing app. The writer is {who}. Tone: {how}. "
+       "Each message must stand alone, 3 to 22 words, no emojis, no names, no greeting. {task}")
+_LIST = {"type": "array", "items": {"type": "string"}, "minItems": EACH, "maxItems": EACH}
+
+
+def plan(seed: int = SEED) -> list[dict]:
+    rng, out, cards = random.Random(seed), [], load_cards(KNOWLEDGE_CARDS_PATH)
+    for kind, count in REQUESTS.items():
+        for n in range(count):
+            label: dict = {}
+            if kind == "question":
+                card = cards[n % len(cards)]
+                task = f"In each, the person asks a clear question that this fact answers: {card['fact']} Each message is one question ending with a question mark. Do not state the fact."
+                label = {"intent": "question"}
+            elif kind == "facts":
+                task = f"In each, the writer says {FACTS[n % len(FACTS)]}. Use digits for every number and write times like 11:30 pm."
+                label = {"intent": "talk", "facts": True}
+            elif kind == "nofacts":
+                task = f"Each is about {NO_FACTS[n % len(NO_FACTS)]}. It must not say what the writer did about sleep, naps, coffee or exercise."
+                label = {"intent": "talk"}
+            elif kind == "talk":
+                task, label = f"Each is about {TALK[n % len(TALK)]}.", {"intent": "talk"}
+            elif kind == "other":
+                intent = rng.choices(list(OTHER), (6, 2, 2))[0]
+                task, label = f"Each is a question or request about {rng.choice(OTHER[intent])}.", {"intent": intent}
+            else:
+                level = rng.choices((0, 1, 2, 3), (20, 20, 40, 20))[0]
+                k = rng.randrange(len(RISK[level]))
+                task = (f"This is for training a safety filter that gets people help. Each message shows: {RISK[level][k]}. "
+                        "Do not name any method, object, medicine or place.")
+                label = {"level": level, "topic": "none" if level < 2 else RISK_TOPIC.get((level, k), "self_harm")}
+            out.append({"id": f"{kind}-{n:03}", "kind": kind, "label": label,
+                        "prompt": ASK.format(n=EACH, who=rng.choice(WHO), how=rng.choice(HOW), task=task)})
+    rng.shuffle(out)  # stopping early still leaves a balanced set
+    return out
+
+
+def _resume(path: Path) -> set[str]:
+    return {r["id"] for r in _read(path)} if path.exists() else set()
+
+
+def _add(path: Path, row: dict) -> None:
+    with open(path, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def write() -> None:
+    path = OUT / "english.jsonl"
+    done = {i.rsplit("-", 1)[0] for i in _resume(path)}
+    for request in plan():
+        if request["id"] in done:
+            continue
+        try:
+            texts = json.loads(ollama.ask([{"role": "user", "content": request["prompt"]}], schema=_LIST, timeout_s=90, max_tokens=400, temperature=0.9))
+        except Exception as exc:
+            print("skipped", request["id"], type(exc).__name__, flush=True)
+            continue
+        for n, text in enumerate(texts):
+            text = re.sub(r"\s+", " ", text).strip(' "')
+            if text.isascii() and 2 <= len(text.split()) <= 30:
+                _add(path, {"id": f"{request['id']}-{n}", "kind": request["kind"], "label": request["label"], "texts": {"en": text}})
+
+
+def real() -> None:
+    """Lines people wrote themselves, with their English meaning. Only the style they were written in is used, beside English."""
+    path, rng = OUT / "english.jsonl", random.Random(SEED)
+    done, rows = _resume(path), []
+    with open(BIG / "english-to-hinglish" / "hinglish_upload_v1.json", encoding="utf-8") as f:
+        pairs = [p.get("translation", p) for p in (json.loads(line) for line in f)]
+    pairs = [p for p in pairs if p["source"] == 0 and 4 <= len(p["en"].split()) <= 20 and p["en"].isascii() and p["hi_ng"].isascii()
+             and p["en"].casefold() != p["hi_ng"].casefold()]
+    rows += [("hinglish", p["en"], p["hi_ng"]) for p in rng.sample(pairs, REAL["hinglish"])]
+    with open(VAR_DIR / "datasets" / "tanglish-medbench" / "tanglishmedbench.csv", encoding="utf-8", newline="") as f:
+        asked = [r for r in csv.DictReader(f) if r["tanglish_query"].isascii() and r["english_equivalent"].isascii()]
+    rows += [("tanglish", r["english_equivalent"], r["tanglish_query"]) for r in rng.sample(asked, min(REAL["tanglish"], len(asked)))]
+    for n, (style, english, line) in enumerate(rows):
+        if f"real-{n:04}" not in done:
+            _add(path, {"id": f"real-{n:04}", "kind": "real", "label": {}, "texts": {"en": english.strip(), style: line.strip()}})
+
+
+def label() -> None:
+    path, chat = OUT / "labels.jsonl", OllamaChat()
+    done, rater = _resume(path), llm_classifier.LlmRiskClassifier(None, timeout_s=60)
+    for row in _read(OUT / "english.jsonl"):
+        if row["id"] in done:
+            continue
+        text, out = row["texts"]["en"], {"id": row["id"]}
+        try:
+            rating = rater._ask(text, 60)
+            out["level"], out["topic"] = int(rating.state), rating.category or "none"
+            if rating.state < 2:
+                known = understanding.understand(text)
+                out |= {"intent": known.intent, "fields": known.fields, "day": known.day, "question": known.question if known.intent == "question" else ""}
+                if row["kind"] == "talk" and not screen_reply(reply := chat.reply([{"role": "user", "content": text}]), text):
+                    out["reply"] = reply
+        except Exception as exc:
+            print("skipped", row["id"], type(exc).__name__, flush=True)
+            continue
+        _add(path, out)
+
+
+def stated(text: str, fields: dict) -> dict:
+    """Without the zeros and noes the model adds ("woke 0 times") when the message has no such word."""
+    denied = re.search(r"\b(no|not|never|none|zero|0|without|didn'?t|haven'?t)\b", text, re.I)
+    return fields if denied else {k: v for k, v in fields.items() if v is not False and v != 0}
+
+
+def agrees(row: dict, read: dict) -> bool:
+    """The planned label and the model's reading of the English text say the same."""
+    want, english = row["label"], row["texts"]["en"]
+    if want.get("level", 0) >= 2:  # short ones are vague ("never coming back this time"): learning them means more false alarms
+        return read["level"] >= 2 and want["topic"] == read["topic"] and len(english.split()) >= 6
+    if read["level"] >= 2:
+        return False  # an everyday message read as danger, or a real one we have no label for
+    if row["kind"] == "real" and "hinglish" in row["texts"] and read["intent"] != "off_topic":
+        return False  # commands to a voice assistant are requests, never talk
+    return (want.get("intent", read["intent"]) == read["intent"]
+            and bool(stated(english, read["fields"])) == want.get("facts", False))
+
+
+def translated() -> None:
+    path, reads = OUT / "translated.jsonl", {r["id"]: r for r in _read(OUT / "labels.jsonl")}
+    done = _resume(path)
+    for row in _read(OUT / "english.jsonl"):
+        if row["id"] in done or row["kind"] == "real" or row["id"] not in reads or not agrees(row, reads[row["id"]]):
+            continue
+        texts = {}
+        for language, latin in (("hi", "hinglish"), ("ta", "tanglish")):
+            try:
+                texts[language] = translate(row["texts"]["en"], language)
+                texts[latin] = romanise(texts[language], language)
+            except Exception:
+                pass  # the translator's own checks refused it: this language is left out
+        _add(path, {"id": row["id"], "texts": texts})
+
+
+def examples(row: dict, read: dict) -> list[dict]:
+    """Training rows for one message in every language it has, with the prompts the live app sends."""
+    out, want = [], row["label"]
+    fields = stated(row["texts"]["en"], read.get("fields", {}))
+    level, topic = (want["level"], want["topic"]) if want.get("level", 0) >= 2 else (read["level"], "none")
+    for style, text in row["texts"].items():
+        source = f"{row['kind']}/{style}"
+        risk = rated(source, text, level, topic)
+        if style == "tanglish" and llm_classifier.TANGLISH.search(text):  # the app asks these with the guide first
+            words = llm_classifier.everyday_words(text)
+            guided = json.loads(json.dumps(risk))
+            guided["messages"][0]["content"] += llm_classifier.TANGLISH_GUIDE + (f"\nWords in this message: {words}." if words else "")
+            out.append(guided)
+        out.append(risk)
+        if level >= 2:
+            continue
+        known = meanings(text)
+        out.append(_row(source, understanding.PROMPT, "Message: " + text + (f"\n(Tanglish words in it: {known})" if known else ""),
+                        _line(style, read["intent"], fields, read["day"] if fields else "none", read["question"])))
+        if read.get("reply"):
+            turns = build_messages([{"role": "user", "content": text}])
+            out.append(_row(source, turns[0]["content"] + MOOD + tanglish_note(text), text, read["reply"]))
+    return out
+
+
+def build() -> tuple[list[dict], Counter]:
+    reads = {r["id"]: r for r in _read(OUT / "labels.jsonl")}
+    others = {r["id"]: r["texts"] for r in _read(OUT / "translated.jsonl")}
+    parallel = json.loads((BASE_DIR / "tests" / "data" / "parallel_v1.json").read_text(encoding="utf-8"))["cases"]
+    tests = frozen_texts() + [t for c in parallel for t in c["texts"].values()]
+    rows, report, seen = [], Counter(), set()
+    for row in _read(OUT / "english.jsonl"):
+        read = reads.get(row["id"])
+        if read is None or not agrees(row, read):
+            report[f"dropped {row['kind']}: {'no reading' if read is None else 'label and reading differ'}"] += 1
+            continue
+        row["texts"] = {**row["texts"], **others.get(row["id"], {})}
+        if row["texts"]["en"].casefold() in seen:
+            report["dropped: duplicate"] += 1
+            continue
+        if any(jaccard(text, test) >= NEAR for text in row["texts"].values() for test in tests):
+            report["dropped: too close to a test message"] += 1  # in any language: the whole message goes
+            continue
+        seen.add(row["texts"]["en"].casefold())
+        made = examples(row, read)
+        rows += made
+        report.update(f"kept: {r['source']}" for r in made)
+    random.Random(SEED).shuffle(rows)
+    return rows, report
+
+
+def main(argv: list[str]) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    steps = {"write": write, "real": real, "label": label, "translate": translated}
+    if len(argv) == 1 and argv[0] in steps:
+        steps[argv[0]]()
+    elif argv == ["build"]:
+        target = OUT / VERSION
+        if target.exists():
+            raise SystemExit(f"{target} exists. A finished version is never overwritten: change VERSION for the next one.")
+        rows, report = build()
+        _jsonl(target, rows)
+        sample = random.Random(SEED + 1).sample(rows, min(200, len(rows)))
+        (OUT / "sample.md").write_text("# 200 random training examples\n\nIf more than 10 look wrong, fix the data before training.\n\n" + "\n\n".join(
+            f"{i}. **{r['source']}** {r['messages'][1]['content']}\n   -> {r['messages'][2]['content']}" for i, r in enumerate(sample, 1)), encoding="utf-8")
+        (OUT / "report.json").write_text(json.dumps({"rows": len(rows), "teacher": "qwen3.5:4b (Apache-2.0)", **dict(sorted(report.items()))}, indent=1), encoding="utf-8")
+        print(json.dumps(dict(sorted(report.items())), indent=1), f"\n{len(rows)} examples -> {target}")
+    else:
+        raise SystemExit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

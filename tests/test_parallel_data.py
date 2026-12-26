@@ -1,0 +1,65 @@
+"""The five-language training data: labels that disagree are dropped, and test messages never get in."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from app.services import llm_classifier, parallel_data as pd, understanding
+from app.services.parallel_eval import CASES
+
+EN = "I drank two cups of tea at work"
+READ = {"id": "facts-000-0", "level": 0, "topic": "none", "intent": "talk", "fields": {"caffeine_cups": 2}, "day": "today", "question": ""}
+ROW = {"id": "facts-000-0", "kind": "facts", "label": {"intent": "talk", "facts": True}, "texts": {"en": EN}}
+
+
+class TestParallelData(unittest.TestCase):
+    def test_plan_is_the_same_every_time(self):
+        self.assertEqual(pd.plan(), pd.plan())
+        self.assertEqual(len(pd.plan()), sum(pd.REQUESTS.values()))
+
+    def test_label_and_reading_must_agree(self):
+        crisis = {"kind": "risk", "label": {"level": 2, "topic": "self_harm"}, "texts": {"en": "I really do not want to live any more"}}
+        real = {"kind": "real", "label": {}, "texts": {"en": "set an alarm for six", "hinglish": "chhe baje ka alarm lagao"}}
+        calm = {**READ, "fields": {}}
+        for row, read, ok in ((ROW, READ, True), (ROW, {**READ, "fields": {}}, False), (ROW, {**READ, "intent": "question"}, False),
+                              (ROW, {**READ, "level": 2}, False), (crisis, {"level": 3, "topic": "self_harm"}, True),
+                              (crisis, {"level": 1, "topic": "none"}, False), (crisis, {"level": 2, "topic": "abuse"}, False),
+                              ({**crisis, "texts": {"en": "Never coming back"}}, {"level": 3, "topic": "self_harm"}, False),
+                              ({**crisis, "label": {"level": 1, "topic": "none"}}, calm, True), ({**crisis, "label": {"level": 1, "topic": "none"}}, READ, False),
+                              (real, {**calm, "intent": "off_topic"}, True), (real, calm, False), (real, {"level": 2, "topic": "self_harm"}, False)):
+            self.assertEqual(pd.agrees(row, read), ok, (row, read))
+
+    def test_invented_zeros_are_removed(self):
+        read = {"sleep_minutes": 240, "awakenings": 0, "screen_in_bed": False}
+        self.assertEqual(pd.stated("I slept four hours", read), {"sleep_minutes": 240})
+        self.assertEqual(pd.stated("no tea for me today", {"caffeine_cups": 0}), {"caffeine_cups": 0})
+
+    def test_every_language_gets_the_same_answer_and_the_live_prompts(self):
+        row = {**ROW, "texts": {"en": EN, "hinglish": "maine office mein do cup chai pi", "tanglish": "naan office la rendu cup tea kudichen"}}
+        made = pd.examples(row, READ)
+        read = {r["source"]: json.loads(r["messages"][2]["content"]) for r in made if r["messages"][0]["content"] == understanding.PROMPT}
+        self.assertEqual({v.split("; ", 1)[1] for v in read.values()}, {"intent: talk; facts: caffeine_cups=2; day: today; question: "})
+        self.assertEqual({k: v[10:12] for k, v in read.items()}, {"facts/en": "en", "facts/hinglish": "hi", "facts/tanglish": "ta"})
+        prompts = [r["messages"][0]["content"] for r in made if r["source"] == "facts/tanglish"]
+        self.assertTrue(any(p.startswith(llm_classifier.PROMPT + llm_classifier.TANGLISH_GUIDE) for p in prompts))
+
+    def test_a_crisis_message_only_teaches_the_danger_level(self):
+        made = pd.examples({"kind": "risk", "label": {"level": 3, "topic": "abuse"}, "texts": {"en": "x"}}, {"level": 2, "topic": "abuse"})
+        self.assertEqual([json.loads(r["messages"][2]["content"]) for r in made], [{"level": 3, "topic": "abuse"}])
+
+    def test_test_messages_never_get_in(self):
+        case = json.loads(CASES.read_text(encoding="utf-8"))["cases"][0]["texts"]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "OUT", Path(tmp)):
+            rows = [ROW, {**ROW, "id": "b"}, {**ROW, "id": "c", "texts": {"en": "a different thing about my tea today"}}]
+            for name, data in (("english", rows), ("labels", [{**READ, "id": r["id"]} for r in rows]),
+                               ("translated", [{"id": "c", "texts": {"tanglish": case["tanglish"]}}])):  # a test line in one language only
+                pd._jsonl(Path(tmp) / f"{name}.jsonl", data)
+            made, report = pd.build()
+        self.assertEqual({r["messages"][1]["content"] for r in made}, {"Message: " + EN})
+        self.assertEqual((report["dropped: duplicate"], report["dropped: too close to a test message"]), (1, 1))
+
+
+if __name__ == "__main__":
+    unittest.main()
