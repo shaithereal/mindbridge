@@ -399,6 +399,11 @@ def thinned(rows: list[dict]) -> list[dict]:
     return [r for r in rows if id(r) not in drop]
 
 
+def casual_allowed(style: str, row: dict) -> bool:
+    """The bigger model's Tanglish turned "I want to die" into "I am very wrong": only its Hinglish is used, and never for danger."""
+    return style == "hinglish" and row["label"].get("level", 0) < 2
+
+
 def typed_fits(style: str, english: str, text: str, known: set[str]) -> bool:
     """A line the bigger model made casual: in the right language, the same numbers, mostly words people type, not the English again."""
     words = re.findall("[a-z]+", text.lower())
@@ -454,7 +459,7 @@ def build() -> tuple[list[dict], Counter]:
         for language, style in (("hi", "hinglish"), ("ta", "tanglish")):
             if language in row["texts"] and style not in row["texts"]:
                 line = casual.get((row["id"], style), "")
-                how = "casual" if line and typed_fits(style, row["texts"]["en"], line, typed[style]) else ""
+                how = "casual" if line and casual_allowed(style, row) and typed_fits(style, row["texts"]["en"], line, typed[style]) else ""
                 if not how:
                     line = spoken(row["texts"][language], language, typed[style])
                     how = "spoken" if line else "dropped, book language"

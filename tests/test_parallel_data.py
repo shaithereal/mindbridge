@@ -90,6 +90,10 @@ class TestParallelData(unittest.TestCase):
         kept = [r["source"] for r in pd.thinned(rows)]
         self.assertEqual((kept.count("talk/en"), kept.count("talk/tanglish")), (pd.KEEP_READING["en"], 700))
 
+    def test_the_bigger_model_never_writes_tanglish_or_danger(self):
+        calm, danger = {"label": {}}, {"label": {"level": 2, "topic": "self_harm"}}
+        self.assertEqual([pd.casual_allowed(s, r) for s, r in (("hinglish", calm), ("tanglish", calm), ("hinglish", danger))], [True, False, False])
+
     def test_held_back_lines_are_never_trained_on(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "LIVED", Path(tmp) / "l.json"):
             pd.LIVED.write_text(json.dumps([{"style": "tanglish", "text": "one two three", "level": 2, "split": "test"},
