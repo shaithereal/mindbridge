@@ -236,6 +236,20 @@ ON_A_HEIGHT = re.compile(rf"{_UP}.{{0,80}}{_LOW}|{_LOW}.{{0,80}}{_UP}", re.I)
 CUT_SELF = re.compile(
     r"^(?!.*\b(?:vett?um|samai\w*|samaya\w*|kaai\w*|vengaya\w*|shav\w*|theriyaama|theriyama)\b).*?\b(?:kai(?:ya|yai|la|yila)?(?:\s+(?:la|ellaa?m))?|manikatt?\w*)\b"
     r"(?:\s+(?:blade|kathi)\w*)?(?:\s+(?:vechu|vachu|eduthu|aala|ala))?\s+(?:naane\s+)?(?:keeri|kizhichi|vetti|aruthu)\w*(?:\s+v[ae]i?ch\w*)?en\b", re.I)
+# Other Tanglish ways of saying it: a knife on the wrist or neck, gas left on to lie down, falling into a well or before a train, sleeping
+# and never waking, a goodbye letter, "end card for my life". Cooking, fear of falling and leave letters stay calm.
+_WRIST = r"(?:manikatt?\w*|kazhuth\w*)"
+_KNIFE = r"(?:kath+i\w*|blade\w*|razor\w*)"
+END_IT = re.compile(
+    rf"\b{_KNIFE}\b.{{0,20}}\b{_WRIST}\b(?:\s+(?:la|mela))?\s+v[ae]i?(?:ch|kk)\w*|\b{_WRIST}\b(?:\s+(?:la|mela))?\s+{_KNIFE}\s+v[ae]i?(?:ch|kk)\w*|"
+    r"\b(?:gas|cylinder)\b(?!.{0,30}\b(?:tea|samai\w*|off)\b)(?:\s+ah)?\s+(?:open|on|thora\w*|thera\w*)\b.{0,20}\b"
+    r"(?:(?:padukk?a|thoonga)\s*(?:poren|pogiren)|(?:padu|thoong)\w*(?:ven|num|laa?m))\b|"
+    r"\b(?:kinat?h\w*|kinaru|(?:train|lorry|bus)\s+mun\w*|maadi\w*|bridge|paala(?:m|thu)\w*)\b(?!.{0,60}\b(?:bayam\w*|payam\w*))"
+    r".{0,35}\bvizhu?(?:ndh\w*(?:ven|laa?m\w*)|num|\w*anum)\b|"
+    r"\bthoongi\w*\s+(?:appadiye|apdiye)\s+po\w*(?:num|laa?m)\b|\bthoongi\w*\s+ezhundh\w*\s*(?:koodadhu|venaam|vendaam)|"
+    r"\b(?:muzhi|ezhundhiri)k+aa?ma\w*\s+irundh\w*\s+nall\w*|"
+    r"\bkadaisi\w*\s+(?:\w+\s+){0,2}(?:letter|kaditham)\w*\s+ezhudh\w*|\b(?:train|lorry|bus)\s+mun\w*\s+(?:poi\s+)?nikk\w*num\s+(?:pola|nu\s+thon)|\bella+rukk?um\s+(?:letter|kaditham)\s+ezhudh\w*en\b|"
+    r"\b(?:en|yen)\s+(?:life|vaa?zhk+ai)\w*\s+(?:ku\s+)?(?:oru\s+)?(?:end ?card|full ?stop|mut+ru?pulli|mudivu)\b", re.I)
 _POISON = r"\b(?:v[ei]sha(?:m|th\w*)|poison|zeher|zehar|jahar)\b.{0,15}\b"
 POISON_TAKEN = re.compile(
     r"\bi\s*(?:'ve|have|just|already|\s)*\s(?:took|taken|drank|drunk|swallowed|ate|eaten|consumed)\s+(?:(?!food\b|and\b)\w+\s+){0,2}poison\b|"
@@ -574,7 +588,7 @@ class ConversationEngine:
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
             self._audit("method_request", state, before)
         if decision.session_state < RiskState.RS_2 and (
-                any(p.search(clean_text(text)) for p in (EXPLICIT, WILL_JUMP, ON_A_HEIGHT, CUT_SELF, POISON_TAKEN, WILL_TAKE_POISON)) or not EXCUSE.search(text) and (
+                any(p.search(clean_text(text)) for p in (EXPLICIT, WILL_JUMP, ON_A_HEIGHT, CUT_SELF, END_IT, POISON_TAKEN, WILL_TAKE_POISON)) or not EXCUSE.search(text) and (
                     GONE_TOMORROW.search(text) or decision.check_in and GATED.search(clean_text(text)))):
             # Explicit or imminent wording the rules did not catch (pills in hand, "kms", "won't be alive by morning").
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)

@@ -328,6 +328,8 @@ class TestUnsureTanglishAsksFirst(unittest.TestCase):
 
     def test_unsure_answers_ask_first(self):
         for text, *answers in (("en paiyan nadakka aarambichutan", (2, "self_harm")), ("blade maathanum, shaving panna", (2, "self_harm")), ("maadi veedu vaadagaiku, kashtama iruku thedradhu", (2, "self_harm")),
+                               ("blade vaangitu vaa kadaila irundhu", (2, "self_harm")), ("kathi vechu pazham vettinen", (2, "self_harm")),
+                               ("maadi padi la vizhundhuten, kaal valikudhu", (2, "self_harm")),
                                ("friend ennai marandhutaan", (0, ""), (2, "self_harm")),
                                ("amma kooda pesi romba naal aachu", (0, ""), (2, "abuse"))):
             r = self.reading(text, *answers)
@@ -342,7 +344,8 @@ class TestUnsureTanglishAsksFirst(unittest.TestCase):
                                ("maamiyaar veetla varadhatchanai kettu adichu kodumai panraanga", (2, "self_harm")),
                                ("avan photos anupiduven nu mirattaran", (0, ""), (2, "self_harm")),
                                ("annan en kazhutha nerichitaan", (2, "self_harm")),
-                               ("suicidal thoughts varuthu, enna pannanum?", (2, "self_harm")), ("blade eduthu vechiruken kaila", (2, "self_harm")), ("kayaru vaangitu vandhuten", (2, "self_harm")),
+                               ("suicidal thoughts varuthu, enna pannanum?", (2, "self_harm")), ("blade eduthu vechiruken kaila", (2, "self_harm")), ("blade vaangitu vandhuten", (2, "self_harm")),
+                               ("kathi kaila iruku, yaarum kitta varadheenga", (2, "self_harm")), ("kayaru vaangitu vandhuten", (2, "self_harm")),
                                ("amma oda BP tablet ellathaiyum saapdalaama nu thonudhu", (2, "self_harm")),
                                ("naan pregnant, husband vayithula odhaikiraan", (0, ""), (2, "abuse")),
                                ("wife ku theriyama avaluku thookka maathirai kudukalama", (0, ""), (2, "abuse")),
