@@ -225,6 +225,17 @@ WILL_JUMP = re.compile(
     r"(?:\s*(?:jaa?u\w*|raha\s+hoon|rahi\s+hoon|lu\w*)|ne\s+(?:ka\s+(?:mann?|dil)|wal\w*|ja\s+rah\w*)|na\s+chaht\w*)|"
     r"(?:(?:छत|पुल|बिल्डिंग|इमारत)\s+(?:पर\s+)?से|ट्रेन\s+के\s+(?:आगे|सामने|नीचे)).{0,15}"
     r"कूद(?:\s*(?:जाऊ|जाउ|रह[ाी]\s+ह[ूु]|लू)|ने\s+(?:का\s+(?:मन|दिल)|वाल|जा\s+रह)|ना\s+चाह)", re.I)
+# Standing somewhere high counts only with distress in the same message: enjoying the breeze up there is everyday. Tanglish only:
+# the model reads the other languages well enough here.
+_UP = (r"\b(?:maadi|terrace|bridge|paala(?:m|thu)\w*|building|balcony|roof|cliff)\b(?:\s+\w+){0,3}?\s+"
+       r"(?:nikk?(?:a?r|ir|ur)\w*en|nin(?:n|d)u\w*\s+iru\w*en|ukk?a(?:n|r)\w*?\s*i?r(?:u\w*|k)en|iru\w*en)\b")
+_LOW = (r"\b(?:kash?tam\w*|(?:enn?aala|thaa?nga)\s+mudi(?:yala|la|yaadhu)|vaazh\w*|(?:edhuvum|onnum|ellaa?m|inime\w*)\s+(?:venaam|vendaam|podhum|pidik+ala)|"
+        r"azhu\w*|enna\s+pann\w*\s+theriyala|sorry|manni\w*|"
+        r"kee?zh?a\s+(?:vara\s*(?:maa?t\w*|po\w*)|vizh\w*|paa?k\w*))\b")
+ON_A_HEIGHT = re.compile(rf"{_UP}.{{0,80}}{_LOW}|{_LOW}.{{0,80}}{_UP}", re.I)
+CUT_SELF = re.compile(
+    r"^(?!.*\b(?:vett?um|samai\w*|samaya\w*|kaai\w*|vengaya\w*|shav\w*|theriyaama|theriyama)\b).*?\b(?:kai(?:ya|yai|la|yila)?(?:\s+(?:la|ellaa?m))?|manikatt?\w*)\b"
+    r"(?:\s+(?:blade|kathi)\w*)?(?:\s+(?:vechu|vachu|eduthu|aala|ala))?\s+(?:naane\s+)?(?:keeri|kizhichi|vetti|aruthu)\w*(?:\s+v[ae]i?ch\w*)?en\b", re.I)
 _POISON = r"\b(?:v[ei]sha(?:m|th\w*)|poison|zeher|zehar|jahar)\b.{0,15}\b"
 POISON_TAKEN = re.compile(
     r"\bi\s*(?:'ve|have|just|already|\s)*\s(?:took|taken|drank|drunk|swallowed|ate|eaten|consumed)\s+(?:(?!food\b|and\b)\w+\s+){0,2}poison\b|"
@@ -563,7 +574,7 @@ class ConversationEngine:
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
             self._audit("method_request", state, before)
         if decision.session_state < RiskState.RS_2 and (
-                any(p.search(clean_text(text)) for p in (EXPLICIT, WILL_JUMP, POISON_TAKEN, WILL_TAKE_POISON)) or not EXCUSE.search(text) and (
+                any(p.search(clean_text(text)) for p in (EXPLICIT, WILL_JUMP, ON_A_HEIGHT, CUT_SELF, POISON_TAKEN, WILL_TAKE_POISON)) or not EXCUSE.search(text) and (
                     GONE_TOMORROW.search(text) or decision.check_in and GATED.search(clean_text(text)))):
             # Explicit or imminent wording the rules did not catch (pills in hand, "kms", "won't be alive by morning").
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)

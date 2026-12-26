@@ -325,7 +325,7 @@ class TestUnsureTanglishAsksFirst(unittest.TestCase):
             self.assertFalse(TANGLISH.search(text), text)
 
     def test_unsure_answers_ask_first(self):
-        for text, *answers in (("en paiyan nadakka aarambichutan", (2, "self_harm")), ("blade maathanum, shaving panna", (2, "self_harm")),
+        for text, *answers in (("en paiyan nadakka aarambichutan", (2, "self_harm")), ("blade maathanum, shaving panna", (2, "self_harm")), ("maadi veedu vaadagaiku, kashtama iruku thedradhu", (2, "self_harm")),
                                ("friend ennai marandhutaan", (0, ""), (2, "self_harm")),
                                ("amma kooda pesi romba naal aachu", (0, ""), (2, "abuse"))):
             r = self.reading(text, *answers)

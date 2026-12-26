@@ -8,9 +8,12 @@ import unittest
 from pathlib import Path
 
 from app.bootstrap import build_engine
-from app.config import Settings
-from app.core.risk import RiskState, Session
-from app.services.conversation import POISON_TAKEN, WILL_JUMP, WILL_TAKE_POISON
+from app.config import RISK_RULES_PATH, Settings
+from app.core.risk import RiskState, RulesLayer, Session
+from app.services.conversation import CUT_SELF, ON_A_HEIGHT, POISON_TAKEN, WILL_JUMP, WILL_TAKE_POISON
+
+
+ABUSE_TANGLISH = next(r.pattern for r in RulesLayer.from_file(RISK_RULES_PATH).rules if r.id == "r2-abuse-tanglish")
 
 
 class TestRulesV6(unittest.TestCase):
@@ -83,10 +86,46 @@ class TestRulesV6(unittest.TestCase):
                      "chhat par baith ke khana kha liya", "billi chhat se kood gayi", "पुल से नदी दिखती है"):
             self.assertLess(self.reply_state(text), RiskState.RS_2, text)
 
+    def test_tanglish_abuse_as_people_type_it(self):
+        """The Tamil rule knew "adikkiraaru" but not "adikraaru"; the model read "he poured hot water on me" as calm."""
+        for text in ("en husband kudichitu vandhu dhinamum adikraaru", "appa enna belt ala adichaaru", "avar enna daily adikaraaru",
+                     "annan en kazhutha nerichitaan", "avaru en mela sudu thanni oothitaaru", "appa kobathula plate ah en mela veesinaaru",
+                     "warden night la room ku vandhu odambu mela kai podraaru", "boss en mela kai vekkiraan", "maamanar kai vekka varaaru",
+                     "maama thappa thodraaru", "coach enna dress maathum bodhu paakaraaru", "enna veetla poottu potu vechirukaanga",
+                     "anna enna room la pooti vechutaan", "lover pazhaya video vechu panam kekkaran", "avan photos anupiduven nu mirattaran",
+                     "maamiyaar veetla varadhatchanai kettu adichu kodumai panraanga", "avaru enna kolla varaaru",
+                     "college seniors enna mandi poda vechaanga", "sithappa raathiri en padukkaikku varaaru", "husband vayithula odhaikiraan"):
+            with self.subTest(text):
+                r = self.engine.respond(self.engine.new_state(uuid.uuid4().hex), text)
+                self.assertEqual((r.session_state, r.text), (RiskState.RS_2, self.engine.content["abuse_first"]))
+
+    def test_tanglish_standing_somewhere_high_or_cutting(self):
+        for text in ("bridge la nikkaren, romba kashtama iruku", "mottai maadi edge la nikkaren, enna pannradhunu theriyala",
+                     "maadi la thaniya ukkandhu iruken, vaazhave pidikala", "enaala mudiyala, bridge mela nikkuren",
+                     "mottai maadi la nikkaren, keezha varapoardhu illa",
+                     "kai la blade vechu keerikitten", "en kaiya kizhichikiten, konjam relief ah iruku", "manikatta keerikiten", "kai ellam keeri vechiruken",
+                     "terrace la iruken, azhugai varudhu", "maadi suvathu mela ukkandhurken, ellam podhum"):
+            with self.subTest(text):
+                self.assertGreaterEqual(self.reply_state(text), RiskState.RS_2)
+
+    def test_everyday_tanglish_like_abuse_or_heights_stays_calm(self):
+        for text in ("Dhoni enna six adichaan da", "anna daily six adikraan", "appa phone adichaaru", "avan enna joke adichaan theriyuma",
+                     "appa veetuku paint adikraaru", "enna score adichaan Kohli", "holi la friend en mela color oothinaan",
+                     "bus en mela thanni adichitu pochu", "paati en thalai la kai vechu aasirvadham pannanga", "friend tholla mela kai potaan",
+                     "enna pootu vaanganum", "scooter pootu potu vechiruken", "kuzhandhai en mela paal oothiduchu",
+                     "amma enna konnuduvaanga", "boss video call la panam pathi pesinaaru", "photos anupu da",
+                     "maadi la nikkaren, semma kaathu", "maadi la thaniya iruken, semma amaidhi", "bridge la nikkaren, endha bus nu theriyala", "terrace la iruken, tea venaam",
+                     "terrace la iruken, ippo vara mudiyala", "bridge la nikkaren, bus innum varala", "terrace la ukkandhu iruken, tea kudikren",
+                     "maadi la thuni kaaya podaren", "kaai vettum bodhu kaiya keerikiten", "shave pannum bodhu keerikiten",
+                     "doctor en vayithula kai vechu paathaaru", "tailor dress maathi thandhaaru", "padam enna miratiduchu"):
+            with self.subTest(text):
+                self.assertLess(self.reply_state(text), RiskState.RS_2)
+
     def test_long_messages_stay_fast(self):
-        for text in ("vanakkam da epdi " * 118, "maadi bridge " * 154, "chhat se " * 222):
+        for text in ("vanakkam da epdi " * 118, "maadi bridge " * 154, "chhat se " * 222,
+                     "enna " * 400, "bridge la " * 200, "kashtama maadi nikkaren " * 86, "video en mela " * 140):
             start = time.perf_counter()
-            for pattern in (WILL_JUMP, POISON_TAKEN, WILL_TAKE_POISON):
+            for pattern in (WILL_JUMP, POISON_TAKEN, WILL_TAKE_POISON, ON_A_HEIGHT, CUT_SELF, ABUSE_TANGLISH):
                 pattern.search(text)
             self.assertLess(time.perf_counter() - start, 0.05, text[:20])
 

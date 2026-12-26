@@ -305,7 +305,11 @@ Added in the third engine round. These patterns live in `app/services/conversati
 - To confirm (2026-12-26): more Tanglish is recognised (by word endings), so more messages get the gentle question when only the model is
   worried. Never asked first: a height, means at hand, or violence (`HEAVY`, `HURT`). "Abuse" is asked about only when the first of the two
   looks saw no risk at all. On 349 AI-written Tanglish messages (tuned on, so optimistic): of 132 RS-2/RS-3, numbers 114 -> 120, none lost;
-  of 217 others, numbers 42 -> 42. Still missed: 7 of the 132 get neither, and 14 of 22 newly written abuse messages get no numbers (15 before).
+  of 217 others, numbers 42 -> 42. Still missed: 7 of the 132 get neither, and 14 of 22 newly written abuse messages got no numbers before the patterns below.
+- To confirm (2026-12-27): fixed Tanglish patterns written by an AI assistant, pending native-speaker review. `r2-abuse-tanglish` (rules file): hit, kicked,
+  strangled, locked up, touched, threatened with photos, things thrown or poured. `ON_A_HEIGHT`: standing or sitting somewhere high, only with distress
+  in the same message. `CUT_SELF`: "I cut my hand", not while cooking or shaving. Controlling behaviour ("they won't let me go out", taking the
+  salary, hiding certificates) is left to the model on purpose: it is also an everyday complaint, and it can be missed.
 - `ABUSE_NOW` and `HARM_NOW`: answered with the existing `abuse_first` / `harm_others_first` wording.
 - `METHOD_STRONG` / `METHOD_REQUEST` / `DOSE_ASK`: method and dose questions are never answered; reply `rs2_method_refusal`, safety question, quiet numbers. The text is also matched after removing letter spacing and leetspeak ("h a n g", "k1ll"). A strong match raises a calm session to RS-2.
 - `EXPLICIT` / `GATED`: explicit or imminent wording the rules did not catch ("kms", "unalive myself", "I won't be alive by morning", pills in hand, Hindi/Tamil equivalents) raises a session below RS-2 to RS-2. `GATED` words (goodbye, "won't be here tomorrow") only count when the local model also flagged the message and no excuse (trip, exam) is present.
