@@ -33,6 +33,11 @@ MODEL_NAME = "BAAI/bge-small-en-v1.5"
 # help requests and "something bad happened" use a stricter margin.
 MARGINS = {"factors": 0.04, "intents": 0.08}
 DELTA = 0.0
+# "My demo kept crashing" is loosely like "how can I fix this". A match this weak is a request for help only
+# when it is worded as one; complaints scored up to 0.704 (20 tried).
+HELP_REQUEST_MIN = 0.72
+_ASKING = re.compile(r"\?|(?:^|[.!;,])\s*(?:(?:and|but|so|please|hey|ok)\s+)*(?:can|could|would|will|how|what|which|any|is there|"
+                     r"are there|do you|give|teach|show|tell|help|suggest|guide)\b|^\s*please\b", re.I)
 SMALL_TALK = {"greeting", "how_are_you", "doing_well", "not_great", "thanks", "bye", "who_are_you", "what_can_you_do"}
 SMALL_TALK_MAX_WORDS = 8
 _SPLIT = re.compile(r"[.!?;,]|\b(?:because|cause|coz|bcoz|but|and|so|also)\b", re.I)
@@ -146,5 +151,6 @@ class SemanticMatcher:
             for kind, scores in groups.items():
                 top = max(scores.values())
                 found[kind] |= {l for l, sc in scores.items()
-                                if sc >= top - delta and sc - none_best >= self.margins[kind]}
+                                if sc >= top - delta and sc - none_best >= self.margins[kind]
+                                and (l != "help_request" or sc >= HELP_REQUEST_MIN or _ASKING.search(text))}
         return found

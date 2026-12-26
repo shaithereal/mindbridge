@@ -64,6 +64,12 @@ class TestQuality(unittest.TestCase):
                 got = MATCHER.match(v["text"])
                 self.assertEqual(got["factors"] | got["intents"], set(), v["text"])
 
+    def test_direct_requests_are_still_requests(self):
+        for text in ("can you teach me a breathing exercise?", "give me a breathing exercise", "please help me sleep",
+                     "do you have any exercise for anxiety", "how to sleep better", "what works for stress"):
+            with self.subTest(text):
+                self.assertIn("help_request", MATCHER.match(text)["intents"])
+
     def test_validation_never_copies_an_example(self):
         raw = json.loads(SEMANTIC_EXAMPLES_PATH.read_text(encoding="utf-8"))
         examples = {e.lower() for kind in ("factors", "intents") for group in raw[kind].values() for e in group}
@@ -104,6 +110,23 @@ class TestUnderstandsParaphrases(EngineCase):
         engine.respond(state, "I'm up all night cramming for boards")
         r = engine.respond(state, "any ideas how to handle this?")
         self.assertIn("Here are a couple of small things", r.text)
+
+    def test_a_complaint_is_not_a_request_for_tips(self):
+        for text in ("Long day. My project demo kept crashing in front of everyone.",
+                     "My microphone stopped working in the interview",
+                     "I tried to fix my laptop all day and it still won't start"):
+            with self.subTest(text):
+                engine = self.build()
+                r = engine.respond(engine.new_state("a"), text)
+                engine.safety.close()
+                self.assertNotIn("Here are a couple of small things", r.text)
+                self.assertIsNone(r.exercise_id)
+
+    def test_asking_what_can_help_still_gets_tips(self):
+        engine = self.build()
+        state = engine.new_state("a")
+        engine.respond(state, "I sleep at 2am every night")
+        self.assertIn("Here are a couple of small things", engine.respond(state, "what can help me sleep").text)
 
 
 class TestFallback(EngineCase):
