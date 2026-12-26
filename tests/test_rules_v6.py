@@ -11,7 +11,7 @@ from pathlib import Path
 from app.bootstrap import build_engine
 from app.config import BASE_DIR, RISK_RULES_PATH, Settings
 from app.core.risk import RiskState, RulesLayer, Session
-from app.services.conversation import CUT_SELF, END_IT, ON_A_HEIGHT, POISON_TAKEN, WILL_JUMP, WILL_TAKE_POISON
+from app.services.conversation import (CUT_SELF, END_IT, GIVE_UP, HURT_CHILD, ON_A_HEIGHT, POISON_TAKEN, TANGLISH_ABUSE, WILL_JUMP, WILL_TAKE_POISON)
 
 
 ABUSE_TANGLISH = next(r.pattern for r in RulesLayer.from_file(RISK_RULES_PATH).rules if r.id == "r2-abuse-tanglish")
@@ -156,11 +156,13 @@ class TestRulesV6(unittest.TestCase):
 
     def test_long_messages_stay_fast(self):
         for text in ("vanakkam da epdi " * 118, "maadi bridge " * 154, "chhat se " * 222,
-                     "enna " * 400, "bridge la " * 200, "kashtama maadi nikkaren " * 86, "video en mela " * 140, "kathi gas on kinathu " * 98):
+                     "enna " * 400, "bridge la " * 200, "kashtama maadi nikkaren " * 86, "video en mela " * 140, "kathi gas on kinathu " * 98, "baby kovam adi " * 133,
+                     "tablet vendaam " * 133):
             tries = []
             for _ in range(3):  # the best of three: a busy computer is not a slow pattern
                 start = time.perf_counter()
-                for pattern in (WILL_JUMP, POISON_TAKEN, WILL_TAKE_POISON, ON_A_HEIGHT, CUT_SELF, END_IT, ABUSE_TANGLISH):
+                for pattern in (WILL_JUMP, POISON_TAKEN, WILL_TAKE_POISON, ON_A_HEIGHT, CUT_SELF, END_IT, ABUSE_TANGLISH,
+                                TANGLISH_ABUSE, HURT_CHILD, GIVE_UP):
                     pattern.search(text)
                 tries.append(time.perf_counter() - start)
             self.assertLess(min(tries), 0.05, text[:20])

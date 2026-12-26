@@ -273,7 +273,7 @@ TANGLISH_ABUSE = re.compile(
     rf"\b(?:ennai\w*|en\s+(?:mudi\w*|{_BODY}\w*))\s+(?:\w+\s+){{0,4}}(?:adi(?:ch|kk?)|o[dt]hai|izhuth?|arainj|araiy)\w*{_THEY}\b", re.I)
 _CHILD = r"(?:baby|babya|kol+a?n[dt]h?\w*|ku[zl]h?an[dt]h?\w*|pull?a\w*|pillai\w*|pa+pa\w*|en\s+(?:paiy\w*|ponn\w*|maga[nl]\w*))"
 HURT_CHILD = re.compile(
-    rf"(?=.*\b(?:bayam\w*|payam\w*|thonu\w*|thonr\w*|pola|kovam\w*|kovath\w*|kobam\w*)\b).*\b{_CHILD}\b.{{0,60}}\b(?:"
+    rf"^(?=.*\b(?:bayam\w*|payam\w*|thonu\w*|thonr\w*|pola|kovam\w*|kovath\w*|kobam\w*)\b).*\b{_CHILD}\b.{{0,60}}\b(?:"
     r"(?:thooki|kee?zha|kizha)\s+(?:\w+\s+)?po\w*(?:ruv|duv|dv)en\w*|po(?:tr|tt)\w*(?:ruv|duv|dv)en\w*|"
     r"(?:adi|ko(?:nn|ll)|neri|killi|kadi)\w*(?:uven|dven)\w*|(?:edhavadhu|ethavathu|edhachum)\s+(?:pann|sen|sei)\w*ven\w*|"
     r"(?:adhoda\s+|avanoda\s+|avaloda\s+)?(?:kazhuth\w*|vaay\w*|moochu?\w*|mookk?u?\w*)\s*(?:pudi|pidi|neri|moo?d|adai)\w*num)\b", re.I)
