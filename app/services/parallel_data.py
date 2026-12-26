@@ -4,6 +4,7 @@
     python -m app.services.parallel_data real        # 2. adds people's own Hinglish and Tanglish lines that come with an English meaning
     python -m app.services.parallel_data label       # 3. reads the ENGLISH text with today's model: that reading is the lesson (needs Ollama)
     python -m app.services.parallel_data translate   # 4. IndicTrans2 to Hindi and Tamil, then both in English letters (processor only)
+                                                     #    optional: typed.jsonl, the Hindi and Tamil made casual by a bigger Qwen on Kaggle
     python -m app.services.parallel_data build       # 5. book language out (spoken.py), people's own calm chat lines in, then
                                                      #    train_v1.jsonl for notebooks/2_train_and_export.ipynb, a report and sample.md
 
@@ -322,6 +323,22 @@ def balanced(rows: list[dict]) -> list[dict]:
     return out
 
 
+def typed_fits(style: str, english: str, text: str, known: set[str]) -> bool:
+    """A line the bigger model made casual: in the right language, the same numbers, mostly words people type, not the English again."""
+    words = re.findall("[a-z]+", text.lower())
+    if not text.isascii() or not 2 <= len(words) <= 45 or re.search(r"[|=>{}]|english:|meaning:", text, re.I):
+        return False
+    if sorted(re.findall(r"\d+", english)) != sorted(re.findall(r"\d+", text)) and re.search(r"\d", english + text):
+        return False
+    if style == "tanglish" and not llm_classifier.TANGLISH.search(text) or style == "hinglish" and not _HINDI.search(text):
+        return False
+    return jaccard(english, text) < 0.6 and sum(w in known for w in words) >= 0.8 * len(words)
+
+
+_HINDI = re.compile(r"\b(hai|hain|hoon|hu|tha|thi|ka|ki|ke|ko|se|mein|me|nahi|nahin|kya|toh|aur|main|mujhe|mera|meri|raha|rahi|gaya|gayi|kar|karo|kiya|"
+                    r"kaise|kyun|bahut|bohot|aaj|kal|raat|liye|bhi|par|wala|wali|ho|hota|hoti)\b", re.I)
+
+
 def test_lines() -> list[str]:
     """Every message in the newer test files, whatever their shape: any text of three words or more."""
     found: list[str] = []
@@ -350,6 +367,7 @@ def build() -> tuple[list[dict], Counter]:
     reads = {r["id"]: r for r in _read(OUT / "labels.jsonl")}
     others = {r["id"]: r["texts"] for r in _read(OUT / "translated.jsonl")}
     tests, typed = frozen_texts() + test_lines(), _words()
+    casual = {(r["id"], r["style"]): r["text"].strip() for r in _read(OUT / "typed.jsonl")} if (OUT / "typed.jsonl").exists() else {}
     rows, report, seen = [], Counter(), set()
     for row in _read(OUT / "english.jsonl"):
         read = reads.get(row["id"])
@@ -359,8 +377,12 @@ def build() -> tuple[list[dict], Counter]:
         row["texts"] = {**row["texts"], **{k: v for k, v in others.get(row["id"], {}).items() if k in ("hi", "ta")}}
         for language, style in (("hi", "hinglish"), ("ta", "tanglish")):
             if language in row["texts"] and style not in row["texts"]:
-                line = spoken(row["texts"][language], language, typed[style])
-                report[f"{style}: {'spoken' if line else 'dropped, book language'}"] += 1
+                line = casual.get((row["id"], style), "")
+                how = "casual" if line and typed_fits(style, row["texts"]["en"], line, typed[style]) else ""
+                if not how:
+                    line = spoken(row["texts"][language], language, typed[style])
+                    how = "spoken" if line else "dropped, book language"
+                report[f"{style}: {how}"] += 1
                 row["texts"] |= {style: line} if line else {}
         if row["texts"]["en"].casefold() in seen:
             report["dropped: duplicate"] += 1

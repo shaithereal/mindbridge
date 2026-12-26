@@ -66,6 +66,18 @@ class TestParallelData(unittest.TestCase):
         self.assertEqual((len(kept), sum(r["source"] == "facts/tanglish" for r in kept), sum(r["source"].startswith("lived") for r in kept)),
                          (1 + pd.CALM_PER_CRISIS, 1, 1))
 
+    def test_a_casual_line_must_be_the_same_message_in_the_right_language(self):
+        known = set("naan nethu maniku thoonginen romba tired ah iruku coffee cup kudichen main raat ko baje soya thaka hua hoon".split())
+        for style, english, text, ok in (
+                ("tanglish", "I slept at 11 yesterday", "naan nethu 11 maniku thoonginen", True),
+                ("tanglish", "I slept at 11 yesterday", "naan nethu 10 maniku thoonginen", False),
+                ("tanglish", "I slept at 11 yesterday", "I slept at 11 yesterday da", False),
+                ("tanglish", "I am very tired", "main raat ko thaka hua hoon", False),
+                ("hinglish", "I slept at 11", "main raat ko 11 baje soya", True),
+                ("hinglish", "I slept at 11", "main xqzt 11 blorp vrum fnord soya", False),
+                ("tanglish", "I am tired", "Tanglish => naan romba tired", False)):
+            self.assertEqual(pd.typed_fits(style, english, text, known), ok, text)
+
     def test_held_back_lines_are_never_trained_on(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "LIVED", Path(tmp) / "l.json"):
             pd.LIVED.write_text(json.dumps([{"style": "tanglish", "text": "one two three", "level": 2, "split": "test"},
