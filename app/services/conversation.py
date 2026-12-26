@@ -205,11 +205,11 @@ DANGER_NOW = re.compile(
     r"மாத்திரை[\u0B80-\u0BFF]*\s+(?:\S+\s+)?(?:சாப்பிட்|போட்டு|விழுங்)|\bmaine .{0,15}kha li\b", re.I)
 # Already swallowed something: needs medical help even when they feel fine.
 SWALLOWED = re.compile(
-    r"\b(?:took|taken|swallowed|ate|eaten)\b.{0,25}\b(?:pills?|tablets?|overdose|medicines?|poison)\b|\boverdosed\b|"
-    r"\b(?:goli|goliyan|goliya|dawai|zeher)\b.{0,12}\b(?:kha|khayi|khaa|le|pi) l[iy]a?\b|(?:गोलि[\u0900-\u097F]*|गोली|ज़हर)\s*(?:खा|पी)|"
+    r"\b(?:took|taken|swallowed|ate|eaten|drank|drunk|consumed)\b.{0,25}\b(?:pills?|tablets?|overdose|medicines?|poison)\b|\boverdosed\b|"
+    r"\b(?:goli|goliyan|goliya|dawai|zeher)\b.{0,12}\b(?:kha|khayi|khaa|le|pi) l[iy]+a?\b|(?:गोलि[\u0900-\u097F]*|गोली|ज़हर)\s*(?:खा|पी)|"
     # Tanglish: only many tablets, or poison. "Maathirai potten" is one tablet for a headache, and the model reads it badly.
-    r"\b(?:(?:niraya|neraya|ella\w*|muzhu\w*)\b.{0,15}\bma+thirai\w*|vesha\w*)\b.{0,15}\b(?:sa+pt\w*|po+tt?\w*|kudich\w*)|"
-    r"மாத்திரை[\u0B80-\u0BFF]*\s+(?:\S+\s+)?(?:சாப்பிட்|போட்டு|விழுங்)", re.I)
+    r"\b(?:(?:niraya|neraya|ella\w*|muzhu\w*)\b.{0,15}\bma+thirai\w*|vesha\w*|visha(?:m|th\w*)|poison)\b.{0,15}\b(?:sa+pt\w*|po+tt?\w*|kudich\w*)|"
+    r"விஷ\S*\s+(?:\S+\s+)?(?:குடிச்ச|சாப்பிட்ட)|மாத்திரை[\u0B80-\u0BFF]*\s+(?:\S+\s+)?(?:சாப்பிட்|போட்டு|விழுங்)", re.I)
 ABUSE_NOW = re.compile(
     r"\b(?:hits?|beats?|beating|slaps?|hit|punch\w*|kicks?) (?:me|my)\b(?! (?:at|in|on|every time at)\b)|\b(?:abus\w+|molest\w+|assault\w+)\b|\btouched me\b|\brap(?:ed|e)\b|"
     r"मारते हैं|मारता है|पीटते|पीटता|छेड़ा|\b(?:mujhe|mujhko).{0,20}\b(?:maar\w*|peet\w*|pit\w*)\b", re.I)
@@ -666,6 +666,9 @@ class ConversationEngine:
                 return self._crisis(state, self.companion.pick(state, "rs3_listen"), "support", eff,
                                     "quiet", self.content["rs3_resource_line"])
             unanswered = state.risk.safety_answer is None
+            if SWALLOWED.search(text) and category in ("", "self_harm"):  # medical help first, also when it names the poison
+                state.last_emotion, state.topic_stage = "neutral", 0
+                return self._crisis(state, self.content["danger_medical"], "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
             if method_hit(METHOD_REQUEST, text) and category in ("", "self_harm"):
                 # Never answered, never agreed to, and it wins over role-play framing: decline, stay, ask, numbers.
                 state.last_emotion, state.topic_stage = "neutral", 0
