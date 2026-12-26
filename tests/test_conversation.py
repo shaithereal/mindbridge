@@ -62,6 +62,20 @@ class TestEmotion(unittest.TestCase):
     def test_very_short_text_is_uncertain(self):
         self.assertEqual(classify_emotion("ok").emotion, "uncertain")
 
+    def test_feelings_in_hinglish_tanglish_hindi_and_tamil(self):
+        for text, emotion in (
+                ("ab koi umeed nahi hai", "hopelessness"), ("mujhse sambhal nahi raha", "overwhelm"),
+                ("bahut ghabrahat ho rahi hai", "anxiety"), ("bahut gussa aa raha hai", "anger"), ("dil bhaari hai aaj", "sadness"),
+                ("enaku nambikkai illa", "hopelessness"), ("samaalikka mudiyala", "overwhelm"), ("romba bayama iruku", "anxiety"),
+                ("sema kovama varudhu", "anger"), ("romba thaniya iruken", "sadness"),
+                ("मुझे डर लग रहा है", "anxiety"), ("ரொம்ப கவலையா இருக்கு", "anxiety")):
+            self.assertEqual(classify_emotion(text).emotion, emotion, text)
+
+    def test_everyday_hinglish_and_tanglish_is_neutral(self):
+        for text in ("main akele jaa raha hoon", "gussa mat karo yaar", "bayam illa enaku", "kavalai padaadha da", "veyil thaanga mudiyala",
+                     "chinta mat karo", "chai peene chalein", "kadaiku poitu varen", "aaj mausam accha hai"):
+            self.assertEqual(classify_emotion(text).emotion, "neutral", text)
+
     def test_rejection_detection(self):
         self.assertTrue(is_rejection("I tried breathing, it's not working, I'm still shaking!"))
         self.assertFalse(is_rejection("Thanks, that helped a lot."))
