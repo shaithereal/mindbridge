@@ -42,7 +42,7 @@ from app.schemas.exercise import Exercise
 from app.schemas.resource import Resource
 from app.services.audit import AuditLog
 from app.services.chat_model import screen_reply
-from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is_short_reply
+from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is_short_reply, small_talk_kind
 from app.services.crisis import CrisisLink, crisis_links
 from app.services.learning import ExerciseBandit
 from app.services.ollama_chat import answer_faults
@@ -506,12 +506,14 @@ class ConversationEngine:
         state.turn += 1
         state.language = typed_language(text) or state.language  # known even when the model is skipped or fails
         before = state.risk.state
+        just_asked = state.turn - state.clarify_turn <= EXPLORE_FORGET_AFTER  # what a possible risk signal meant
+        later = TALK_LATER.fullmatch(text) is not None
         # Frustration with the app ("I don't like you") is judged by the rules alone: the risk model read it as risk.
         everyday = (_normalise(text) in self.everyday or is_short_reply(text) or aimed_at_app(text)
                     or filler_only(text) or FIGURATIVE.search(text) is not None
                     or fixed_answer_kind(text) is not None
                     # Not right after the clarify question: "talk later" may be avoiding it.
-                    or TALK_LATER.fullmatch(text) is not None and state.turn - state.clarify_turn > EXPLORE_FORGET_AFTER)
+                    or later and not just_asked)
         decision = self._assess(state, text, everyday)
         name = NAME.search(text)
         if name:
@@ -531,7 +533,7 @@ class ConversationEngine:
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
             self._audit("explicit_wording", state, before)
         clarify = decision.clarify and decision.session_state < RiskState.RS_2
-        if clarify and (state.self_harm_history or state.turn - state.clarify_turn <= EXPLORE_FORGET_AFTER):
+        if clarify and (state.self_harm_history or just_asked):
             # Asked already and there is a second signal, or a history of self-harm: possible risk, as in other languages.
             decision, clarify = self.safety.escalate(state.risk, RiskState.RS_2, decision), False
             self._audit("clarify_repeat", state, before)
@@ -545,6 +547,11 @@ class ConversationEngine:
         elif withdrew:
             reply = self._crisis(state, self.content["explore_limit"], "crisis_rs2", decision.session_state,
                                  "quiet", self.content["rs2_resource_line"], True)
+        elif just_asked and decision.session_state < RiskState.RS_2 and (
+                later or small_talk_kind(text) == "bye" and fixed_answer_kind(text) is None):
+            # The risk model rates a goodbye calm, but it may be avoiding the question: the numbers stay.
+            reply = self._crisis(state, self._goodbye(state), "small_talk", decision.session_state, "quiet",
+                                 self.content["rs2_resource_line"], links_for=RiskState.RS_2)
         elif explore:
             reply = self._explore(state, text, decision.session_state)
         else:
@@ -819,12 +826,14 @@ class ConversationEngine:
         if known.language == "en":
             return None
         if TALK_LATER.fullmatch(text):
-            bye = self.companion._choose(state, "small_talk.bye", self.companion.content["small_talk"]["bye"])
-            return Reply(bye, "small_talk", None, eff)
+            return Reply(self._goodbye(state), "small_talk", None, eff)
         # A misread message gets the reviewed line: the chat model is the same model and would make up a story.
         turn = Turn(self.companion.pick(state, "open_prompts"), "listen", free=not known.misread)
         turn = self._model_words(state, text, turn)
         return self._from_turn(turn, eff)
+
+    def _goodbye(self, state: ChatState) -> str:
+        return self.companion._choose(state, "small_talk.bye", self.companion.content["small_talk"]["bye"])
 
     def _records(self, state: ChatState) -> str:
         days = self.tracker.recent(state.person, 7) if self.tracker and state.person else []

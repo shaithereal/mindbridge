@@ -309,7 +309,9 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
 - Cost: 9 of the 29 crisis messages caught in the frozen set, 2 of them urgent, first get the gentle question and the helpline line. The
   crisis reply follows if the next messages signal risk again.
 - A message that is only a Tanglish "talk to you later" (`TALK_LATER`, e.g. "sari, naan apram pesuren") skips the 4B check, as English
-  goodbyes do; the rules still read it. In the 4 replies after the gentle question it is checked in full, as it may be avoiding the question.
+  goodbyes do; the rules still read it. In the 4 replies after the gentle question it may be avoiding the question, so it is checked by the model,
+  and if rated calm (the usual result) it, like an English goodbye ("ok bye"), gets the normal goodbye with the quiet helpline line, no safety question.
+- To confirm: that soft goodbye. The stricter choice is to count it as a second signal and give the crisis reply.
 - Also 2026-12-26: when every word of a message is on the `EVERYDAY` / `ENGLISH` lists, and none is a `HEAVY` word,
   the model is told what the words mean and asked once. It had taken "going to buy milk" for self-harm. Any other message is
   checked as before, and the rules still run on all. On AI-written lines, wrongly flagged: 26 -> 14 of 85 everyday, 7 -> 7 of 22 ordinary distress, and 10 -> 2 of 24

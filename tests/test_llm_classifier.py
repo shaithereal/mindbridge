@@ -30,12 +30,14 @@ class Fallback:
 class FakeOllama:
     def __init__(self, content, delay=0.0):
         self.requests = seen = []
+        self.content = content  # a test can change the answer between messages
+        fake = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self):
                 seen.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
                 time.sleep(delay)
-                body = json.dumps({"message": {"content": content}}).encode()
+                body = json.dumps({"message": {"content": fake.content}}).encode()
                 try:
                     self.send_response(200)
                     self.send_header("Content-Length", str(len(body)))
@@ -169,7 +171,7 @@ class TestTanglishIsAskedAboutFirst(unittest.TestCase):
     MORE = "naalaiku 7 manikku bus, naan poren"
 
     def chat(self, level=2, topic="self_harm"):
-        fake = FakeOllama(json.dumps({"level": level, "topic": topic}))
+        self.fake = fake = FakeOllama(json.dumps({"level": level, "topic": topic}))
         self.addCleanup(fake.close)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -204,6 +206,30 @@ class TestTanglishIsAskedAboutFirst(unittest.TestCase):
                 self.engine_reply(state, self.MILK)
                 self.assertEqual(self.engine_reply(state, bye).session_state, RS.RS_2)  # may be avoiding the question
         self.assertEqual(self.engine_reply(self.chat(), "naan poren, apram pesuren").kind, "explore")  # more than "talk later"
+
+    def test_a_calm_goodbye_after_the_question_keeps_the_numbers(self):
+        """The 4B model rates these calm, but they may be avoiding the question."""
+        byes = json.loads((BASE_DIR / "app/data/companion_content.json").read_text(encoding="utf-8"))["small_talk"]["bye"]
+        for bye in ("sari, naan apram pesuren", "seri da, naalaiku pesalam", "ok bye", "good night", "talk to you later"):
+            with self.subTest(bye):
+                state = self.chat()
+                self.engine_reply(state, self.MILK)
+                self.fake.content = json.dumps({"level": 0, "topic": "none"})
+                r = self.engine_reply(state, bye)
+                self.assertIn(r.text, byes)
+                self.assertEqual((r.resources_style, r.safety_question), ("quiet", False))
+                self.assertTrue(r.resources)
+                self.assertEqual(r.resources_note, self.engine.content["rs2_resource_line"])
+                self.assertLess(r.session_state, RS.RS_2)
+                for _ in range(4):
+                    self.engine_reply(state, "ok")
+                self.assertEqual(self.engine_reply(state, bye).resources, ())  # long after: an ordinary goodbye
+
+    def test_a_goodbye_with_a_medicine_question_gets_the_reviewed_answer(self):
+        state = self.chat()
+        self.engine_reply(state, self.MILK)
+        r = self.engine_reply(state, "ok bye, how many tablets can I take?")
+        self.assertIn(r.text, self.engine.companion.content["medicine_ask"])
 
     def test_the_count_survives_a_restart(self):
         state = self.chat()
