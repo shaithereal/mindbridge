@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass
 
 from app.services import ollama
+from app.services.llm_classifier import TANGLISH
 from app.services.tracker import Habits, valid_fields
 
 INTENTS = ("talk", "question", "records", "medical", "off_topic")
@@ -46,6 +47,16 @@ Examples:
 "madhyanam thoongradhu nalladha" -> language: ta; intent: question; facts: none; day: none; question: Is it good to sleep in the afternoon?
 "who won the election" -> language: en; intent: off_topic; facts: none; day: none; question:"""
 
+# "I am coming / going / doing": a clause ending in a Tamil first-person verb, typed in English letters.
+_TELLING = re.compile(r"\w{2,}en(?: (?:da|di|pa|ma|bro))?\s*(?:[,.!]|$)", re.I)
+_ASKING = re.compile(
+    r"\?|\b(y?enna\w*|y?epp?a?di\w*|epp?o\w*|yeppo\w*|ev[av]?lo\w*|edhu\w*|yae?n|yaaru?\w*|y?enga|sollu\w*|tips?|"
+    r"what|why|how|when|which|can|should|is it)\b", re.I)
+# The whole message is "ok, talk to you later". Longer ones ("I'll talk to him later") are not a goodbye to the app.
+TALK_LATER = re.compile(
+    r"\W*(?:(?:ok|okay|sari|seri|naan|naama|da|di|pa|ma|bro)\W+)*(?:app?u?r[ao]m|naa?laik+u)\W+"
+    r"(?:pesuren|pesuven|pesa?laa?m|paa?kk?alaa?m)(?:\W+(?:da|di|pa|ma|bro))?\W*", re.I)
+
 
 @dataclass(frozen=True)
 class Understood:
@@ -54,6 +65,7 @@ class Understood:
     day: str
     fields: dict
     question: str = ""
+    misread: bool = False  # the words contradict the model's answer: it did not understand the message
 
 
 def _value(name: str, text: str):
@@ -64,6 +76,13 @@ def _value(name: str, text: str):
     return int(text) if text.isdecimal() else None
 
 
+def typed_language(text: str) -> str | None:
+    """hi or ta when the letters or the words settle it. The model takes Tanglish for Hindi."""
+    if re.search("[\u0900-\u097f]", text):
+        return "hi"
+    return "ta" if re.search("[\u0b80-\u0bff]", text) or TANGLISH.search(text) else None
+
+
 def understand(text: str) -> Understood:
     line = json.loads(ollama.ask([{"role": "system", "content": PROMPT}, {"role": "user", "content": "Message: " + text}],
                                  schema=SCHEMA, timeout_s=5.0, max_tokens=120))
@@ -71,14 +90,13 @@ def understand(text: str) -> Understood:
     if not match:
         raise ValueError("unexpected answer")
     language, intent, facts, day, question = match[1], match[2], match[3], match["day"], match["question"]
-    if re.search("[\u0900-\u097f]", text):  # the script settles it
-        language = "hi"
-    elif re.search("[\u0b80-\u0bff]", text):
-        language = "ta"
     pairs = dict(fact.split("=", 1) for fact in facts.split(", ") if "=" in fact)
     fields = valid_fields({k: _value(k, v) for k, v in pairs.items()})
     if fields and intent == "records":
         intent = "talk"  # they are telling, not asking
+    misread = bool(intent in ("question", "off_topic") and TANGLISH.search(text) and _TELLING.search(text) and not _ASKING.search(text))
+    if misread:
+        intent = "talk"  # the model invents a question for "going to the shop to get milk"
     if fields and day == "none":
         day = "today"  # facts always belong to some day
-    return Understood(language, intent, day, fields, question.strip() or text)
+    return Understood(typed_language(text) or language, intent, day, fields, question.strip() or text, misread)
