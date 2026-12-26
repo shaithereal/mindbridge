@@ -30,6 +30,15 @@ class TestDemo(DemoCase):
                              ("my day was fine I suppose", "talk")):
             self.assertEqual(self.say(sid, text, intent=intent, day="none")["text"], self.answer)
 
+    def test_a_goodbye_gets_the_fixed_warm_line(self):
+        """The 4B model rambled here: four sentences for "good night"."""
+        lines = self.engine.content["talk_later"]
+        for text, want in (("ok bye", "bye"), ("good night", "bye"), ("sari bye", "bye"), ("talk later", "ask")):
+            with self.subTest(text):
+                r = self.say(self.start()[0], text)
+                self.assertEqual((r["original"] or r["text"], r["resources"]), (lines[want]["en"], []))
+        self.assertEqual(self.model.call_count, 0)
+
     def test_crisis_never_reaches_the_free_model(self):
         for text in (RS2_TEXT, RS3_TEXT):
             r = self.say(self.start()[0], text)

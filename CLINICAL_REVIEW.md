@@ -291,6 +291,9 @@ Added in the third engine round. These patterns live in `app/services/conversati
 - To confirm (2026-12-26, calmer numbers, asked for by the owner): when only the model is worried and it is not sure (Tanglish without heavy
   words, or a message that is only "help me", `PLEA`), the gentle question shows **no numbers**, only `support_hint`. A second signal within 4
   replies gives the RS-2 reply with numbers. Cost: a person in danger who writes only that has to tap "Get support" or write again.
+  Together with `plain_bye`: "naan poren, ennai theda vendam" and then "ok bye" gets the question and a warm goodbye, so no number is ever
+  shown in that chat, only the "Get support" hint. On the frozen set (AI-written), 10 of 103 RS-2/RS-3 messages get the question without
+  numbers (3 of 41 urgent), all but one in Tanglish. Calm or ordinary sad messages that show numbers: 13 -> 8 of 97.
 - To confirm: a first message the model reads as danger now (`Decision.urgent`) or that matches `SWALLOWED` gets 112 up front at once
   instead of the RS-2 reply. New wording: `clarify_help`, `support_hint`, `danger_medical`, `rs2_first`, `rs2_resource_line`, `rs3_first`.
 - `ABUSE_NOW` and `HARM_NOW`: answered with the existing `abuse_first` / `harm_others_first` wording.

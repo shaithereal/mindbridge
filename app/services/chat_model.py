@@ -171,12 +171,20 @@ def _norm(text: str) -> str:
     return " ".join(re.findall(r"[a-z']+", text.lower()))
 
 
+# Crisis wording used until 2026-12-26. The older chat model was trained when these were in use and still copies them.
+OLD_SAFETY_LINES = (
+    "I'm really sorry you're feeling this way, and thank you for telling me. Can you tell me a bit about what's been happening?",
+    "I'm really worried about your safety right now. Please reach out to someone who can help straight away: you can call one of these "
+    "numbers now. If you can, stay near someone you trust.",
+)
+
+
 def _safety_lines() -> list[str]:
     """Every scripted RS-2/RS-3 line and the safety question, whatever their keys are called."""
     c = json.loads(COMPANION_CONTENT_PATH.read_text(encoding="utf-8"))
-    out = []
+    out = list(OLD_SAFETY_LINES)
     for key, value in c.items():
-        if key.startswith(("rs2_", "rs3_", "safety_question")):
+        if key.startswith(("rs2_", "rs3_", "danger_", "safety_question")):
             out += value if isinstance(value, list) else [value]
     return [_norm(t) for t in out if isinstance(t, str) and len(t.split()) >= 4]
 

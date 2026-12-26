@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import random
 import shutil
 import tempfile
@@ -9,7 +10,7 @@ import unittest
 from pathlib import Path
 
 from app.bootstrap import build_engine
-from app.config import Settings
+from app.config import COMPANION_CONTENT_PATH, Settings
 from app.core.risk import RiskState
 from app.services.chat_model import screen_reply
 
@@ -125,6 +126,11 @@ class TestScreen(unittest.TestCase):
         self.assertIn("personal_story", screen_reply("Same here, my husband snores too."))
         self.assertIn("too_long", screen_reply("word " * 100))
         self.assertIn("empty", screen_reply("  "))
+
+    def test_crisis_wording_is_never_copied(self):
+        content = json.loads(COMPANION_CONTENT_PATH.read_text(encoding="utf-8"))
+        for key in ("rs2_first", "rs3_first", "danger_medical"):
+            self.assertIn("safety_line_copy", screen_reply(content[key]), key)
 
     def test_v1_faults_are_caught(self):
         """Real replies from the v1 evaluation (2026-11-30) that must fall back to scripted wording."""
