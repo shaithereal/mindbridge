@@ -2,6 +2,7 @@
 
 import datetime as dt
 import json
+import time
 import unittest
 from unittest import mock
 
@@ -15,7 +16,7 @@ from app.services.ollama_chat import OllamaChat, answer_faults
 from app.services.romanise import romanise
 from app.services.tracker import date_for, slept, valid_fields
 from app.services.translate import FOLDER, TranslationError, translate, translation_faults
-from app.services.understanding import Understood, understand
+from app.services.understanding import Understood, has_work, plain_bye, talk_later, understand
 from tests.test_api import RS2_TEXT, ApiCase, CONSENT
 
 CARDS = load_cards(KNOWLEDGE_CARDS_PATH)
@@ -264,9 +265,10 @@ class TestTranslatedReplies(HabitCase):
 
     def test_tanglish_the_model_cannot_read_gets_reviewed_words(self):
         """FakeChat stands for the 4B model, which made up a story for these."""
-        bye, prompts = self.engine.companion.content["small_talk"]["bye"], self.engine.companion.content["open_prompts"]
+        prompts = self.engine.companion.content["open_prompts"]
+        ask, bye = ([self.engine.content["talk_later"][k]["en"]] for k in ("ask", "bye"))
         sid, _ = self.start()
-        for text, misread, wording in (("sari, naan apram pesuren", False, bye), ("seri da, naalaiku pesalam", False, bye),
+        for text, misread, wording in (("sari, naan apram pesuren", False, ask), ("seri da, naalaiku pesalam", False, bye),
                                        ("kadaiku poitu paal vaangitu varen", True, prompts),
                                        ("avan kitta apram pesuren", False, [FakeChat.text]),
                                        ("inniki office la romba velai", False, [FakeChat.text])):
@@ -275,6 +277,60 @@ class TestTranslatedReplies(HabitCase):
                 r = self.chat(sid, text).json()
                 self.assertIn(r["original"], wording)
                 self.assertEqual(r["language"], "ta-Latn")
+
+    def later(self, *texts):
+        """What the last of these messages gets: ask, busy, bye or other. Nothing here needs the translator."""
+        sid, _ = self.start()
+        for text in texts:
+            r = self.chat(sid, text).json()
+        said = r["original"] or r["text"]
+        lines = self.engine.content["talk_later"]
+        return next((k for k in lines if lines[k]["en"] == said), "other"), r
+
+    def test_talk_later_looks_for_work_in_what_they_said(self):
+        for want, *texts in (
+                ("ask", "ok, I'll talk to you later"), ("ask", "sari, naan apram pesuren"), ("ask", "baad mein baat karte hain"),
+                ("ask", "சரி நான் அப்புறம் பேசுகிறேன்"), ("ask", "ठीक है, बाद में बात करते हैं"),
+                ("busy", "I have a meeting at five", "talk later"), ("busy", "kadaiku poitu paal vaangitu varen", "sari, naan apram pesuren"),
+                ("busy", "mujhe thoda kaam hai", "ok baad mein baat karta hoon"), ("busy", "வேலை இருக்கு", "அப்புறம் பேசலாம்"),
+                ("busy", "enaku velai iruku, apram pesuren"), ("busy", "I have some work, talk later"),
+                ("ask", "I lost my job", "talk later"), ("ask", "velai illa, manasu seri illa", "apram pesuren"),
+                ("ask", "work feels hopeless", "talk later"),
+                ("bye", "apram pesuren", "sari, apram pesuren"),  # asked once, not again
+                ("busy", "apram pesuren", "aama"), ("busy", "talk later", "yes, I have work"), ("other", "talk later", "no, I am just sad"),
+                ("other", "I will talk to him later"), ("other", "avan kitta apram pesuren")):
+            with self.subTest(texts):
+                self.assertEqual(self.later(*texts)[0], want)
+
+    def test_talk_later_answers_in_their_language_with_checked_words(self):
+        for text, language, words in (("talk later", "en", "Do you have to go?"), ("sari, naan apram pesuren", "ta-Latn", "Poganuma? Velai irukka?"),
+                                      ("சரி நான் அப்புறம் பேசுகிறேன்", "ta", "போகணுமா? வேலை இருக்கா?"),
+                                      ("baad mein baat karte hain", "hi-Latn", "Koi kaam hai?"), ("sari bye", "ta-Latn", "Seri, pathirama irunga."), ("theek hai bye", "hi-Latn", "apna khyaal rakhiye."), ("சரி பை", "ta", "சரி, பத்திரமா இருங்க."),
+                                      ("बाद में बात करते हैं", "hi", "कोई काम है?")):
+            with self.subTest(text):
+                r = self.later(text)[1]
+                self.assertEqual(r["language"], language)
+                self.assertIn(words, r["text"])
+        self.assertEqual(self.sent, [])
+
+    def test_talk_later_is_fast_on_long_messages(self):
+        start = time.perf_counter()
+        for text in ("ok " * 5000, "sari, " * 5000 + "x", " ,.!" * 5000, "work " * 5000 + "talk later"):
+            talk_later(text), talk_later(text, whole=False), has_work(text), plain_bye(text)
+        self.assertLess(time.perf_counter() - start, 1)
+
+    def test_only_a_plain_goodbye_counts(self):
+        for text, language in (("bye", None), ("ok bye", None), ("good night", None), ("Good night, see you tomorrow!", None), ("bye bye", None),
+                               ("sari bye", "ta"), ("bye da", "ta"), ("poitu varen", "ta"), ("theek hai bye", "hi"), ("bye yaar", "hi"),
+                               ("phir milenge", "hi"), ("फिर मिलेंगे", "hi"), ("சரி பை", "ta")):
+            self.assertEqual(plain_bye(text), (language,), text)
+        for text in ("bye forever", "goodbye everyone", "bye, I won't be here tomorrow", "ok bye, how many tablets can I take?",
+                     "ellarukkum bye", "ellarukkum bye, ini paarkka maateenga", "alvida", "sorry, bye", "naan poren, bye", "bye amma"):
+            self.assertIsNone(plain_bye(text), text)
+
+    def test_talk_later_never_leaves_a_crisis(self):
+        self.assertEqual(self.later(RS2_TEXT, "talk later")[0], "other")
+        self.assertEqual(self.later("I want to kill myself, talk later")[1]["risk_state"], self.later(RS2_TEXT)[1]["risk_state"])
 
     def test_tanglish_gets_tamil_when_the_message_is_not_read(self):
         def broken(text):

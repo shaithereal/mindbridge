@@ -123,7 +123,7 @@ With the reviewer key (in `MINDBRIDGE_REVIEW_KEY`, or printed in the server wind
 .venv\Scripts\python -m unittest discover -s tests
 ```
 
-607 tests: safety rules (English, Hindi, Tamil, Hinglish/Tanglish, mixed), the explore step and crisis
+613 tests: safety rules (English, Hindi, Tamil, Hinglish/Tanglish, mixed), the explore step and crisis
 replies, fixed answers, elevated/impulsive-state handling, 31 scripted multi-turn conversations, the
 chat-model reply checks, exercises and follow-ups, the API and privacy, training data and checkpoints. Last stress test of 65 everyday and 30 risky messages: **0 false safety questions**, 28 of
 30 risky messages caught after a low start.
