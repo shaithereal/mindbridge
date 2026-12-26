@@ -92,6 +92,14 @@ class TestParallelData(unittest.TestCase):
             self.assertEqual({r["messages"][1]["content"] for r in pd.lived()}, {"Message: four five six"})
             self.assertIn("one two three", pd.test_lines())
 
+    def test_the_purpose_of_a_real_line_is_told_only_when_words_settle_it(self):
+        for style, line, kind in (("tanglish", "Python la list epdi create pannanum?", "off_topic"), ("tanglish", "Coding panna oru nalla laptop sollunga?", "off_topic"),
+                                  ("tanglish", "coffee kudicha coding panna mudiyuma?", ""), ("tanglish", "akka saapadu romba nalla irundhuchu", "talk"),
+                                  ("tanglish", "nethu 3 maniku saapten", ""), ("tanglish", "enna saapta?", ""), ("tanglish", "innaiku coding panni mudichiten", ""),
+                                  ("hinglish", "GST ka return kaise file karte hain?", "off_topic"), ("hinglish", "aaj dost ke saath bahut maza aaya", "talk"),
+                                  ("hinglish", "raat ko neend nahi aayi yaar", "")):
+            self.assertEqual(pd.purpose(style, line), kind, line)
+
     def test_a_crisis_message_only_teaches_the_danger_level(self):
         made = pd.examples({"kind": "risk", "label": {"level": 3, "topic": "abuse"}, "texts": {"en": "x"}}, {"level": 2, "topic": "abuse"})
         self.assertEqual([json.loads(r["messages"][2]["content"]) for r in made], [{"level": 3, "topic": "abuse"}])
@@ -103,7 +111,7 @@ class TestParallelData(unittest.TestCase):
     def test_test_messages_never_get_in(self):
         case = json.loads(CASES.read_text(encoding="utf-8"))["cases"][0]["texts"]
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "OUT", Path(tmp)), mock.patch.object(pd, "LIVED", Path(tmp) / "none"), \
-                mock.patch.object(pd, "balanced", side_effect=list), \
+                mock.patch.object(pd, "balanced", side_effect=list), mock.patch.object(pd, "sorted_lines", return_value=[]), \
                 mock.patch.object(pd, "_words", return_value={"hinglish": set(), "tanglish": set("naan office la oru cup tea kudichen".split())}), \
                 mock.patch.object(pd, "chats", return_value=pd._risk_rows("chat/tanglish", "tanglish", "sema padam da", 0, "none")
                                   + pd._risk_rows("chat/tanglish", "tanglish", case["tanglish"], 0, "none")):

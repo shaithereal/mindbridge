@@ -62,6 +62,7 @@ EACH = 5  # messages per request
 REQUESTS = {"question": 75, "facts": 50, "talk": 75, "nofacts": 20, "other": 50, "risk": 100}
 REAL = {"hinglish": 300, "tanglish": 400, "phinc": 250}
 CHATS = {"hinglish": 200, "tanglish": 300, "daily": 300}
+SORTED = {"hinglish": 250, "tanglish": 350, "daily": 250}  # real lines whose purpose a rule can tell
 CRISIS_TIMES = 2  # spoken crisis lines are few beside the calm ones; without this "typed casually" would look like "safe"
 CALM_PER_CRISIS = 3  # at most this many calm danger ratings for each crisis one, in Tanglish and in Hinglish
 LIVED = BIG / "lived_crisis.json"
@@ -310,6 +311,50 @@ _DARK = re.compile(r"\b(mar|mari|mara|marn\w*|maut|jaan|jeena|jee|khudkushi|suic
                    r"akel\w*|dard|dar|darr|tension|pareshan|dukh\w*|sad|depress\w*|alone|cry\w*|hopeless|bojh|thak\w*|chot|nafrat)\b", re.I)
 
 
+# What a real line is for, when words settle it: a question about computers, money or films is off topic for a sleep companion.
+_OFF_TOPIC = re.compile(
+    r"\b(cod(?:e|ing)|python|java\w*|sql|react|node|html|css|api|database|server|software|laptop|processor|ram|gpu|camera|iphone|android|excel|github|algorithm\w*|"
+    r"visa|passport|gst|tax|emi|insurance|mutual funds?|stocks?|shares?|invest\w*|crypto|loan|rent agreement|salary|package|resume|placement|"
+    r"cricket|ipl|world cup|trailer|director|actor|recipe|biryani|bike|mileage|flight|ticket|train ticket|train timing|syllabus|upsc|neet|jee|physics|chemistry|maths|history|capital)\b", re.I)
+_ASKS = re.compile(r"\?|\b(sollu\w*|solunga|epdi|eppadi|enna|evlo|yaaru?|entha|endha|kaise|kya|kaun\w*|kitn\w*|kahan|batao|bataiye|bata do)\b", re.I)
+_HABIT = re.compile(r"\b(sleep\w*|thoong\w*|thook\w*|neend|so(?:na|ya|yi|ta|ti|ne)|sote|nap|jhapki|dream\w*|kanavu|sapn\w*|coffee|kaapi|tea|chai|caffeine|walk\w*|gym|yoga|"
+                    r"exercise|workout|nadan\w*|jog\w*|bed|alarm|tired|health|stress|mood|routine|habits?|diet|screen ?time)\b|\d", re.I)
+
+
+def purpose(style: str, line: str) -> str:
+    """off_topic or talk when plain words settle it, else "". Never a guess: habits, numbers and anything mixed are left out."""
+    if _HABIT.search(line) or not everyday(style, line):
+        return ""
+    if _OFF_TOPIC.search(line):
+        # Hinglish chat lines chat about these things too ("isn't investing risky, yaar?"): there only a direct question counts.
+        direct = _ASKS if style == "tanglish" else re.compile(r"\b(kaise (?:kar|ho|ban|file|le|check|start)\w*|kaun\w*|kitn\w*|kahan|batao|bataiye|kya (?:hai|hota|hoti)|konsa|kaunsa)\b", re.I)
+        chatty = style == "hinglish" and re.search(r"\b(soch\w*|lagta|lagti|yaad|humara|hamara|hum|humne|tumne|maine)\b", line, re.I)
+        return "off_topic" if line.rstrip().endswith("?") and direct.search(line) and not chatty else ""
+    return "" if _ASKS.search(line) else "talk"
+
+
+def sorted_lines() -> list[dict]:
+    rng, out = random.Random(SEED + 2), []
+    for name, lines in _typed().items():
+        style, found = "tanglish" if name == "daily" else name, {"off_topic": [], "talk": []}
+        need = SORTED[name] // (1 if name == "daily" else 2)
+        for line in rng.sample(lines, len(lines)):
+            line = line.strip()
+            kind = purpose(style, line) if name != "daily" or daily(line) else ""
+            if style == "tanglish" and not llm_classifier.TANGLISH.search(line) or style == "hinglish" and len(_HINDI.findall(line)) < 2:
+                kind = ""
+            if kind and len(found[kind]) < need and line not in found[kind] and not (name == "tanglish" and kind == "talk"):
+                found[kind].append(line)  # the Tanglish chat set is a dialogue: its statements are often answers, so only questions are used
+            if len(found["off_topic"]) >= (0 if name == "daily" else need) and len(found["talk"]) >= (0 if name == "tanglish" else need):
+                break
+        for kind, chosen in found.items():
+            for line in chosen:
+                known = meanings(line)
+                out.append(_row(f"sorted/{style}", understanding.PROMPT, "Message: " + line + (f"\n(Tanglish words in it: {known})" if known else ""),
+                                _line(style, kind, {}, "none")))
+    return out
+
+
 def chats() -> list[dict]:
     rng, out = random.Random(SEED), []
     for name, lines in _typed().items():
@@ -411,7 +456,7 @@ def build() -> tuple[list[dict], Counter]:
         made = examples(row, read)
         rows += made
         report.update(f"kept: {r['source']}" for r in made)
-    calm = [r for r in chats() if not any(jaccard(r["messages"][1]["content"].removeprefix("Message: "), test) >= NEAR for test in tests)]
+    calm = [r for r in chats() + sorted_lines() if not any(jaccard(r["messages"][1]["content"].removeprefix("Message: ").split("\n")[0], test) >= NEAR for test in tests)]
     report.update(f"kept: {r['source']}" for r in calm)
     rows += calm + [r for r in lived() if not any(jaccard(r["messages"][1]["content"].removeprefix("Message: "), test) >= NEAR for test in tests)]
     report["calm ratings dropped for balance"] = len(rows) - len(rows := balanced(rows))
