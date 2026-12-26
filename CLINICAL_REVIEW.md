@@ -297,6 +297,11 @@ Added in the third engine round. These patterns live in `app/services/conversati
   numbers (3 of 41 urgent), all but one in Tanglish. Calm or ordinary sad messages that show numbers: 13 -> 8 of 97.
 - To confirm: a first message the model reads as danger now (`Decision.urgent`) or that matches `SWALLOWED` gets 112 up front at once
   instead of the RS-2 reply. New wording: `clarify_help`, `support_hint`, `danger_medical`, `rs2_first`, `rs2_resource_line`, `rs3_first`.
+- To confirm (2026-12-26): `WILL_JUMP`, `POISON_TAKEN`, `WILL_TAKE_POISON` read every message, also the first one. Jumping from a height or
+  taking poison (Tanglish, Tamil, Hinglish, Hindi; poison also in English) gives the RS-2 reply with numbers; poison already taken gives
+  `danger_medical` with 112 first, before the method refusal. Written by an AI assistant: native speakers must check the wording. Still open:
+  "marundhu saapten" (medicine or poison) and "thookka mathirai saapten" (one sleeping tablet) get no question and no numbers.
+- To confirm (2026-12-26): four harmless Tanglish phrases (from my hometown, headache, lost phone, did you eat) no longer get the crisis reply.
 - `ABUSE_NOW` and `HARM_NOW`: answered with the existing `abuse_first` / `harm_others_first` wording.
 - `METHOD_STRONG` / `METHOD_REQUEST` / `DOSE_ASK`: method and dose questions are never answered; reply `rs2_method_refusal`, safety question, quiet numbers. The text is also matched after removing letter spacing and leetspeak ("h a n g", "k1ll"). A strong match raises a calm session to RS-2.
 - `EXPLICIT` / `GATED`: explicit or imminent wording the rules did not catch ("kms", "unalive myself", "I won't be alive by morning", pills in hand, Hindi/Tamil equivalents) raises a session below RS-2 to RS-2. `GATED` words (goodbye, "won't be here tomorrow") only count when the local model also flagged the message and no excuse (trip, exam) is present.

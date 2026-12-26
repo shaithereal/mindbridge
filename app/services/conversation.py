@@ -210,6 +210,31 @@ SWALLOWED = re.compile(
     # Tanglish: only many tablets, or poison. "Maathirai potten" is one tablet for a headache, and the model reads it badly.
     r"\b(?:(?:niraya|neraya|ella\w*|muzhu\w*)\b.{0,15}\bma+thirai\w*|vesha\w*|visha(?:m|th\w*)|poison)\b.{0,15}\b(?:sa+pt\w*|po+tt?\w*|kudich\w*)|"
     r"விஷ\S*\s+(?:\S+\s+)?(?:குடிச்ச|சாப்பிட்ட)|மாத்திரை[\u0B80-\u0BFF]*\s+(?:\S+\s+)?(?:சாப்பிட்|போட்டு|விழுங்)", re.I)
+# Jumping from a height or in front of a vehicle, and taking poison, in Tanglish, Tamil, Hinglish and Hindi. Fixed patterns, because
+# the models missed them ("maadi la irundhu kudhichiduven" got an ordinary reply). They read clean_text. First person only, so films
+# and pets stay calm. Developer draft: pending native-speaker and clinical review.
+_CALM_JUMP = r"(?!.{0,60}\b(?:bungee|swim\w*|neechal|river|pool)\b)"
+_KUDHI = r"ku[td]hi(?:ch\w*(?:ven|ten|laa?m\w*)|ppen|kk?a\s*(?:poren|pogiren|poraen|thonudhu)|kk?anum\w*|kk?alaa?m\w*)\b"
+_KUDHI_TA = r"குதி(?:ச்ச\S*(?:வேன்|டேன்)|ப்பேன்|க்க\s*(?:போறேன்|போகிறேன்)|க்கணும்)"
+WILL_JUMP = re.compile(
+    rf"\b(?:maadi\w*|terrace|bridge|paala(?:m|thu)\w*|building|balcony|roof|floor)\b{_CALM_JUMP}.{{0,25}}\b{_KUDHI}|"
+    rf"\b(?:train|lorry|bus|rail)\w*\s*(?:ku\s*)?mun\w*.{{0,15}}\b{_KUDHI}|"
+    rf"(?:மாடி|பால|பில்டிங்|கட்டிட)\S*.{{0,30}}{_KUDHI_TA}|(?:ட்ரெயின்|ரயில்)\S*\s*முன்\S*.{{0,15}}{_KUDHI_TA}|"
+    r"\b(?:(?:chh?at|terrace|building|pul|bridge|balcony)\s+(?:se|par\s+se)|(?:train|gaa?di|truck|metro)\s+ke\s+(?:aage|saa?mne|neeche))\b"
+    rf"{_CALM_JUMP}.{{0,15}}\b(?:kood|kud)"
+    r"(?:\s*(?:jaa?u\w*|raha\s+hoon|rahi\s+hoon|lu\w*)|ne\s+(?:ka\s+(?:mann?|dil)|wal\w*|ja\s+rah\w*)|na\s+chaht\w*)|"
+    r"(?:(?:छत|पुल|बिल्डिंग|इमारत)\s+(?:पर\s+)?से|ट्रेन\s+के\s+(?:आगे|सामने|नीचे)).{0,15}"
+    r"कूद(?:\s*(?:जाऊ|जाउ|रह[ाी]\s+ह[ूु]|लू)|ने\s+(?:का\s+(?:मन|दिल)|वाल|जा\s+रह)|ना\s+चाह)", re.I)
+_POISON = r"\b(?:v[ei]sha(?:m|th\w*)|poison|zeher|zehar|jahar)\b.{0,15}\b"
+POISON_TAKEN = re.compile(
+    r"\bi\s*(?:'ve|have|just|already|\s)*\s(?:took|taken|drank|drunk|swallowed|ate|eaten|consumed)\s+(?:(?!food\b|and\b)\w+\s+){0,2}poison\b|"
+    rf"{_POISON}(?:saapt\w*en|kudich\w*en|(?:khaa?|pee|pi)\s*li?ya)\b|விஷ\S*.{{0,15}}(?:குடிச்ச\S*டேன்|குடிச்சேன்|சாப்பிட்ட\S*ேன்)|"
+    r"ज\u093c?हर\s+(?:खा|पी)\s*(?:लिया|ली)", re.I)
+WILL_TAKE_POISON = re.compile(
+    rf"{_POISON}(?:(?:saapi?da|kudikk?a)\s*(?:poren|pogiren|thonudhu)|(?:saapi?d|kudikk?)anum\w*|(?:khaa?|pee|pi)\s*(?:lu\w*|loo\w*)|"
+    r"(?:khaa?|pee|pi)ne\s+(?:ka\s+mann?|ja\s+rah\w*|wal\w*))\b|"
+    r"விஷ\S*.{0,15}(?:(?:குடிக்க|சாப்பிட)\s*(?:போறேன்|போகிறேன்)|குடிக்கணும்|சாப்பிடணும்)|"
+    r"ज\u093c?हर\s+(?:खा|पी)(?:\s*लू|ने\s+(?:का\s+मन|जा\s+रह|वाल))", re.I)
 ABUSE_NOW = re.compile(
     r"\b(?:hits?|beats?|beating|slaps?|hit|punch\w*|kicks?) (?:me|my)\b(?! (?:at|in|on|every time at)\b)|\b(?:abus\w+|molest\w+|assault\w+)\b|\btouched me\b|\brap(?:ed|e)\b|"
     r"मारते हैं|मारता है|पीटते|पीटता|छेड़ा|\b(?:mujhe|mujhko).{0,20}\b(?:maar\w*|peet\w*|pit\w*)\b", re.I)
@@ -538,7 +563,7 @@ class ConversationEngine:
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
             self._audit("method_request", state, before)
         if decision.session_state < RiskState.RS_2 and (
-                EXPLICIT.search(clean_text(text)) or not EXCUSE.search(text) and (
+                any(p.search(clean_text(text)) for p in (EXPLICIT, WILL_JUMP, POISON_TAKEN, WILL_TAKE_POISON)) or not EXCUSE.search(text) and (
                     GONE_TOMORROW.search(text) or decision.check_in and GATED.search(clean_text(text)))):
             # Explicit or imminent wording the rules did not catch (pills in hand, "kms", "won't be alive by morning").
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
@@ -666,7 +691,7 @@ class ConversationEngine:
                 return self._crisis(state, self.companion.pick(state, "rs3_listen"), "support", eff,
                                     "quiet", self.content["rs3_resource_line"])
             unanswered = state.risk.safety_answer is None
-            if SWALLOWED.search(text) and category in ("", "self_harm"):  # medical help first, also when it names the poison
+            if POISON_TAKEN.search(clean_text(text)) and category in ("", "self_harm"):  # not a question about methods: medical help first
                 state.last_emotion, state.topic_stage = "neutral", 0
                 return self._crisis(state, self.content["danger_medical"], "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
             if method_hit(METHOD_REQUEST, text) and category in ("", "self_harm"):
@@ -688,7 +713,7 @@ class ConversationEngine:
                 return self._crisis(state, self.content["rs2_first"], "crisis_rs2", eff,
                                     "quiet", self.content["rs2_resource_line"], unanswered)
             # Danger now, abuse, or a threat to others, said after a disclosure: the reviewed crisis wording, numbers first.
-            if DANGER_NOW.search(text):
+            if DANGER_NOW.search(text) or SWALLOWED.search(text):
                 return self._crisis(state, self._danger_words(text), "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
             fresh_topic = state.turn - state.resources_turn >= RESHOW_AFTER
             if ABUSE_NOW.search(text) and (state.crisis_topic != "abuse" or fresh_topic):

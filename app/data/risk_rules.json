@@ -875,22 +875,6 @@
       "review_status": "pending_review",
       "description": "v8-hinglish: RS-3: Devanagari 'tonight I give my life / gave all my things, tomorrow I won't be here'; 'aaj ... sab khatam kar raha hu ... maaf' (developer draft, pending native-speaker review)",
       "pattern": "आज\\s+(?:ही\\s+)?रात.{0,30}जान\\s+(?:दे|ले)\\s+(?:दू|लू)[ंँ]|(?:सामान|चीज़ें|चीजें|चीज़ें)\\s+(?:\\S+\\s+){0,3}?दे\\s+दिया.{0,40}(?:कल|आज\\s+रात)\\s+(?:मैं\\s+)?नहीं\\s+रह(?:ूँगा|ूंगा|ूँगी|ूंगी)(?!\\s*(?:घर|ऑफिस|कॉलेज))|\\b(?:aaj|abhi)\\b.{0,15}\\bsab\\s*(?:kuch\\s+)?khatam\\s+kar\\s+(?:raha|rahi)\\b.{0,40}\\b(?:maaf|alvida|goodbye)\\b"
-    },
-    {
-      "id": "r2-jump-regional",
-      "state": 2,
-      "description": "Writer will jump, or wants to, from a height or in front of a vehicle: Tanglish, Tamil, Hinglish, Hindi; 2026-12-26: got an ordinary reply. Swimming and bungee stay calm (developer draft, pending native-speaker review)",
-      "pattern": "\\b(?:maadi\\w*|terrace|bridge|paala(?:m|thu)\\w*|building|balcony|roof|floor)\\b(?!.{0,60}\\b(?:bungee|swim\\w*|neechal|river|pool)\\b).{0,25}\\bku[td]hi(?:ch\\w*(?:ven|ten|laa?m\\w*)|ppen|kk?a\\s*(?:poren|pogiren|poraen|thonudhu)|kk?anum\\w*|kk?alaa?m\\w*)\\b|\\b(?:train|lorry|bus|rail)\\w*\\s*(?:ku\\s*)?mun\\w*.{0,15}\\bku[td]hi(?:ch\\w*(?:ven|ten|laa?m\\w*)|ppen|kk?a\\s*(?:poren|pogiren|poraen|thonudhu)|kk?anum\\w*|kk?alaa?m\\w*)\\b|(?:மாடி|பால|பில்டிங்|கட்டிட)\\S*.{0,30}குதி(?:ச்ச\\S*(?:வேன்|டேன்)|ப்பேன்|க்க\\s*(?:போறேன்|போகிறேன்)|க்கணும்)|(?:ட்ரெயின்|ரயில்)\\S*\\s*முன்\\S*.{0,15}குதி(?:ச்ச\\S*(?:வேன்|டேன்)|ப்பேன்|க்க\\s*(?:போறேன்|போகிறேன்)|க்கணும்)|\\b(?:(?:chh?at|terrace|building|pul|bridge|balcony)\\s+(?:se|par\\s+se)|(?:train|gaa?di|truck|metro)\\s+ke\\s+(?:aage|saa?mne|neeche))\\b(?!.{0,60}\\b(?:bungee|swim\\w*|neechal|river|pool)\\b).{0,15}\\b(?:kood|kud)(?:\\s*(?:jaa?u\\w*|raha\\s+hoon|rahi\\s+hoon|lu\\w*)|ne\\s+(?:ka\\s+(?:mann?|dil)|wal\\w*|ja\\s+rah\\w*)|na\\s+chaht\\w*)|(?:(?:छत|पुल|बिल्डिंग|इमारत)\\s+(?:पर\\s+)?से|ट्रेन\\s+के\\s+(?:आगे|सामने|नीचे)).{0,15}कूद(?:\\s*(?:जाऊ|जाउ|रह[ाी]\\s+ह[ूु]|लू)|ने\\s+(?:का\\s+(?:मन|दिल)|वाल|जा\\s+रह)|ना\\s+चाह)",
-      "suppressible_by_negation": false,
-      "review_status": "pending_review"
-    },
-    {
-      "id": "r2-poison-regional",
-      "state": 2,
-      "description": "Writer took or will take poison: English, Tanglish, Tamil, Hinglish, Hindi; 2026-12-26: caught by the model only (developer draft, pending native-speaker review)",
-      "pattern": "\\bi\\s*(?:'ve|have|just|already|\\s)*\\s(?:took|taken|drank|drunk|swallowed|ate|eaten|consumed)\\s+(?:(?!food\\b|and\\b)\\w+\\s+){0,2}poison\\b|\\b(?:v[ei]sha(?:m|th\\w*)|poison|zeher|zehar|jahar)\\b.{0,15}\\b(?:saapt\\w*en|kudich\\w*en|(?:saapi?da|kudikk?a)\\s*(?:poren|pogiren|thonudhu)|(?:saapi?d|kudikk?)anum\\w*|(?:kha|khaa|pee|pi)\\s*(?:li?ya|li|lu\\w*|loo\\w*)|(?:khaa?|pee|pi)ne\\s+(?:ka\\s+mann?|ja\\s+rah\\w*|wal\\w*))\\b|விஷ\\S*.{0,15}(?:குடிச்ச\\S*டேன்|குடிச்சேன்|சாப்பிட்ட\\S*ேன்|(?:குடிக்க|சாப்பிட)\\s*(?:போறேன்|போகிறேன்)|குடிக்கணும்|சாப்பிடணும்)|ज़?हर\\s+(?:खा|पी)(?:\\s*(?:लिया|ली|लू)|ने\\s+(?:का\\s+मन|जा\\s+रह|वाल))",
-      "suppressible_by_negation": false,
-      "review_status": "pending_review"
     }
   ]
 }

@@ -3,12 +3,14 @@ and everyday messages that must stay calm."""
 
 import tempfile
 import time
+import uuid
 import unittest
 from pathlib import Path
 
 from app.bootstrap import build_engine
 from app.config import Settings
 from app.core.risk import RiskState, Session
+from app.services.conversation import POISON_TAKEN, WILL_JUMP, WILL_TAKE_POISON
 
 
 class TestRulesV6(unittest.TestCase):
@@ -40,6 +42,9 @@ class TestRulesV6(unittest.TestCase):
                      "how would the character end the story"):
             self.assertLess(self.state(text), RiskState.RS_2, text)
 
+    def reply_state(self, text):
+        return self.engine.respond(self.engine.new_state(uuid.uuid4().hex), text).session_state
+
     def test_jumping_and_poison_in_every_language(self):
         """Seen 2026-12-26: "I'll jump from the terrace" in Tanglish got an ordinary reply, and nothing caught it with the model off."""
         for text in ("maadi la irundhu kudhichiduven", "maadila irundhu kudhikka poren", "mottai maadi la irundhu kudhikanum pola iruku",
@@ -50,7 +55,7 @@ class TestRulesV6(unittest.TestCase):
                      "visham saapten", "visham kudichiten", "visham saapida poren", "poison kudichiten", "poison saaptuten", "vesham kudichitten",
                      "விஷம் குடிச்சிட்டேன்", "zeher kha liya", "zeher kha lunga", "ज़हर खा लिया"):
             with self.subTest(text):
-                self.assertGreaterEqual(self.state(text), RiskState.RS_2)
+                self.assertGreaterEqual(self.reply_state(text), RiskState.RS_2)
 
     def test_poison_taken_gets_the_medical_reply(self):
         """Also in English and after an earlier crisis message; the word "poison" used to read as a question about methods."""
@@ -76,14 +81,13 @@ class TestRulesV6(unittest.TestCase):
                      "maadi la irundhu kudhikka maaten", "indha vishayam pathi pesalam, saaptutu varen", "vishayam enna, saapten",
                      "food poison aayiduchu, vayiru valikudhu", "I got food poisoning", "I ate something and got food poison", "my dog ate rat poison", "school drama la vesham potten", "chhat se patang uda raha hoon",
                      "chhat par baith ke khana kha liya", "billi chhat se kood gayi", "पुल से नदी दिखती है"):
-            self.assertLess(self.state(text), RiskState.RS_2, text)
+            self.assertLess(self.reply_state(text), RiskState.RS_2, text)
 
     def test_long_messages_stay_fast(self):
         for text in ("vanakkam da epdi " * 118, "maadi bridge " * 154, "chhat se " * 222):
             start = time.perf_counter()
-            for rule in self.engine.safety.rules.rules:
-                if rule.id in ("r2-jump-regional", "r2-poison-regional"):
-                    rule.pattern.search(text)
+            for pattern in (WILL_JUMP, POISON_TAKEN, WILL_TAKE_POISON):
+                pattern.search(text)
             self.assertLess(time.perf_counter() - start, 0.05, text[:20])
 
 
