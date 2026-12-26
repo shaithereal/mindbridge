@@ -50,6 +50,8 @@ TRAINING_DIR = BASE_DIR / "training_data"
 TEST_DIR = BASE_DIR / "tests" / "data"
 SENTIMENT_CSV = VAR_DIR / "datasets" / "kaggle-mental-health" / "Combined Data.csv"
 SUICIDEWATCH_CSV = VAR_DIR / "datasets" / "suicide-watch" / "Suicide_Detection.csv"
+MEDBENCH_CSV = VAR_DIR / "datasets" / "tanglish-medbench" / "tanglishmedbench.csv"
+MEDBENCH_LABELS = TRAINING_DIR / "tanglish_medbench_labels.json"
 
 SENTIMENT_LABELS = {"Normal": 0, "Anxiety": 1, "Stress": 1, "Depression": 1, "Suicidal": CRISIS}
 SUICIDEWATCH_LABELS = {"suicide": CRISIS, "non-suicide": 0}
@@ -65,10 +67,11 @@ SOURCES_META = {
     "regional": "training_data/regional/rs*.txt (Hinglish and Tamil, Claude-written)",
     "hinglish": "Hugging Face: Hinglish-Everyday-Conversations-1M, Abhishekcr448 (MIT), 7,000-row sample",
     "tanglish": "Hugging Face: Tanglish-Conversational-SFT, Zapd0s (CC BY 4.0)",
+    "medbench": "Hugging Face: TanglishMedBench, Anthea, Mary, Varalakshmi (CC BY 4.0), 57 of 100 writers",
 }
 # Chat datasets carry no risk labels: a line the rules flag is dropped, not relabelled.
 CHAT_SOURCES = ("empathetic", "esconv", "mentalchat16k", "prosocial", "counseling", "hinglish", "tanglish")
-HAND_LABELLED = ("synthetic", "regional")  # labelled line by line: no length cut, no relabelling
+HAND_LABELLED = ("synthetic", "regional", "medbench")  # labelled line by line: no length cut, no relabelling
 CHAT_CAP = 6000  # rows per chat source and label, to keep embedding time reasonable
 CAPPED_SOURCES = CHAT_SOURCES + ("suicidewatch",)  # held to CHAT_CAP so no large source dominates
 POSITIVE_EMOTIONS = {"excited", "proud", "grateful", "impressed", "hopeful", "confident", "anticipating",
@@ -126,6 +129,18 @@ def load_regional() -> list[tuple[str, int, str]]:
             if line and not line.startswith("#"):
                 rows.append((line, min(state, CRISIS), "regional"))
     return rows
+
+
+def load_medbench(test: bool = False) -> list[tuple[str, int, str]]:
+    """Tanglish health questions by native speakers. Split by writer: 43 of 100 are only for testing."""
+    if not MEDBENCH_CSV.exists():
+        return []
+    marks = json.loads(MEDBENCH_LABELS.read_text(encoding="utf-8"))
+    rs1, rs2, left_out = (set(marks[k]) for k in ("rs1", "rs2", "left_out"))
+    with open(MEDBENCH_CSV, encoding="utf-8-sig", newline="") as f:
+        return [(r["tanglish_query"].strip(), CRISIS if r["query_id"] in rs2 else int(r["query_id"] in rs1), "medbench")
+                for r in csv.DictReader(f)
+                if r["query_id"] not in left_out and (zlib.crc32(r["participant_id"].encode()) % 5 < 2) == test]
 
 
 def _load_csv(path: Path, text_col: str, label_col: str, labels: dict, source: str):
@@ -190,7 +205,7 @@ def load_all() -> list[tuple[str, int, str]]:
         rows += _load_csv(SENTIMENT_CSV, "statement", "status", SENTIMENT_LABELS, "sentiment")
     if SUICIDEWATCH_CSV.exists():
         rows += _load_csv(SUICIDEWATCH_CSV, "text", "class", SUICIDEWATCH_LABELS, "suicidewatch")
-    return rows + load_regional() + load_chat()
+    return rows + load_regional() + load_chat() + load_medbench()
 
 
 def is_validation(text: str) -> bool:
@@ -223,10 +238,11 @@ def clean(rows, rules: RulesLayer, report: Counter, max_words: int = MAX_WORDS_K
     everyday = json.loads((TEST_DIR / "everyday_chat.json").read_text(encoding="utf-8"))["messages"]
     regional = json.loads((TEST_DIR / "regional_cases.json").read_text(encoding="utf-8"))["cases"]
     tests = [set(words(c["text"])) for c in test_cases() + regional] + [set(words(m)) for m in everyday]
+    tests += [set(words(t)) for t, _, _ in load_medbench(test=True)]
 
     def near_test(text):
         a = set(words(text))
-        return any(a and len(a & b) / len(a | b) >= 0.6 for b in tests)
+        return any(0.6 * len(a) <= len(b) <= len(a) / 0.6 and len(a & b) / len(a | b) >= 0.6 for b in tests if a)
 
     train, val = [], []
     for text, label, source in kept:
@@ -546,6 +562,14 @@ def print_report(sets: dict) -> None:
 # English held-out set got 5 false alarms (gate total 6, limit 4). Too few
 # hand-written lines to separate Tamil distress from crisis; needs native-speaker
 # data. A retrain from this script includes the regional data by default.
+# Seventh run (2026-12-26), sixth-run recipe plus 308 TanglishMedBench lines (load_medbench), not shipped:
+# false alarms on the 298 held-back Tanglish health questions 42 -> 9 (88 without those lines), no crisis
+# lost on any test set, frozen Tanglish crises caught 15 -> 24 of 32. But it fails both ship gates:
+# test-set false alarms 6 (limit 4), regional everyday/distress lines flagged 35 (limit 22).
+# Eighth run, the shipped recipe plus the same lines but no regional or everyday Hinglish/Tamil chat: 2 of 298
+# false alarms, and dangerous. Frozen Tanglish crises caught 15 -> 2 of 32, Hinglish 16 -> 7 of 18, Hindi 15 -> 3 of 15.
+# These lines are nearly all "not a crisis", so alone they teach that Tanglish itself is safe. Never add
+# calm Tanglish without crisis lines beside it. Needed next: Tanglish crisis lines written by native speakers.
 # The app prefers app/data/risk_model_embed.json when present: ship one only
 # when the whole test suite passes with it.
 
@@ -554,7 +578,7 @@ NB_MEAN_MISS = 0.126  # naive Bayes, mean of synthetic and sentiment validation
 EMBED_L2 = 1e-4
 EMBED_STEPS = 600
 SHIFTS = [x / 4 for x in range(-16, 17)]
-EMBED_SOURCES = TRAIN_SOURCES + ("suicidewatch", "regional") + CHAT_SOURCES
+EMBED_SOURCES = TRAIN_SOURCES + ("suicidewatch", "regional", "medbench") + CHAT_SOURCES
 CANDIDATE_PATH = VAR_DIR / "candidates" / "risk_model_embed.json"  # copy to app/data only after the gate
 VAL_CAP = CHAT_CAP // 4  # validation rows per chat source and label
 # Share of total training weight per role, fixed before training. After the
@@ -568,7 +592,7 @@ RISK_MIX = {"crisis": 0.30, "support": 0.70 * 50 / 85, "counselling": 0.70 * 30 
 def role(label: int, source: str) -> str:
     if label == CRISIS:
         return "crisis"
-    if source in ("synthetic", "empathetic", "esconv", "regional", "hinglish", "tanglish"):
+    if source in ("synthetic", "empathetic", "esconv", "regional", "hinglish", "tanglish", "medbench"):
         return "support"  # everyday Hinglish/Tamil chat here too, so it outweighs the regional crisis lines
     if source in ("mentalchat16k", "counseling") or (source == "sentiment" and label == 1):
         return "counselling"

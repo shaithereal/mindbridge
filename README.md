@@ -124,7 +124,7 @@ With the reviewer key (in `MINDBRIDGE_REVIEW_KEY`, or printed in the server wind
 .venv\Scripts\python -m unittest discover -s tests
 ```
 
-630 tests: safety rules (English, Hindi, Tamil, Hinglish/Tanglish, mixed), the explore step and crisis
+634 tests: safety rules (English, Hindi, Tamil, Hinglish/Tanglish, mixed), the explore step and crisis
 replies, fixed answers, elevated/impulsive-state handling, 31 scripted multi-turn conversations, the
 chat-model reply checks, exercises and follow-ups, the API and privacy, training data and checkpoints. Last stress test of 65 everyday and 30 risky messages: **0 false safety questions**, 28 of
 30 risky messages caught after a low start.
@@ -165,6 +165,10 @@ word guide). Everyday and ordinary sad messages are still often flagged. Details
 ```
 
 `app/services/codemix_training.py` trains a small sentiment model on public Tanglish and Hinglish comments. The app does not use it.
+
+The risk training also reads TanglishMedBench (700 health questions by 100 native Tamil speakers, CC BY 4.0,
+[Hugging Face](https://huggingface.co/datasets/anthea1407/tanglishmedbench)); put the CSV in `var/datasets/tanglish-medbench/`. Lines from 43 writers are
+only for testing. The model trained with it did not pass the ship gates, so the app still uses the earlier one: see the notes in `risk_training.py`.
 
 ## Fine-tune the 4B model
 

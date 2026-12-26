@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import json
+import tempfile
 import unittest
 from collections import Counter
+from pathlib import Path
+from unittest import mock
 
 from app.config import RISK_RULES_PATH
 from app.core.risk import RulesLayer
@@ -64,6 +68,23 @@ class TestPolicy(unittest.TestCase):
         clone = base.copy()
         clone.fit(self.data, 1, lr=0.2)
         self.assertNotEqual(base.b, clone.b)
+
+
+class TestTanglishMedBench(unittest.TestCase):
+    def test_test_writers_are_never_trained_on(self):
+        rows = "query_id,participant_id,tanglish_query\n" + "".join(
+            f"TM-{i},C-{i // 7:03d},writer {i // 7} line {i}\n" for i in range(700, 1400))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(rt, "MEDBENCH_CSV", Path(d) / "m.csv"):
+            rt.MEDBENCH_CSV.write_text(rows, encoding="utf-8")
+            train, test = ({t.split()[1] for t, _, _ in rt.load_medbench(test=x)} for x in (False, True))
+        self.assertTrue(train and test)
+        self.assertFalse(train & test)
+        self.assertEqual(len(train | test), 100)
+
+    def test_each_row_has_one_label(self):
+        marks = json.loads(rt.MEDBENCH_LABELS.read_text(encoding="utf-8"))
+        ids = marks["rs1"] + marks["rs2"] + marks["left_out"]
+        self.assertEqual(len(ids), len(set(ids)))
 
 
 class TestCleaning(unittest.TestCase):
