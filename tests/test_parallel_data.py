@@ -49,6 +49,10 @@ class TestParallelData(unittest.TestCase):
         made = pd.examples({"kind": "risk", "label": {"level": 3, "topic": "abuse"}, "texts": {"en": "x"}}, {"level": 2, "topic": "abuse"})
         self.assertEqual([json.loads(r["messages"][2]["content"]) for r in made], [{"level": 3, "topic": "abuse"}])
 
+    def test_test_lines_are_read_from_every_test_file(self):
+        self.assertGreaterEqual(len(pd.test_lines()), 240)
+        self.assertIn("Why do we dream at night?", pd.test_lines())
+
     def test_test_messages_never_get_in(self):
         case = json.loads(CASES.read_text(encoding="utf-8"))["cases"][0]["texts"]
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "OUT", Path(tmp)):

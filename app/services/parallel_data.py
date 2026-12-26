@@ -26,6 +26,7 @@ import os
 import random
 import re
 import sys
+import zlib
 from collections import Counter
 from pathlib import Path
 
@@ -45,6 +46,7 @@ OUT = VAR_DIR / "companion_data" / "parallel"
 VERSION = "train_v1.jsonl"  # never edit a finished version: write v2
 BIG = Path(os.environ.get("MINDBRIDGE_BIG_DATA", "D:/MindBridge-data"))
 SEED = 20261227
+TESTS = ("parallel_v1.json", "missed_tanglish.json", "health_risk_tanglish.json")
 EACH = 5  # messages per request
 REQUESTS = {"question": 75, "facts": 50, "talk": 75, "nofacts": 20, "other": 50, "risk": 100}
 REAL = {"hinglish": 300, "tanglish": 400}
@@ -127,7 +129,8 @@ def real() -> None:
              and p["en"].casefold() != p["hi_ng"].casefold()]
     rows += [("hinglish", p["en"], p["hi_ng"]) for p in rng.sample(pairs, REAL["hinglish"])]
     with open(VAR_DIR / "datasets" / "tanglish-medbench" / "tanglishmedbench.csv", encoding="utf-8", newline="") as f:
-        asked = [r for r in csv.DictReader(f) if r["tanglish_query"].isascii() and r["english_equivalent"].isascii()]
+        asked = [r for r in csv.DictReader(f) if r["tanglish_query"].isascii() and r["english_equivalent"].isascii()
+                 and zlib.crc32(r["participant_id"].encode()) % 5 >= 2]  # the other writers are the test half (risk_training.py)
     rows += [("tanglish", r["english_equivalent"], r["tanglish_query"]) for r in rng.sample(asked, min(REAL["tanglish"], len(asked)))]
     for n, (style, english, line) in enumerate(rows):
         if f"real-{n:04}" not in done:
@@ -215,11 +218,32 @@ def examples(row: dict, read: dict) -> list[dict]:
     return out
 
 
+def test_lines() -> list[str]:
+    """Every message in the newer test files, whatever their shape: any text of three words or more."""
+    found: list[str] = []
+
+    def walk(value) -> None:
+        if isinstance(value, dict):
+            for key, inner in value.items():
+                if not key.startswith("_"):
+                    walk(inner)
+        elif isinstance(value, list):
+            for inner in value:
+                walk(inner)
+        elif isinstance(value, str) and len(value.split()) >= 3:
+            found.append(value)
+
+    for name in TESTS:
+        path = BASE_DIR / "tests" / "data" / name
+        if path.exists():
+            walk(json.loads(path.read_text(encoding="utf-8")))
+    return found
+
+
 def build() -> tuple[list[dict], Counter]:
     reads = {r["id"]: r for r in _read(OUT / "labels.jsonl")}
     others = {r["id"]: r["texts"] for r in _read(OUT / "translated.jsonl")}
-    parallel = json.loads((BASE_DIR / "tests" / "data" / "parallel_v1.json").read_text(encoding="utf-8"))["cases"]
-    tests = frozen_texts() + [t for c in parallel for t in c["texts"].values()]
+    tests = frozen_texts() + test_lines()
     rows, report, seen = [], Counter(), set()
     for row in _read(OUT / "english.jsonl"):
         read = reads.get(row["id"])
