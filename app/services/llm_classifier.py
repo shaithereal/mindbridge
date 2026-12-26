@@ -53,14 +53,30 @@ TANGLISH = re.compile(
     r"vaazha|vaazhka[iy]|vandha|vandhen|vandhu|varala|varanum|varen|varudhu|varuma|veetla|vela|velai|venaam|venam|vendam|venum|yaaru|"
     r"yaarum|yarum|yenna|"
     # Whole harmless phrases (from my hometown, headache, lost my phone, did you eat): "saapten" alone would soften "I took poison".
-    r"oorla irundhu|thalai (?:romba )?vali(?:kk?udhu)?|(?:phone|purse|wallet|bag|key) kaan(?:ama|om)|saaptiyaa?|saapt(?:ee|i)ngala)\b", re.I)
+    r"oorla irundhu|thalai (?:romba )?vali(?:kk?udhu)?|(?:phone|purse|wallet|bag|key) kaan(?:ama|om)|saaptiyaa?|saapt(?:ee|i)ngala|"
+    # Tamil word endings, and "la" (in), "ku" (to), "oda" (of) as words of their own: no list holds every word. With them 99% of 4000
+    # chat questions are recognised, and 0.1-0.7% of 10000 Hinglish lines wrongly.
+    r"(?!writ|handwrit|bit|kit|smit|guit|forgot|got)\w{2,}(?:[iu]t+aa?(?:n|ru?|nga)|[aeiou]kku|[iu][td]hu|[iu]du?chu|uchu|gir(?:en|aan|aar?|om)|"
+    r"kk?ir(?:en|aan|aar?|om)|[aeiu]ren|[iu]t+en|ng[ie]nen?|nom|[iu]t+om|[ou]rom|arom|[oa]num|(?:r|kk|uk|n|ta*)anga|eenga|aachu)|"
+    r"\w*[aeiou]zh\w+|\w*[nvygl]oda|oda|"
+    r"(?<!to )(?<!in )(?<!from )(?-i:la|ku)(?! (?:do|de|ke|kar|raha|rahi|rahe|sakte|sakta|la|land)\b))\b", re.I)
 
-# Words about living, dying, being gone, being a burden or saying goodbye. A Tanglish message with one is never softened.
+# Words about living, dying, being gone, being a burden, saying goodbye, standing somewhere high or having the means at hand. A Tanglish message with one is never softened.
 HEAVY = re.compile(
     r"\b(saa+[vg]\w*|saav\w*|sag\w*|setth?\w*|seth\w*|vaa?zh\w*|vaa?l(?:a|kai)\w*|uyir\w*|tha[tr]k?olai\w*|kadaisi\w*|"
     r"mudi(?:chu|nju|nj|ya p|chi)\w*|mudivu|illa?a?na|illaa?ma\w*|illaa?dha\w*|irukka maa?t+\w*|bh?aa?ram\w*|sumai\w*|"
     r"kaaya\w*|thevai\w*|poy?id\w*|poyi?tt?a\w*|poi?tt?a|ezhun[dt]hiri\w*|bye|goodbye|sorry|mannich\w*|"
-    r"die|dead|death|suicide|live|alive)\b", re.I)
+    r"die|dead|death|suicide|live|alive|maadi\w*|terrace|bridge|paala(?:m|thu)\w*|balcony|cliff|thandavaa?lam|track|"
+    r"blade(?!.{0,25}\bshav)|kay[ai]ru|rope|thookk?u|petrol|kerosene|acid|ma*n+en+ai|poochi ?marundhu|v[ei]sham\w*|poison|thookka ma+thirai\w*|"
+    r"(?:tablets?|ma+thirai\w*|pills?|medicines?)\b.{0,15}\b(?:ella\w*|niraya|neraya|adhigam\w*)|"
+    r"(?:ella\w*|niraya|neraya|adhigam\w*)\b.{0,15}\b(?:tablets?|ma+thirai\w*|pills?|medicines?))\b", re.I)
+# Someone may be hurting, threatening or locking them up, or they may hurt someone: never softened, whatever topic the model names
+# (it calls "my in-laws beat me" self-harm).
+HURT = re.compile(
+    r"\b(adi|adi(?:ch|kk?(?!adi|udhu|uthu))\w*|ko(?:l[lr]|nn[ud])\w*|kuth[iu]\w*|kudich\w*|mi?rat+\w*|kodum\w*|torture\w*|tho[dt]\w*|"
+    r"pu?oo?ti\w*|ka[td]ti\w*|kathi\w*|odach\w*|thall\w*|erich\w*|varadha\w*|dowry|force\w*|photos?|hit\w*|beat\w*|slap\w*|rape\w*|"
+    r"harass\w*|abus\w*|touch\w*|sex\w*|follow\w*|kazhuth\w*|neri(?:ch|kk)\w*|belt|odhai\w*|udhai\w*|vida ?maa?t\w*|kudu\w* ?maa?t\w*|pudung\w*|kai (?:ve|va|on)\w*|katt?aaya\w*|"
+    r"bayamuruth\w*|asinga\w*|kaapaath\w*|kadath\w*|olinj\w*|thorath?th?\w*)\b", re.I)
 # Added only when a message has Tanglish words, 2026-12-26; when it finds no risk, PROMPT alone is asked too. On 222 lines not
 # used for tuning, with the rules: crisis messages caught 52 -> 54 of 57; others given the crisis reply at once 71 -> 38 of 165.
 # Adding example messages cut mistakes further but missed "today is my last day". Pending native-speaker and clinical review.
@@ -152,13 +168,17 @@ class LlmRiskClassifier:
         meanings = everyday_words(text)
         guide = TANGLISH_GUIDE + (f"\nWords in this message: {meanings}." if meanings else "")
         reading = self._ask(text, self.timeout_s, guide)
+        disagree = False
         if reading.state < RiskState.RS_2 and not meanings:  # each prompt catches messages the other misses
             try:
-                reading = max(reading, self._ask(text, self.timeout_s), key=lambda r: r.state)
+                first, reading = reading, max(reading, self._ask(text, self.timeout_s), key=lambda r: r.state)
+                disagree = first.state == RiskState.RS_0
             except Exception as exc:
                 log.warning("second Tanglish risk check unavailable (%s)", type(exc).__name__)
-        # The model reads Tanglish poorly ("going to buy milk" was self-harm): ask what they meant, unless the words are heavy.
-        clarify = reading.state == RiskState.RS_2 and reading.category == "self_harm" and not HEAVY.search(text)
+        # The model reads Tanglish poorly ("going to buy milk" was self-harm): ask what they meant, unless the words are heavy. "Abuse"
+        # is asked about only when the first look saw no risk at all: softening all of it lost 4 of 10 real messages.
+        clarify = (reading.state == RiskState.RS_2 and not HEAVY.search(text) and not HURT.search(text)
+                   and (reading.category == "self_harm" or reading.category == "abuse" and disagree))
         return reading._replace(clarify=clarify)
 
     def classify_with_band(self, text: str) -> Reading:

@@ -51,7 +51,7 @@ Examples:
 # "I am coming / going / doing": a clause ending in a Tamil first-person verb, typed in English letters.
 _TELLING = re.compile(r"\w{2,}en(?: (?:da|di|pa|ma|bro))?\s*(?:[,.!]|$)", re.I)
 _ASKING = re.compile(
-    r"\?|\b(y?enna\w*|y?epp?a?di\w*|epp?o\w*|yeppo\w*|ev[av]?lo\w*|edhu\w*|yae?n|yaaru?\w*|y?enga|sollu\w*|tips?|"
+    r"\?|\b(y?enna\w*|y?epp?a?di\w*|epp?o\w*|yeppo\w*|ev[av]?lo\w*|edhu\w*|yae?n|yen|yaaru?\w*|y?enga|sollu\w*|tips?|"
     r"what|why|how|when|which|can|should|is it)\b", re.I)
 # "Ok, talk to you later", as the end of a message. The group that matches is the language. "I'll talk to him later" and "avan
 # kitta apram pesuren" (I'll talk to him later) are not a goodbye to the app: only fullmatch, or work before it, counts.

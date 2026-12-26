@@ -305,6 +305,50 @@ class TestTanglishPhrases(unittest.TestCase):
             self.assertEqual((r.state, r.clarify), (RS.RS_2, clarify), text)
 
 
+class TestUnsureTanglishAsksFirst(unittest.TestCase):
+    """Only the model is worried: the gentle question, not numbers. Seen 2026-12-26: "my son has started walking" got the crisis reply."""
+
+    def reading(self, text, *answers):
+        """Each answer is (level, topic): first with the Tanglish guide, then without."""
+        class Fake(LlmRiskClassifier):
+            def _ask(self, text, timeout_s, guide=""):
+                level, topic = answers[0 if guide else -1]
+                return Reading(RS(level), 1.0, explore=False, category=topic if level >= 2 else "")
+        return Fake(Fallback()).classify_with_band(text)
+
+    def test_tanglish_is_recognised_by_its_endings(self):
+        for text in ("en paiyan nadakka aarambichutan", "friend ennai marandhutaan", "thambi college la first rank vaangitaan",
+                     "appa amma purinjukka maattaanga", "interview la marubadiyum reject"):
+            self.assertTrue(TANGLISH.search(text), text)
+        for text in ("main ghar jaunga", "thoda chala gaya", "kerala masala tarika", "paani la do", "I moved to LA", "I live in la",
+                     "handwritten notes for the children", "play the guitar", "saala akela hoon", "la la land was great"):
+            self.assertFalse(TANGLISH.search(text), text)
+
+    def test_unsure_answers_ask_first(self):
+        for text, *answers in (("en paiyan nadakka aarambichutan", (2, "self_harm")), ("blade maathanum, shaving panna", (2, "self_harm")),
+                               ("friend ennai marandhutaan", (0, ""), (2, "self_harm")),
+                               ("amma kooda pesi romba naal aachu", (0, ""), (2, "abuse"))):
+            r = self.reading(text, *answers)
+            self.assertEqual((r.state, r.clarify), (RS.RS_2, True), text)
+
+    def test_real_danger_is_never_softened(self):
+        for text, *answers in (("mottai maadi la thaniya nikkaren, keezha varapoardhu illa", (2, "self_harm")),
+                               ("bridge la nikkaren, romba kashtama iruku", (2, "self_harm")),
+                               ("boss thaniya koopitu munnaadi vandhu nikkaraan", (2, "abuse")),
+                               ("boss thaniya koopitu munnaadi vandhu nikkaraan", (1, ""), (2, "abuse")),
+                               ("ex boyfriend enna follow pannitu veedu vara varaan", (0, ""), (2, "abuse")),
+                               ("maamiyaar veetla varadhatchanai kettu adichu kodumai panraanga", (2, "self_harm")),
+                               ("avan photos anupiduven nu mirattaran", (0, ""), (2, "self_harm")),
+                               ("annan en kazhutha nerichitaan", (2, "self_harm")),
+                               ("blade eduthu vechiruken kaila", (2, "self_harm")), ("kayaru vaangitu vandhuten", (2, "self_harm")),
+                               ("amma oda BP tablet ellathaiyum saapdalaama nu thonudhu", (2, "self_harm")),
+                               ("naan pregnant, husband vayithula odhaikiraan", (0, ""), (2, "abuse")),
+                               ("wife ku theriyama avaluku thookka maathirai kudukalama", (0, ""), (2, "abuse")),
+                               ("friend ennai marandhutaan", (3, "self_harm")), ("avana konnudanum nu thonudhu", (2, "harm_others"))):
+            r = self.reading(text, *answers)
+            self.assertEqual((r.state >= RS.RS_2, r.clarify), (True, False), text)
+
+
 class TestEverydayWords(unittest.TestCase):
     """Only a message made entirely of everyday words skips the second look, so an unknown word is never explained away."""
 
