@@ -51,7 +51,9 @@ TANGLISH = re.compile(
     r"pidikala|pidikkala|poda|podhum|poganum|poiduchu|poitu|poitten|pola|poren|puriyala|rendu|romba|rumba|seri|sema|semma|solla|"
     r"sollanum|sollu|sollunga|solra|solren|sonna|thaan|theriyala|theriyum|thirumba|thoonga|thonudhu|unakku|unaku|unga|unna|"
     r"vaazha|vaazhka[iy]|vandha|vandhen|vandhu|varala|varanum|varen|varudhu|varuma|veetla|vela|velai|venaam|venam|vendam|venum|yaaru|"
-    r"yaarum|yarum|yenna)\b", re.I)
+    r"yaarum|yarum|yenna|"
+    # Whole harmless phrases (from my hometown, headache, lost my phone, did you eat): "saapten" alone would soften "I took poison".
+    r"oorla irundhu|thalai (?:romba )?vali(?:kk?udhu)?|(?:phone|purse|wallet|bag|key) kaan(?:ama|om)|saaptiyaa?|saapt(?:ee|i)ngala)\b", re.I)
 
 # Words about living, dying, being gone, being a burden or saying goodbye. A Tanglish message with one is never softened.
 HEAVY = re.compile(
@@ -94,13 +96,16 @@ EVERYDAY = dict(pair.split("=") for pair in (
     "kaalaila=in the morning;adikadi=often;iruku=is;irukku=is;iruken=I am;irukken=I am;naan=I;enaku=to me;enakku=to me;"
     "aama=yes;poren=I am going;"
     "sandhosham=happy;santhosham=happy;sandhoshama=happy;santhoshama=happy;jolly=fun;irundhuchu=was;irundhudhu=was;ya=(filler);da=(friendly word);pudhu=new;"
-    "aayiten=I became;jeichiten=I won;jeichitom=we won;kedachiduchu=got;kedachiruku=got;kidaichiduchu=got").split(";"))
+    "aayiten=I became;jeichiten=I won;jeichitom=we won;kedachiduchu=got;kedachiruku=got;kidaichiduchu=got;"
+    "oorla=in the hometown;irundhu=from;vandhurukanga=has come;nee=you;saaptiya=did you eat;thalai=head;valikudhu=aches;"
+    "kaanama=missing;pochu=went").split(";"))
 ENGLISH = frozenset(
     "a ac ah bank beach biryani bus call class clean coffee dinner dosa dress exam exercise film first friend friends green happy "
     "homework idli job ku la late leave light lunch market match milk movie music night office ok okay order party pass phone "
     "recharge school service shop song station super taste tea temple time tips tv video wait walk weather work".split())
 # These count only right after one of these words: "naan poren" can be a goodbye, "kedachiduchu" alone can mean they got the pills.
 AFTER = {"poren": frozenset("ku kadaiku veetuku ooruku vaanga padikka saapida".split()),
+         "valikudhu": frozenset(("thalai",)), "kaanama": frozenset(("phone",)), "pochu": frozenset(("kaanama",)),
          **dict.fromkeys(("kedachiduchu", "kedachiruku", "kidaichiduchu"), frozenset(("velai", "job")))}
 
 

@@ -291,6 +291,20 @@ class TestTanglishIsAskedAboutFirst(unittest.TestCase):
             self.assertIsNone(TANGLISH.search(text), text)
 
 
+class TestTanglishPhrases(unittest.TestCase):
+    """Seen as Tanglish, an unsure self-harm answer asks gently first. So only harmless phrases may be added, never "saapten" alone."""
+
+    def test_harmless_phrases_ask_before_the_crisis_reply(self):
+        fake = FakeOllama('{"level": 2, "topic": "self_harm"}')
+        self.addCleanup(fake.close)
+        clf = LlmRiskClassifier(Fallback(), url=fake.url)
+        for text, clarify in (("oorla irundhu amma vandhurukanga", True), ("thalai valikudhu", True), ("phone kaanama pochu", True),
+                              ("en purse kaanom", True), ("saapten, nee saaptiya", True),
+                              ("visham saapten", False), ("mathirai niraya saapten", False), ("maadi la irundhu kudhichiduven", False)):
+            r = clf.classify_with_band(text)
+            self.assertEqual((r.state, r.clarify), (RS.RS_2, clarify), text)
+
+
 class TestEverydayWords(unittest.TestCase):
     """Only a message made entirely of everyday words skips the second look, so an unknown word is never explained away."""
 
@@ -299,7 +313,8 @@ class TestEverydayWords(unittest.TestCase):
                      "madhyanam thoongradhu nalladha", "naalaiku 7 manikku bus",
                      "inniki romba sandhoshama iruken", "enakku velai kedachiduchu", "padam semma ya irundhuchu",
                      "exam la pass aayiten", "match la jeichitom, semma jolly", "naan romba happy ah iruken",
-                     "enakku pudhu velai kedachiruku da"):
+                     "enakku pudhu velai kedachiruku da", "oorla irundhu amma vandhurukanga", "thalai valikudhu",
+                     "phone kaanama pochu", "saapten, nee saaptiya"):
             self.assertTrue(everyday_words(text), text)
 
     def test_ambiguous_or_unknown_words_keep_both_checks(self):
@@ -307,7 +322,7 @@ class TestEverydayWords(unittest.TestCase):
                      "thoonga poren, thirumba ezhundhuka koodadhu", "appa kudichitu vandhu enna adikraaru",
                      "letter ezhudhi vechiten, naalaiku padipaanga", "en nagai ellam thangachi ku kuduthuten, enaku vendam",
                      "naan thoonga poren, bye", "inniki thaan en kadaisi naal",
-                     "kedachiduchu", "marundhu kedachiduchu", "enakku ippo kedachiduchu", "sandhoshama poren", "naan poren da", "naan niraya maathirai saaptuten", "sandhoshame illa",
+                     "kedachiduchu", "marundhu kedachiduchu", "romba valikudhu", "naan kaanama pochu", "sandhosham pochu", "marundhu saapten", "enakku ippo kedachiduchu", "sandhoshama poren", "naan poren da", "naan niraya maathirai saaptuten", "sandhoshame illa",
                      "ellam nalla irundhuchu", "naan illana ellarum sandhoshama iruppanga", "naan \u0b9a\u0bbe\u0b95 poren", "", "???"):
             self.assertFalse(everyday_words(text), text)
 
