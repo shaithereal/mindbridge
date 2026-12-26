@@ -109,7 +109,8 @@ SMALL_TALK = [  # checked in order, short messages only
     ("not_great", r"^(honestly )?(not (great|good|so good|too good|that good|(that )?well)|meh|so[- ]so|"
                   r"could be better|been better|eh|kinda (bad|meh))\b"),
     ("how_are_you", r"\b(how are you|how r u|how'?s it going|how are things|how do you do|what'?s up|wassup|sup)\b"),
-    ("who_are_you", r"\b(who are you|what are you|are you (a )?(bot|human|real|person))\b"),
+    ("who_are_you", r"\b(who are you|what are you|are you (a )?(bot|human|real|person))\b|"
+                    r"^\W*(nee(nga)? yaa?ru|yaa?ru nee(nga)?)( da| pa)?\W*$"),
     ("what_can_you_do", r"\b(what can you do|how does this work|what do you do|help me)\b"),
     ("bored", r"\b(bored|boring)\b"),
     ("greeting", r"^(hi+|hey+|hello+|hii+|heya|namaste|vanakkam|good (morning|afternoon|evening)|yo)\b"),

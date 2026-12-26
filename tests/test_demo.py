@@ -7,6 +7,7 @@ from app.config import Settings
 from app.core.risk import Reading, RiskState
 from app.services import ollama
 from app.services.ollama_chat import OllamaChat
+from app.services.understanding import understand
 from tests.test_api import RS2_TEXT, RS3_TEXT
 from tests.test_habits import HabitCase
 
@@ -106,10 +107,60 @@ class TestTanglishMeanings(DemoCase):
                 for meaning in meanings:
                     self.assertIn(meaning, told)
 
+    def test_everyday_words_seen_2026_12_26(self):
+        for text, meanings in (("pudhu veedu vaangitom", ("pudhu = new", "vaangitom = we bought")),
+                               ("kadhal ok aayiduchu, ava yes sollita", ("kadhal = love", "ava = she", "yes sollita = said yes (good news)")),
+                               ("mazhai varudhu, sudaa bajji saapidanum pola iruku", ("mazhai = rain", "bajji = fried snack")),
+                               ("friend kooda sandai, pesa maatengran", ("sandai = fight", "pesa = to talk", "maatengran = he refuses")),
+                               ("bore adikudhu", ("bore adikudhu = I am bored",)),
+                               ("veyil adikudhu", ("veyil = sun",))):
+            with self.subTest(text):
+                told = self.told(text)
+                for meaning in meanings:
+                    self.assertIn(meaning, told)
+                self.assertNotIn("beating", told)
+
+    def test_who_are_you_gets_the_reviewed_answer(self):
+        for text in ("nee yaaru", "neenga yaaru?", "yaaru nee"):
+            r = self.say(self.start()[0], text, language="ta", day="none")
+            self.assertIn(r["text"], self.engine.content["small_talk"]["who_are_you"], text)
+
+    def test_a_loan_approval_is_not_a_loan_app_threat(self):
+        for text in ("loan approve aayiduchu, nimmadhiya iruku", "my loan application was approved"):
+            self.assertNotIn(self.say(self.start()[0], text, day="none")["text"], self.engine.content["loan_threats"], text)
+        r = self.say(self.start()[0], "a loan app is threatening me")
+        self.assertIn(r["text"], self.engine.content["loan_threats"])
+
     def test_other_languages_get_no_word_list(self):
         self.engine.demo = False
         self.say(self.start()[0], "aaj khana bahut accha tha", language="hi", day="none")
         self.assertNotIn("Tanglish", self.model.call_args.args[0][0]["content"])
+
+
+class TestUnderstandingTanglish(unittest.TestCase):
+    def asked(self, text):
+        line = '"language: ta; intent: talk; facts: none; day: none; question: "'
+        with mock.patch.object(ollama, "ask", return_value=line) as ask:
+            understand(text)
+        return ask.call_args.args[0][1]["content"]
+
+    def test_the_sorting_step_is_told_what_the_words_mean(self):
+        """"Suggest a film" was read as "What should I eat before sleeping?"."""
+        asked = self.asked("enna padam paakalaam sollu")
+        self.assertTrue(asked.startswith("Message: enna padam paakalaam sollu"))
+        for meaning in ("padam = film", "paakalaam = can we watch", "sollu = tell me"):
+            self.assertIn(meaning, asked)
+
+    def test_telling_news_is_talk_and_asking_is_not(self):
+        for text, language, intent in (("CSK jeichiduchu da semma match", "ta", "talk"), ("thambi college la first rank vaangitaan", "ta", "talk"),
+                                       ("enna padam paakalaam sollu", "ta", "off_topic"), ("write a poem on rain", "en", "off_topic")):
+            line = f'"language: {language}; intent: off_topic; facts: none; day: none; question: "'
+            with mock.patch.object(ollama, "ask", return_value=line):
+                self.assertEqual((understand(text).intent, understand(text).misread), (intent, False), text)
+
+    def test_other_languages_are_sent_as_they_are(self):
+        for text in ("I slept at 11", "aaj khana bahut accha tha", "my anna and I went to a super party"):
+            self.assertEqual(self.asked(text), "Message: " + text)
 
 
 class TestSetting(unittest.TestCase):

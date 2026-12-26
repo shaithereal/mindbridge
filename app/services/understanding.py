@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from app.services import ollama
 from app.services.llm_classifier import HEAVY, TANGLISH
+from app.services.tanglish import meanings
 from app.services.tracker import Habits, valid_fields
 
 INTENTS = ("talk", "question", "records", "medical", "off_topic")
@@ -126,7 +127,9 @@ def typed_language(text: str) -> str | None:
 
 
 def understand(text: str) -> Understood:
-    line = json.loads(ollama.ask([{"role": "system", "content": PROMPT}, {"role": "user", "content": "Message: " + text}],
+    known = meanings(text)
+    note = f"\n(Tanglish words in it: {known})" if known else ""
+    line = json.loads(ollama.ask([{"role": "system", "content": PROMPT}, {"role": "user", "content": "Message: " + text + note}],
                                  schema=SCHEMA, timeout_s=5.0, max_tokens=120))
     match = re.fullmatch(_LINE, line)
     if not match:
@@ -139,6 +142,8 @@ def understand(text: str) -> Understood:
     misread = bool(intent in ("question", "off_topic") and TANGLISH.search(text) and _TELLING.search(text) and not _ASKING.search(text))
     if misread:
         intent = "talk"  # the model invents a question for "going to the shop to get milk"
+    elif intent == "off_topic" and language == "ta" and not _ASKING.search(text):
+        intent = "talk"  # news about their team or their cooking is not a request
     if fields and day == "none":
         day = "today"  # facts always belong to some day
     return Understood(typed_language(text) or language, intent, day, fields, question.strip() or text, misread)

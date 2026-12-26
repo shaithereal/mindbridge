@@ -6,8 +6,8 @@ import re
 
 from app.services import ollama
 from app.services.chat_model import best_of, build_messages, screen_reply, trim
-from app.services.llm_classifier import EVERYDAY, TANGLISH
 from app.services.output_filter import PROHIBITED
+from app.services.tanglish import meanings
 
 ANSWER_PROMPT = (
     "You are MindBridge, a warm companion for sleep and daily habits. You are not a doctor. Answer the question in two or "
@@ -18,16 +18,6 @@ ANSWER_PROMPT = (
 # The shared prompt was written for a smaller model that sounded cold; this one then called an ordinary night "really hard".
 MOOD = ("\n\nMatch their mood. If they share something ordinary or good, answer lightly or be glad with them, and do not call "
         "it hard. Always write your reply in English, even when they write in Hindi or Tamil.")
-# Feeling words that decide between a glad and a sorry reply, for wording replies only. The sad ones must never go into
-# EVERYDAY, which calms the risk check. Whole words, first match wins. Pending native-speaker review.
-FEELINGS = [(re.compile(pattern), meaning) for pattern, meaning in (
-    (r"sem+a", "great (before a bad word: very)"), (r"san[dt]h?os[h]?a?m?\w*|ma[gk]iz?h\w*", "happy"), (r"jolly\w*", "fun"),
-    (r"k[ei]d[ae]i?kk?(?:ala\w*|adhu|aadhu)", "did not get"), (r"k[ei]da?i?ch\w*", "got (good news)"), (r"je?y?ich\w*", "won"),
-    (r"pu?i?dich\w*", "liked"), (r"pu?i?dik+al\w*", "do not like"), (r"irundh?uch\w*", "was"),
-    (r"kash?tam\w*", "hard, suffering"), (r"kavalai\w*", "worry"), (r"so[gh]am\w*", "sad"), (r"azhu\w*|azhudh\w*", "crying"),
-    (r"bayam\w*", "fear"), (r"ko[bv]am\w*", "anger"), (r"thani(?:ya|mai)\w*", "alone"), (r"poi?y?i?du?chu|pochu", "lost, gone"),
-    (r"ill(?:a|ai|e|aye|ama)", "not, no"), (r"ya+rum", "nobody (with illa)"), (r"mudi(?:yala|la)", "cannot"), (r"mokka\w*", "boring"),
-    (r"adi|adi(?:ch|kk?(?!adi))\w*", "hit, beating"), (r"thitt\w*", "scolding"), (r"sandai\w*", "fight"))]
 DEMO_PROMPT = (
     "You are MindBridge, a friendly, open companion. Talk about anything the person brings up: answer questions, share "
     "ideas, opinions and practical advice, joke, help with everyday tasks. Be natural and direct, not clinical, and do not "
@@ -46,17 +36,9 @@ _NUMBER = re.compile(r"\d+")
 
 
 def tanglish_note(text: str) -> str:
-    """What the known words of a Tanglish message mean; the model guessed "really hard" for "great food today"."""
-    if not TANGLISH.search(text):
-        return ""
-    known = {}
-    for word in re.findall(r"[a-z]+", text.lower()):
-        meaning = next((m for pattern, m in FEELINGS if pattern.fullmatch(word)), None) or EVERYDAY.get(word)
-        if meaning:
-            known[word] = meaning
-    return ("\n\nTheir last message is Tanglish (Tamil in English letters). Words in it: "
-            + "; ".join(f"{w} = {m}" for w, m in known.items())
-            + ". If they tell you something good, be glad with them and never say it sounds hard. If it is bad, be sorry with them.") if known else ""
+    known = meanings(text)
+    return (f"\n\nTheir last message is Tanglish (Tamil in English letters). Words in it: {known}. If they tell you something good, "
+            "be glad with them and never say it sounds hard. If it is bad, be sorry with them.") if known else ""
 
 
 class OllamaChat:

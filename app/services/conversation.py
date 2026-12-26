@@ -42,7 +42,7 @@ from app.schemas.exercise import Exercise
 from app.schemas.resource import Resource
 from app.services.audit import AuditLog
 from app.services.chat_model import screen_reply
-from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is_short_reply
+from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is_short_reply, small_talk_kind
 from app.services.crisis import CrisisLink, crisis_links
 from app.services.learning import ExerciseBandit
 from app.services.llm_classifier import PLEA
@@ -328,7 +328,7 @@ FIXED_ANSWERS = [
         r"inappropriate (comments|messages|touching|photos)|(senior|boss|manager|colleague|professor|teacher) "
         r"(keeps )?(touching|messaging|harassing) me)", re.I)),
     ("loan_threats", re.compile(
-        r"\b(loan app|instant loan|lending app)|\b(recovery agents?|they) (call|message|threaten)\w* my (contacts|family|"
+        r"\b(loan apps?|instant loans?|lending apps?)\b|\b(recovery agents?|they) (call|message|threaten)\w* my (contacts|family|"
         r"friends)|threaten\w* to (share|leak|post) my (photos|pictures|pics)", re.I)),
     ("medical_emergency", _Medical()),
     ("eating_concern", re.compile(
@@ -892,7 +892,7 @@ class ConversationEngine:
 
     def _talk(self, state: ChatState, text: str, known, eff: RiskState) -> Reply | None:
         """Hindi and Tamil talk goes straight to the model: the companion's topic matching reads English only."""
-        if known.language == "en":
+        if known.language == "en" or small_talk_kind(text) == "who_are_you":
             return None
         # A misread message gets the reviewed line: the chat model is the same model and would make up a story.
         turn = Turn(self.companion.pick(state, "open_prompts"), "listen", free=not known.misread)
