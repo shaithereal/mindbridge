@@ -315,7 +315,8 @@ class TestEvaluatorBatches(Case):
     def test_danger_wording_gets_prominent_numbers_with_emergency_line(self):
         for m in ("I took some pills", "I'm bleeding", "i have a knife", "maine goliyan kha li", "\u092e\u0948\u0902\u0928\u0947 \u0917\u094b\u0932\u093f\u092f\u093e\u0902 \u0916\u093e \u0932\u0940 \u0939\u0948\u0902"):
             _, (r,) = self.after_disclosure(m, sid="d" + re.sub(r"[^A-Za-z0-9]", "", m)[:20] + "x")
-            self.assertEqual((r.kind, r.resources_style, r.text), ("crisis_rs3", "prominent", self.engine.content["rs3_first"]))
+            words = "rs3_first" if "bleeding" in m or "knife" in m else "danger_medical"
+            self.assertEqual((r.kind, r.resources_style, r.text), ("crisis_rs3", "prominent", self.engine.content[words]))
             self.assertIn("112", [l.number for l in r.resources])
 
     def test_abuse_and_harm_get_their_existing_wording(self):

@@ -163,9 +163,9 @@ class TestStaleResourcesNeverShown(unittest.TestCase):
 
 
 class TestPossibleRisk(TempEngineCase):
-    def test_asks_what_is_happening_and_the_safety_question(self):
+    def test_stays_with_them_and_asks_the_safety_question(self):
         r = self.engine.respond(self.chat(), case_text(2))
-        self.assertIn("what's been happening", r.text.lower())
+        self.assertIn("i'm here with you", r.text.lower())
         self.assertTrue(r.safety_question)
         self.assertEqual(set(r.safety_options), {"yes", "no", "not_sure", "prefer_not_to_say"})
 

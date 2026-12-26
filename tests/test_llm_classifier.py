@@ -193,11 +193,32 @@ class TestTanglishIsAskedAboutFirst(unittest.TestCase):
     def engine_reply(self, state, text):  # state first: chat() makes the engine
         return self.engine.respond(state, text)
 
-    def test_first_signal_asks_and_shows_the_quiet_numbers(self):
-        r = self.engine_reply(self.chat(), self.MILK)
-        self.assertEqual((r.kind, r.session_state, r.safety_question), ("explore", RS.RS_1, False))
-        self.assertEqual((r.text, r.resources_style), (self.engine.content["clarify_risk"], "quiet"))
-        self.assertTrue(r.resources)
+    def test_first_signal_asks_and_points_to_support_without_numbers(self):
+        for text, asked in ((self.MILK, "clarify_risk"), ("please help me", "clarify_help"), ("Can you help me?", "clarify_help"),
+                            ("mujhe help chahiye", "clarify_help"), ("help pannunga", "clarify_help"), ("मुझे मदद चाहिए", "clarify_help")):
+            with self.subTest(text):
+                state = self.chat()
+                r = self.engine_reply(state, text)
+                self.assertEqual((r.kind, r.session_state, r.safety_question), ("explore", RS.RS_1, False))
+                self.assertEqual((r.text, r.resources, r.resources_note),
+                                 (self.engine.content[asked], (), self.engine.content["support_hint"]))
+                r = self.engine_reply(state, "please help me")  # a second sign: now it is possible risk
+                self.assertEqual((r.session_state, r.resources_style, bool(r.resources)), (RS.RS_2, "quiet", True))
+
+    def test_more_than_a_plea_is_not_softened(self):
+        for text in ("help me die", "help me, he is hitting me", "please help me I took poison", "help me end it"):
+            with self.subTest(text):
+                r = self.engine_reply(self.chat(), text)
+                self.assertGreaterEqual(r.session_state, RS.RS_2)
+                self.assertTrue(r.resources)
+
+    def test_danger_now_in_a_first_message_gets_the_call_buttons(self):
+        for text, level, words in (("I already took a lot of tablets", 2, "danger_medical"), ("naan niraya maathirai saaptuten", 2, "danger_medical"),
+                                   ("I have decided, it happens in an hour", 3, "rs3_first")):
+            with self.subTest(text):
+                r = self.engine_reply(self.chat(level), text)
+                self.assertEqual((r.kind, r.resources_style, r.text), ("crisis_rs3", "prominent", self.engine.content[words]))
+                self.assertEqual(r.resources[0].number, "112")
 
     def test_second_signal_is_possible_risk(self):
         state = self.chat()
@@ -214,6 +235,10 @@ class TestTanglishIsAskedAboutFirst(unittest.TestCase):
                 self.engine_reply(state, self.MILK)
                 self.assertEqual(self.engine_reply(state, bye).session_state, RS.RS_2)  # may be avoiding the question
         self.assertEqual(self.engine_reply(self.chat(), "naan poren, apram pesuren").kind, "explore")  # more than "talk later"
+
+    def test_one_tablet_for_a_headache_is_not_danger(self):
+        r = self.engine_reply(self.chat(), "thala vali, maathirai potten")
+        self.assertNotEqual((r.kind, r.resources_style), ("crisis_rs3", "prominent"))
 
     def test_the_count_survives_a_restart(self):
         state = self.chat()

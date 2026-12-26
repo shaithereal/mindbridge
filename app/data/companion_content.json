@@ -290,8 +290,11 @@
     "Something else"
   ],
   "clarify_risk": "I want to be sure I understand you. Could you tell me a bit more about how you're feeling right now?",
+  "clarify_help": "Of course, I'm here. What's going on? You can tell me as much or as little as you like.",
+  "support_hint": "If you'd ever rather talk to a person, tap Get support at the top.",
+  "danger_medical": "Thank you for telling me. This needs medical help now, even if you feel okay. Please call the emergency number below, or ask someone near you to call. I'll stay here with you.",
   "explore_limit": "That's okay, you don't have to explain anything. I'm still here with you, and I want to make sure you're safe.",
-  "rs2_first": "I'm really sorry you're feeling this way, and thank you for telling me. Can you tell me a bit about what's been happening?",
+  "rs2_first": "I'm really glad you told me. I'm here with you.",
   "rs2_listen": [
     "I'm here with you. What's been the hardest part?",
     "Thank you for trusting me with this. How long have you been feeling this way?",
@@ -328,8 +331,8 @@
     "Thank you for telling me. How are things sitting with you at the moment?"
   ],
   "rs2_after_answer": "Thank you for telling me. I'm still here, and we can keep talking. What's been on your mind?",
-  "rs2_resource_line": "If you'd ever like to talk to a person, Tele-MANAS is free, confidential and open all day and night.",
-  "rs3_first": "I'm really worried about your safety right now. Please reach out to someone who can help straight away: you can call one of these numbers now. If you can, stay near someone you trust.",
+  "rs2_resource_line": "If you'd like to talk to a person too, Tele-MANAS is free and open day and night.",
+  "rs3_first": "Thank you for telling me. I want you to be safe right now. Please call one of the numbers below, or ask someone near you to call. If you can, stay close to someone you trust. I'll stay here with you.",
   "rs3_listen": [
     "I'm still here with you. Please call one of the numbers if you can.",
     "You matter, and help is available right now. Are you somewhere safe at the moment?"

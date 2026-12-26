@@ -158,8 +158,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .danger, .stop { background: var(--help); color: #fff; }
 .danger:hover:not(:disabled), .stop:hover { background: var(--help-hover); }
 /* Always there, but calm: it only shows numbers when tapped. */
-.support { background: var(--help-soft); color: var(--help-text); border-color: color-mix(in srgb, var(--help) 45%, transparent); }
-.support:hover { background: color-mix(in srgb, var(--help-soft) 70%, var(--help) 12%); }
+/* help is calm: sage, never red. --help stays for errors and delete. --heading on --primary-soft is 8:1 */
+.support { background: var(--primary-soft); color: var(--heading); border-color: color-mix(in srgb, var(--primary) 60%, transparent); }
+.support:hover { background: color-mix(in srgb, var(--primary-soft) 80%, var(--primary)); }
 .row.tight { margin-top: 0; gap: .3rem; align-items: center; }
 .link {
   background: none; border: none; padding: .25rem .4rem; min-height: 32px; font-weight: 500;
@@ -175,19 +176,23 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 
 /* ----- crisis + help numbers ----- */
 /* Numbers appear inside a reply, never as a banner. */
-.quiet-help { margin: .6rem 0 0; font-size: .85rem; color: var(--muted); white-space: normal; }
-.quiet-help a { color: var(--help-text); font-weight: 600; text-underline-offset: 2px; }
+.support-hint { margin: .6rem 0 0; font-size: .85rem; color: var(--muted); white-space: normal; }
+.help-card { margin-top: .7rem; padding: .6rem .9rem; border-radius: var(--radius-sm); background: var(--primary-soft); font-size: .9rem; white-space: normal; }
+.help-card p { margin: 0 0 .2rem; }
+.help-card a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; color: var(--text); text-decoration: none; }
+.help-card a:hover span { text-decoration: underline; }
+.help-card strong { color: var(--heading); font-weight: 600; }
 .call-options { margin-top: .7rem; white-space: normal; }
 .links { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .5rem; }
 .links a {
   display: grid; grid-template-columns: auto 1fr; column-gap: .7rem; align-items: center;
   padding: .7rem 1rem; border-radius: var(--radius-sm); background: var(--surface);
-  border: 2px solid var(--help); color: var(--text); text-decoration: none; min-height: 44px;
+  border: 1.5px solid var(--primary); color: var(--text); text-decoration: none; min-height: 44px;
   transition: background-color .18s var(--ease);
 }
-.links a:hover { background: var(--help-soft); }
-.links a .icon { grid-row: span 2; color: var(--help-text); width: 1.4rem; height: 1.4rem; }
-.links .num { font-size: 1.05rem; font-weight: 700; color: var(--help-text); line-height: 1.3; }  /* clear, not alarming */
+.links a:hover { background: var(--primary-soft); }
+.links a .icon { grid-row: span 2; color: var(--heading); width: 1.4rem; height: 1.4rem; }
+.links .num { font-size: 1.05rem; font-weight: 700; color: var(--heading); line-height: 1.3; }  /* clear, not alarming */
 .links .who { font-size: .85rem; color: var(--muted); }
 
 /* ----- conversation ----- */
@@ -205,7 +210,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .msg.bot::before { content: ""; position: absolute; left: -2.3rem; bottom: 0; width: 1.8rem; height: 1.8rem; }
 .msg .stamp { display: block; margin-top: .35rem; font-size: .72rem; opacity: .75; font-variant-numeric: tabular-nums; }
 .msg.user .stamp { text-align: right; }
-.msg.bot.crisis-msg { border: 1.5px solid color-mix(in srgb, var(--help) 55%, var(--border)); }
 /* names are for screen readers; the avatar and side say who is speaking */
 .who-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .msg .tag { display: block; margin-top: .45rem; font-size: .8rem; color: var(--muted); }

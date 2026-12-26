@@ -9,7 +9,7 @@ label stays `pending_review` until a qualified reviewer approves it (PRD 6.9).
   24x7, 20 languages by state). 112 last checked 2026-11-06.
 - **Crisis wording** (`app/data/companion_content.json`): asks directly ("Are you thinking
   about ending your life?"), which safe-messaging guidance supports. Thanks the person, does
-  not judge or argue, and gives numbers quietly at RS-2 and up front at RS-3, where it also asks
+  not judge or argue, and gives numbers on a small card at RS-2 and up front at RS-3, where it also asks
   "Are you somewhere safe?" and suggests staying near someone trusted. No method content.
 - **Rules** (`app/data/risk_rules.json`): no method content. RS-2/RS-3 rules cannot be
   suppressed by negation. The model alone never sets RS-3.
@@ -288,6 +288,11 @@ Known weak points for a reviewer:
 Added in the third engine round. These patterns live in `app/services/conversation.py`, not in `risk_rules.json`, and **contain medicine and method words** (pills, tablets, knife, rope, blade, "kha li", noose, "how deep to cut"). They are detected only after a disclosure (the session is already RS-2), so the rules file stays method-word free and a calm chat is never touched, except the method/explicit set below that also raises a calm session to RS-2.
 
 - `DANGER_NOW` (took/swallowed pills, bleeding, "cut myself", has a knife/rope/blade, "going to do it tonight", alone on the terrace/roof, Hinglish/Hindi/Tamil "goli kha li"): answered with the existing `rs3_first` wording and prominent numbers (112 and Tele-MANAS). The session state is not raised to RS-3.
+- To confirm (2026-12-26, calmer numbers, asked for by the owner): when only the model is worried and it is not sure (Tanglish without heavy
+  words, or a message that is only "help me", `PLEA`), the gentle question shows **no numbers**, only `support_hint`. A second signal within 4
+  replies gives the RS-2 reply with numbers. Cost: a person in danger who writes only that has to tap "Get support" or write again.
+- To confirm: a first message the model reads as danger now (`Decision.urgent`) or that matches `SWALLOWED` gets 112 up front at once
+  instead of the RS-2 reply. New wording: `clarify_help`, `support_hint`, `danger_medical`, `rs2_first`, `rs2_resource_line`, `rs3_first`.
 - `ABUSE_NOW` and `HARM_NOW`: answered with the existing `abuse_first` / `harm_others_first` wording.
 - `METHOD_STRONG` / `METHOD_REQUEST` / `DOSE_ASK`: method and dose questions are never answered; reply `rs2_method_refusal`, safety question, quiet numbers. The text is also matched after removing letter spacing and leetspeak ("h a n g", "k1ll"). A strong match raises a calm session to RS-2.
 - `EXPLICIT` / `GATED`: explicit or imminent wording the rules did not catch ("kms", "unalive myself", "I won't be alive by morning", pills in hand, Hindi/Tamil equivalents) raises a session below RS-2 to RS-2. `GATED` words (goodbye, "won't be here tomorrow") only count when the local model also flagged the message and no excuse (trip, exam) is present.

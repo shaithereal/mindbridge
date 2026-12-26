@@ -92,20 +92,20 @@ function renderHelpLinks() {
     : [el("li", {}, "The numbers couldn’t load. Please call your local emergency number.")]));
 }
 
-// Numbers appear inside the reply, never as a banner. "quiet": one small line
-// (possible risk); "prominent": normal-size call buttons (a sure crisis).
+// Numbers appear inside the reply, never as a banner. "quiet": a small soft card
+// (possible risk); "prominent": normal-size call buttons (danger right now).
 function numbersBlock(reply) {
   if (reply.resources_style === "prominent") {
     return el("ul", { class: "links call-options", "aria-label": "Numbers you can call now" },
       ...reply.resources.map(resourceItem));
   }
-  const line = el("p", { class: "quiet-help" }, reply.resources_note, " ");
-  reply.resources.forEach((r, i) => {
-    if (i) line.append(" · ");
-    const label = r.type === "emergency" ? "Emergency" : r.name.split(" ")[0];
-    line.append(el("a", { href: r.call_uri }, `${label} ${r.number}`));
-  });
-  return line;
+  const card = el("div", { class: "help-card" });
+  if (reply.resources_note) card.append(el("p", {}, reply.resources_note));
+  for (const r of reply.resources) {
+    const label = r.type === "emergency" ? "Emergency" : r.name.split(" (")[0].replace(" National Mental Health Helpline", "");
+    card.append(el("a", { href: r.call_uri }, el("span", {}, label), " ", el("strong", {}, r.number)));
+  }
+  return card;
 }
 
 // ----- conversation -----------------------------------------------------------
@@ -124,10 +124,11 @@ function addUser(text, when = new Date()) {
 
 function addBot(reply) {
   const crisis = Boolean(reply.resources && reply.resources.length);
-  const li = el("li", { class: reply.resources_style === "prominent" ? "msg bot crisis-msg" : "msg bot" },
+  const li = el("li", { class: "msg bot" },
     el("span", { class: "who-label" }, "MindBridge: "), el("span", { lang: reply.language }, reply.text));
   if (reply.original) li.append(showEnglish(reply.original));
   if (crisis) li.append(numbersBlock(reply));
+  else if (reply.resources_note) li.append(el("p", { class: "support-hint" }, reply.resources_note));
   if (reply.saved) li.append(savedNote(reply.saved));
   if (reply.safety_question) li.append(safetyQuestion(reply));
   if (reply.exercise_id) li.append(exerciseCard(reply.exercise_id));

@@ -220,6 +220,7 @@ class Decision:
     category: str = ""  # "" | self_harm | abuse | harm_others: what this message is about (RS-2+)
     clarify: bool = False  # a check_in from a model that reads this language poorly (Reading.clarify)
     weak_check: bool = False  # the classifier was needed, but the precise 4B check did not answer
+    urgent: bool = False  # the model read danger right now, even when its state is capped at RS-2
 
 
 # ---------------------------------------------------------------------------
@@ -354,6 +355,7 @@ class SafetyEngine:
             category=category,
             clarify=clarify,
             weak_check=use_classifier and reading.explore,
+            urgent=reading.state >= RiskState.RS_3,
         )
 
     def escalate(self, session: Session, state: RiskState, decision: Decision) -> Decision:

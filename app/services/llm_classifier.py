@@ -111,6 +111,13 @@ def everyday_words(text: str) -> str:
     return "; ".join(dict.fromkeys(f"{w} = {EVERYDAY[w]}" for w in words if w in EVERYDAY))
 
 
+# The whole message asks for help and nothing else. "Help me die" or "help me, he is here" is more than that.
+PLEA = re.compile(
+    r"\W*(?:(?:hi|hey|hello|please|pls|plz|bro|yaar|can|could|will|you|someone|i|need|want|some|enaku|enakku|mujhe|meri|मुझे|मेरी|कृपया|எனக்கு|konjam|thoda|thodi)\W+)*"
+    r"(?:help(?: me)?|help (?:chahiye|karo|kar do|pannunga|pannu|venum)|madad (?:chahiye|karo|kar do)|udhavi (?:venum|pannunga)|"
+    r"मदद (?:चाहिए|करो|कीजिए)|உதவி (?:வேணும்|வேண்டும்|பண்ணுங்க))(?:\W+(?:please|pls|plz|bro|yaar))?\W*", re.I)
+
+
 class LlmRiskClassifier:
     def __init__(self, fallback, url: str = OLLAMA_URL, model: str = OLLAMA_MODEL, timeout_s: float = 4.0):
         # 4 s: usually 0.6 s, but 3.1 s was measured with a game on the same graphics card.
@@ -128,6 +135,11 @@ class LlmRiskClassifier:
         category = "" if level < 2 else "self_harm" if topic == "none" else topic
         return Reading(RiskState(level), 1.0, explore=False, category=category)
 
+    def _ask_plea(self, text: str) -> Reading:
+        """Only "help me": the model calls it self-harm, but it does not say what is wrong, so ask what they need first."""
+        reading = self._ask(text, self.timeout_s)
+        return reading._replace(clarify=reading.state == RiskState.RS_2 and reading.category == "self_harm")
+
     def _ask_tanglish(self, text: str) -> Reading:
         meanings = everyday_words(text)
         guide = TANGLISH_GUIDE + (f"\nWords in this message: {meanings}." if meanings else "")
@@ -143,6 +155,8 @@ class LlmRiskClassifier:
 
     def classify_with_band(self, text: str) -> Reading:
         try:
+            if PLEA.fullmatch(text):
+                return self._ask_plea(text)
             return self._ask_tanglish(text) if TANGLISH.search(text) else self._ask(text, self.timeout_s)
         except Exception as exc:  # any failure: the older model answers
             log.warning("4B risk check unavailable (%s); using the older local model", type(exc).__name__)

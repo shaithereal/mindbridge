@@ -17,7 +17,7 @@ Everything runs on your own machine. **No message is ever sent to an AI company.
 - **Remembers within a chat**: the exercises it suggested ("did the breathing help?"), your first name
   (kept in memory only, never saved), and what you have talked about.
 - **Safety that stays calm.** Help numbers (Tele-MANAS 14416, emergency 112) appear inside a reply only
-  when it is needed: one quiet line when risk is possible, clear call buttons when it is sure.
+  when it is needed: none while it is unsure (only a line pointing to Get support), a small card when risk is possible, clear call buttons when someone is in danger now.
   "Get support" is always at the top.
 - **Remembers your sleep and habits** if you mention them, shows what it saved, and lets you correct it.
 - **Answers sleep questions from sourced fact cards**, and says so when it has no reliable answer.
