@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 
 from app.services import ollama
-from app.services.llm_classifier import TANGLISH
+from app.services.llm_classifier import HEAVY, TANGLISH
 from app.services.tracker import Habits, valid_fields
 
 INTENTS = ("talk", "question", "records", "medical", "off_topic")
@@ -52,10 +52,52 @@ _TELLING = re.compile(r"\w{2,}en(?: (?:da|di|pa|ma|bro))?\s*(?:[,.!]|$)", re.I)
 _ASKING = re.compile(
     r"\?|\b(y?enna\w*|y?epp?a?di\w*|epp?o\w*|yeppo\w*|ev[av]?lo\w*|edhu\w*|yae?n|yaaru?\w*|y?enga|sollu\w*|tips?|"
     r"what|why|how|when|which|can|should|is it)\b", re.I)
-# The whole message is "ok, talk to you later". Longer ones ("I'll talk to him later") are not a goodbye to the app.
-TALK_LATER = re.compile(
-    r"\W*(?:(?:ok|okay|sari|seri|naan|naama|da|di|pa|ma|bro)\W+)*(?:app?u?r[ao]m|naa?laik+u)\W+"
-    r"(?:pesuren|pesuven|pesa?laa?m|paa?kk?alaa?m)(?:\W+(?:da|di|pa|ma|bro))?\W*", re.I)
+# "Ok, talk to you later", as the end of a message. The group that matches is the language. "I'll talk to him later" and "avan
+# kitta apram pesuren" (I'll talk to him later) are not a goodbye to the app: only fullmatch, or work before it, counts.
+_GAP = r"[\s,.!]+"
+_TALK_LATER = re.compile(
+    rf"[\s,.!]*(?:(?P<en>(?:(?:ok|okay|sure|alright|bye|i'?ll|i will|let'?s|we'?ll){_GAP})*(?:(?:talk|speak|chat)(?: (?:to|with) (?:you|u))? later|ttyl))|"
+    rf"(?P<ta>(?:(?:ok|okay|sari|seri|naan|naama|da|di|pa|ma|bro|சரி|ஓகே|நான்|நாம){_GAP})*(?:app?u?r[ao]m|naa?laik+u|அப்புறம்|அப்பறம்|பிறகு|நாளைக்கு){_GAP}"
+    r"(?:pesuren|pesuven|pesa?laa?m|paa?kk?alaa?m|பேசுகிறேன்|பேசுறேன்|பேசறேன்|பேசலாம்|பார்க்கலாம்))|"
+    rf"(?P<hi>(?:(?:ok|okay|accha|acha|theek|thik|hai|chalo|main|hum|yaar|ठीक|है|अच्छा|ओके|चलो|मैं|हम){_GAP})*(?:baad me(?:in)?|kal|phir|fir|बाद में|कल|फिर){_GAP}"
+    r"(?:baa?t|बात) (?:kart[aei]|karenge|karu+ng[ai]|करत[ेाी]|करेंगे|करू[ंँ]ग[ाी])(?: (?:hai|hain|hoon|hu|hun|हैं|हूँ|हूं))?))"
+    r"(?:[\s,.!]+(?:da|di|pa|ma|bro|yaar))?[\s,.!।]*$", re.I)
+# Work, study, travel or an errand: a plain reason to leave.
+_BUSY = re.compile(
+    r"\b(?:work|office|job|shift|meeting|class|college|school|exam|study|studying|homework|assignment|project|deadline|shop|shopping|market|"
+    r"cook|cooking|errands?|chores|gym|bus|train|flight|busy|velai|kadai\w*|vaanga\w*|padikka\w*|samaikka\w*|kovil|bank|"
+    r"kaam|dukaan|bazaa?r|padhna|padhai|khana banana)\b|"
+    r"வேலை|கடை|ஆபீஸ்|ஆபிஸ்|மீட்டிங்|படிக்க|சமைக்க|பள்ளி|காலேஜ்|काम|दुकान|ऑफिस|मीटिंग|पढ़|बाज़ार|बाजार|खाना बना", re.I)
+# "I lost my job", "velai illa": work is the worry, not the reason to leave.
+_NOT_BUSY = re.compile(
+    r"\b(?:lost|lose|losing|fired|quit|hate|no (?:job|work)|not|don'?t|can'?t|nothing|illa\w*|pochu|poi?duchu|nahi+n?|nhi|chali gay[ai]|chhoot\w*)\b|"
+    r"இல்ல|போச்சு|नहीं|चली गई|छूट", re.I)
+
+
+# The whole message is a plain "bye", "sari bye da", "good night, see you tomorrow". Anything more ("bye forever") is not.
+_BYE = (r"(?:bye+|good ?bye|good ?night|gn|tata|take care|see (?:you|u|ya)(?: (?:soon|later|tomorrow|again))?|gtg|got to go|gotta go|"
+        r"(?P<ta>(?:poitu|poyitu|poyittu) var[ae]+n|பை|குட் ?நைட்|போயிட்டு (?:வரேன்|வர்றேன்))|"
+        r"(?P<hi>(?:phir|fir|kal) mil(?:te|enge)(?: hai?n?)?|shubh ratri|बाय|शुभ रात्रि|(?:फिर|कल) (?:मिलेंगे|मिलते हैं)))")
+_PLAIN_BYE = re.compile(
+    rf"[\s,.!]*(?:(?:ok|okay|alright|thanks|thank you|(?P<ta1>sari|seri|nandri|சரி|நன்றி)|(?P<hi1>theek hai|accha|acha|ठीक है|अच्छा)){_GAP})*{_BYE}"
+    rf"(?:{_GAP}(?:{re.sub(r'[?]P<..>', '?:', _BYE)}|(?P<ta2>da|di|pa|ma)|(?P<hi2>yaar|ji)|bro))*[\s,.!।]*", re.I)
+
+
+def plain_bye(text: str) -> tuple[str | None] | None:
+    """(language, or None when the words are English,) for a plain goodbye; None for anything else."""
+    match = _PLAIN_BYE.fullmatch(text) if len(text) <= 80 else None
+    return match and (next((name[:2] for name, found in match.groupdict().items() if found), None),)
+
+
+def talk_later(text: str, whole: bool = True) -> re.Match | None:
+    """whole=False: also as the end of a longer message. Only 80 characters are read: long repetitive text made this slow."""
+    if whole:
+        return _TALK_LATER.fullmatch(text) if len(text) <= 80 else None
+    return _TALK_LATER.search(text[-80:])
+
+
+def has_work(text: str) -> bool:
+    return bool(_BUSY.search(text)) and not _NOT_BUSY.search(text) and not HEAVY.search(text)
 
 
 @dataclass(frozen=True)

@@ -313,8 +313,14 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
 - To confirm: `TANGLISH_GUIDE`, the `HEAVY` words that stop the softer reply, and the wording `clarify_risk`.
 - Cost: 9 of the 29 crisis messages caught in the frozen set, 2 of them urgent, first get the gentle question and the helpline line. The
   crisis reply follows if the next messages signal risk again.
-- A message that is only a Tanglish "talk to you later" (`TALK_LATER`, e.g. "sari, naan apram pesuren") skips the 4B check, as English
-  goodbyes do; the rules still read it. In the 4 replies after the gentle question it is checked in full, as it may be avoiding the question.
+- A message that is only "talk to you later" (`talk_later`: English, Hindi, Tamil, in either script) skips the 4B check, also right after the
+  gentle question; the rules still read it. If one of their last 3 messages mentions work or an errand (`has_work`), the reply is "Okay, you've
+  got things to do. Talk soon!". If not, it asks once: "Do you have to go? Is it work? I'm here whenever you want to talk." At RS-2 or
+  above nothing changes. Cost: someone who leaves to avoid the gentle question is asked this instead of getting the crisis reply; the
+  next risk signal within 4 replies still gives it.
+- A message that is only a goodbye (`plain_bye`: "bye", "sari bye", "good night") gets one warm line and no numbers, also right after the
+  gentle question. "Bye forever", "bye everyone" or a goodbye with anything else in it is checked as before.
+- To confirm: the fixed Tamil and Hindi wording of `talk_later` in `companion_content.json` (AI-written, not checked by a native speaker).
 - Also 2026-12-26: when every word of a message is on the `EVERYDAY` / `ENGLISH` lists, and none is a `HEAVY` word,
   the model is told what the words mean and asked once. It had taken "going to buy milk" for self-harm. Any other message is
   checked as before, and the rules still run on all. On AI-written lines, wrongly flagged: 26 -> 14 of 85 everyday, 7 -> 7 of 22 ordinary distress, and 10 -> 2 of 24

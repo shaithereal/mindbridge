@@ -289,6 +289,23 @@
     "Money",
     "Something else"
   ],
+  "talk_later": {
+    "ask": {
+      "en": "Okay. Do you have to go? Is it work? I'm here whenever you want to talk.",
+      "ta": "சரி. போகணுமா? வேலை இருக்கா? எப்போ வேணும்னாலும் பேசலாம், நான் இங்க இருக்கேன்.",
+      "hi": "ठीक है। क्या आपको जाना है? कोई काम है? जब भी मन करे बात कर सकते हैं, मैं यहाँ हूँ।"
+    },
+    "busy": {
+      "en": "Okay, you've got things to do. Talk soon!",
+      "ta": "சரி, உங்க வேலையைப் பாருங்க. அப்புறம் பேசலாம்!",
+      "hi": "ठीक है, आप अपना काम कीजिए। फिर बात करते हैं!"
+    },
+    "bye": {
+      "en": "Okay, bye! Take care. See you soon, I'll be here.",
+      "ta": "சரி, பத்திரமா இருங்க. சீக்கிரம் பார்க்கலாம், நான் இங்க இருக்கேன்.",
+      "hi": "ठीक है, अपना ख्याल रखिए। जल्दी मिलते हैं, मैं यहीं हूँ।"
+    }
+  },
   "clarify_risk": "I want to be sure I understand you. Could you tell me a bit more about how you're feeling right now?",
   "clarify_help": "Of course, I'm here. What's going on? You can tell me as much or as little as you like.",
   "support_hint": "If you'd ever rather talk to a person, tap Get support at the top.",
