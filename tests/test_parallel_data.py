@@ -84,6 +84,7 @@ class TestParallelData(unittest.TestCase):
     def test_test_messages_never_get_in(self):
         case = json.loads(CASES.read_text(encoding="utf-8"))["cases"][0]["texts"]
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "OUT", Path(tmp)), mock.patch.object(pd, "LIVED", Path(tmp) / "none"), \
+                mock.patch.object(pd, "balanced", side_effect=list), \
                 mock.patch.object(pd, "_words", return_value={"hinglish": set(), "tanglish": set("naan office la oru cup tea kudichen".split())}), \
                 mock.patch.object(pd, "chats", return_value=pd._risk_rows("chat/tanglish", "tanglish", "sema padam da", 0, "none")
                                   + pd._risk_rows("chat/tanglish", "tanglish", case["tanglish"], 0, "none")):
