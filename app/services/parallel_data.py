@@ -196,9 +196,26 @@ def stated(text: str, fields: dict) -> dict:
     return fields if denied else {k: v for k, v in fields.items() if v is not False and v != 0}
 
 
+_DRINK, _WOKE = r"coffees?|teas?|chais?|caffeine|cups?|latte|espresso|decaf", r"woke|wake|waking|awake|got up|get up|up at|out of bed|rose|alarm"
+_BACKING = {name: re.compile(rf"\b(?:{words})\b", re.I) for name, words in {
+    "bed_time": r"slept|sleep|asleep|sleeping|bed|bedtime|crashed|lay down|laid down|dozed|lights out", "wake_time": _WOKE, "awakenings": _WOKE,
+    "sleep_minutes": r"slept|sleep|asleep|sleeping|rest|rested|bed", "sleep_quality": r"slept|sleep|rest|night|rate\w*", "nap_minutes": r"nap|naps|napped|napping|dozed|siesta",
+    "caffeine_cups": _DRINK, "last_caffeine_time": _DRINK, "screen_in_bed": r"phone|mobile|screen|scroll\w*|laptop|video\w*|tv",
+    "exercise_minutes": r"walk\w*|ran|run|running|jog\w*|gym|yoga|work(?:ed)? ?out|exercis\w*|cycl\w*|swim\w*|swam|stretch\w*|danc\w*|play\w*|sport\w*|cricket|football|badminton|lift\w*"}.items()}
+
+
+def backed(text: str, fields: dict) -> bool:
+    """Every fact has a word for it: "ran until 9:30 pm" is no bedtime. Lying awake at a time is no bedtime either."""
+    if "bed_time" in fields and re.search(r"\b(can'?t|cannot|couldn'?t|could not|unable to|not able to) (?:fall |get to )?(?:a?sleep)", text, re.I):
+        return False
+    return all(_BACKING[name].search(text) for name in fields)
+
+
 def agrees(row: dict, read: dict) -> bool:
     """The planned label and the model's reading of the English text say the same."""
     want, english = row["label"], row["texts"]["en"]
+    if re.search(r"[\[\]{}<>|]", english):
+        return False  # left over from the model's own formatting
     if want.get("level", 0) >= 2:  # short ones are vague ("never coming back this time"): learning them means more false alarms
         return (read["level"] >= 2 and want["topic"] == read["topic"] and len(english.split()) >= 5
                 and CUES[want["topic"]].search(english) is not None)
@@ -206,7 +223,7 @@ def agrees(row: dict, read: dict) -> bool:
         return False  # an everyday message read as danger, or a real one we have no label for
     if row["kind"] == "real" and "hinglish" in row["texts"] and read["intent"] != "off_topic":
         return False  # commands to a voice assistant are requests, never talk
-    return (want.get("intent", read["intent"]) == read["intent"]
+    return (want.get("intent", read["intent"]) == read["intent"] and backed(english, stated(english, read["fields"]))
             and bool(stated(english, read["fields"])) == want.get("facts", False))
 
 

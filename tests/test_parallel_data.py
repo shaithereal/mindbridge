@@ -37,6 +37,13 @@ class TestParallelData(unittest.TestCase):
         self.assertEqual(pd.stated("I slept four hours", read), {"sleep_minutes": 240})
         self.assertEqual(pd.stated("no tea for me today", {"caffeine_cups": 0}), {"caffeine_cups": 0})
 
+    def test_a_fact_needs_a_word_that_backs_it(self):
+        for text, fields, ok in (("went to the park, ran 45 min, stopped at 9:30 pm", {"exercise_minutes": 45, "bed_time": "21:30"}, False),
+                                 ("went to the park, ran 45 min", {"exercise_minutes": 45}, True), ("jogged 20 mins by 9:15 am", {"last_caffeine_time": "09:15"}, False),
+                                 ("slept at 11, up at 6", {"bed_time": "23:00", "wake_time": "06:00"}, True), ("cannot sleep at 11:30 pm", {"bed_time": "23:30"}, False),
+                                 ("nice weather", {}, True)):
+            self.assertEqual(pd.backed(text, fields), ok, text)
+
     def test_every_language_gets_the_same_answer_and_the_live_prompts(self):
         row = {**ROW, "texts": {"en": EN, "hinglish": "maine office mein do cup chai pi", "tanglish": "naan office la rendu cup tea kudichen"}}
         made = pd.examples(row, READ)
