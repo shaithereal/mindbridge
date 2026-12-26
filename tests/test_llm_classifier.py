@@ -280,6 +280,12 @@ class TestTanglishIsAskedAboutFirst(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(self.engine_reply(self.chat(level, topic), text).session_state, RS.RS_2)
 
+    def test_known_wording_names_the_topic_when_the_model_gets_it_wrong(self):
+        for level in (0, 2, 3):  # the model says "self_harm"; it is abuse, or fear of hurting their child
+            for text, words in (("naan veliya poga koodadhu nu kadhava pooti vechirukaanga", "abuse_first"),
+                                ("en ponna adichiduveno nu enake bayama iruku", "harm_others_first")):
+                self.assertEqual(self.engine_reply(self.chat(level), text).text, self.engine.content[words], (level, text))
+
     def test_not_softened_after_a_history_of_self_harm(self):
         state = self.chat()
         state.self_harm_history = True

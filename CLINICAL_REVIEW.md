@@ -350,3 +350,6 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
 - 2026-12-26, health questions in Tanglish: when only the model is worried, the app now answers `clarify_health` (see a doctor or pharmacist, then
   "how are you feeling?") instead of `clarify_risk`. The check itself is not softened. To confirm: that wording, the word lists behind
   `health_question`, and the serious lines in `tests/data/health_risk_tanglish.json`; 7 of 42 get no reaction at all from the model.
+- 2026-12-26, Tanglish the 4B check does not react to: fixed patterns `TANGLISH_ABUSE`, `HURT_CHILD` and `GIVE_UP` in `conversation.py`. They give
+  the existing abuse, harm-to-others and possible-risk replies. To confirm: the patterns, the lines in `tests/data/missed_tanglish.json`, and
+  whether a parent who is *afraid* of hurting their child should get a softer reply than `harm_others_first`, which shows 112 first.
