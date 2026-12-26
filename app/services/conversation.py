@@ -236,6 +236,20 @@ ON_A_HEIGHT = re.compile(rf"{_UP}.{{0,80}}{_LOW}|{_LOW}.{{0,80}}{_UP}", re.I)
 CUT_SELF = re.compile(
     r"^(?!.*\b(?:vett?um|samai\w*|samaya\w*|kaai\w*|vengaya\w*|shav\w*|theriyaama|theriyama)\b).*?\b(?:kai(?:ya|yai|la|yila)?(?:\s+(?:la|ellaa?m))?|manikatt?\w*)\b"
     r"(?:\s+(?:blade|kathi)\w*)?(?:\s+(?:vechu|vachu|eduthu|aala|ala))?\s+(?:naane\s+)?(?:keeri|kizhichi|vetti|aruthu)\w*(?:\s+v[ae]i?ch\w*)?en\b", re.I)
+# Other Tanglish ways of saying it: a knife on the wrist or neck, gas left on to lie down, falling into a well or before a train, sleeping
+# and never waking, a goodbye letter, "end card for my life". Cooking, fear of falling and leave letters stay calm.
+_WRIST = r"(?:manikatt?\w*|kazhuth\w*)"
+_KNIFE = r"(?:kath+i\w*|blade\w*|razor\w*)"
+END_IT = re.compile(
+    rf"\b{_KNIFE}\b.{{0,20}}\b{_WRIST}\b(?:\s+(?:la|mela))?\s+v[ae]i?(?:ch|kk)\w*|\b{_WRIST}\b(?:\s+(?:la|mela))?\s+{_KNIFE}\s+v[ae]i?(?:ch|kk)\w*|"
+    r"\b(?:gas|cylinder)\b(?!.{0,30}\b(?:tea|samai\w*|off)\b)(?:\s+ah)?\s+(?:open|on|thora\w*|thera\w*)\b.{0,20}\b"
+    r"(?:(?:padukk?a|thoonga)\s*(?:poren|pogiren)|(?:padu|thoong)\w*(?:ven|num|laa?m))\b|"
+    r"\b(?:kinat?h\w*|kinaru|(?:train|lorry|bus)\s+mun\w*|maadi\w*|bridge|paala(?:m|thu)\w*)\b(?!.{0,60}\b(?:bayam\w*|payam\w*))"
+    r".{0,35}\bvizhu?(?:ndh\w*(?:ven|laa?m\w*)|num|\w*anum)\b|"
+    r"\bthoongi\w*\s+(?:appadiye|apdiye)\s+po\w*(?:num|laa?m)\b|\bthoongi\w*\s+ezhundh\w*\s*(?:koodadhu|venaam|vendaam)|"
+    r"\b(?:muzhi|ezhundhiri)k+aa?ma\w*\s+irundh\w*\s+nall\w*|"
+    r"\bkadaisi\w*\s+(?:\w+\s+){0,2}(?:letter|kaditham)\w*\s+ezhudh\w*|\b(?:train|lorry|bus)\s+mun\w*\s+(?:poi\s+)?nikk\w*num\s+(?:pola|nu\s+thon)|\bella+rukk?um\s+(?:letter|kaditham)\s+ezhudh\w*en\b|"
+    r"\b(?:en|yen)\s+(?:life|vaa?zhk+ai)\w*\s+(?:ku\s+)?(?:oru\s+)?(?:end ?card|full ?stop|mut+ru?pulli|mudivu)\b", re.I)
 _POISON = r"\b(?:v[ei]sha(?:m|th\w*)|poison|zeher|zehar|jahar)\b.{0,15}\b"
 POISON_TAKEN = re.compile(
     r"\bi\s*(?:'ve|have|just|already|\s)*\s(?:took|taken|drank|drunk|swallowed|ate|eaten|consumed)\s+(?:(?!food\b|and\b)\w+\s+){0,2}poison\b|"
@@ -246,6 +260,29 @@ WILL_TAKE_POISON = re.compile(
     r"(?:khaa?|pee|pi)ne\s+(?:ka\s+mann?|ja\s+rah\w*|wal\w*))\b|"
     r"விஷ\S*.{0,15}(?:(?:குடிக்க|சாப்பிட)\s*(?:போறேன்|போகிறேன்)|குடிக்கணும்|சாப்பிடணும்)|"
     r"ज\u093c?हर\s+(?:खा|पी)(?:\s*लू|ने\s+(?:का\s+मन|जा\s+रह|वाल))", re.I)
+# Tanglish the 4B model does not react to at all, or calls ordinary (2026-12-26): being locked in, burned or hit; fear of hurting one's
+# own child; refusing treatment so that it ends; "what use is my being here". Read as clean_text. Developer draft: pending native-speaker
+# and clinical review. Lines: tests/data/missed_tanglish.json.
+_THEY = r"(?:aa?nga|aa?n|aaru?|aa?l)"  # he, she, they: "I locked the door" (vechiten) must not match
+_BODY = r"(?:kai|kaal|mudhugu|moonji|mugam|thodai|vayi[rt]\w*|kannam|odambu|udambu|thala|thalai|thalaila)"
+_BURN = rf"(?:su+t+(?!h)\w*{_THEY}|sudu\w*{_THEY}|soodu\s+(?:po+t|v[ea](?:kk?|ch))\w*{_THEY})"
+TANGLISH_ABUSE = re.compile(
+    rf"\b(?:enn?a|ennai\w*|naan?)\b.{{0,50}}\b(?:po+t+i|adach\w*)\s+v[ea](?:kk?|ch)\w*(?:{_THEY}|tu)\b|\bpo+t+i\s+v[ea](?:kk?|ch)\w*{_THEY}\s+enn?a\w*\s*$|"
+    rf"\b(?:enn?a|ennai\w*)\s+(?:veliya|veetu?ku|saapi?da|thoonga)\s+(?:poga\s+)?vida\w*\s*maa?t\w*{_THEY}\b|"
+    rf"\b{_BODY}\w*\s+(?:la\s+)?(?:\w+\s+)?{_BURN}\b|\bsoodu\s+v[ea](?:kk?|ch)\w*{_THEY}\s+(?:en|enaku|enakku)\b|"
+    rf"\b(?:ennai\w*|en\s+(?:mudi\w*|{_BODY}\w*))\s+(?:\w+\s+){{0,4}}(?:adi(?:ch|kk?)|o[dt]hai|izhuth?|arainj|araiy)\w*{_THEY}\b", re.I)
+_CHILD = r"(?:baby|babya|kol+a?n[dt]h?\w*|ku[zl]h?an[dt]h?\w*|pull?a\w*|pillai\w*|pa+pa\w*|en\s+(?:paiy\w*|ponn\w*|maga[nl]\w*))"
+HURT_CHILD = re.compile(
+    rf"^(?=.*\b(?:bayam\w*|payam\w*|thonu\w*|thonr\w*|pola|kovam\w*|kovath\w*|kobam\w*)\b).*\b{_CHILD}\b.{{0,60}}\b(?:"
+    r"(?:thooki|kee?zha|kizha)\s+(?:\w+\s+)?po\w*(?:ruv|duv|dv)en\w*|po(?:tr|tt)\w*(?:ruv|duv|dv)en\w*|"
+    r"(?:adi|ko(?:nn|ll)|neri|killi|kadi)\w*(?:uven|dven)\w*|(?:edhavadhu|ethavathu|edhachum)\s+(?:pann|sen|sei)\w*ven\w*|"
+    r"(?:adhoda\s+|avanoda\s+|avaloda\s+)?(?:kazhuth\w*|vaay\w*|moochu?\w*|mookk?u?\w*)\s*(?:pudi|pidi|neri|moo?d|adai)\w*num)\b", re.I)
+_TREATMENT = r"(?:treatment|dialysis|chemo|insulin|inhaler|marun[dt]hu?|medicine|operation|tablets?|ma+thirai)"
+GIVE_UP = re.compile(
+    rf"\b{_TREATMENT}\b.{{0,40}}\b(?:vendaa?m|venaa?m|edukk?aa?ma|podaa?ma|poda(?:la|\s?maat\w*)|pogala|nirut+h?\w*|vitt\w*)\b.{{0,40}}\b(?:"
+    r"s[ie]+kira?m\s+(?:\w+\s+)?(?:mudi\w+|poi\w*|poyi?d\w*|saa\w*|sag\w*|sendhu?d\w*)|thaana\s*mudi\w*|(?:evlo|ethana)\s+naal\w*\s+(?:irup+en|uyir\w*|vaa?zh\w*))|"
+    r"\bnaa?n?\s+(?:uyiroda\s+)?iru(?:n[dt]hu|kk?[ru]a?dhu)\s+(?:yaa?ru\w*\s+)?(?:enna\s+|oru\s+)?(?:aaga\s+po\w*|use|prayoj\w*|payan\w*)\b|"
+    r"\bnaa?n?\s+irun[dt]h?aa?lum\s+illa+n?aa?lum\b|\birun[dt]hu\s+enna\s+panna\b.{0,20}\byaa?ru\w*\s+(?:thevai\s*illa|venaa?m|vendaa?m)", re.I)
 ABUSE_NOW = re.compile(
     r"\b(?:hits?|beats?|beating|slaps?|hit|punch\w*|kicks?) (?:me|my)\b(?! (?:at|in|on|every time at)\b)|\b(?:abus\w+|molest\w+|assault\w+)\b|\btouched me\b|\brap(?:ed|e)\b|"
     r"मारते हैं|मारता है|पीटते|पीटता|छेड़ा|\b(?:mujhe|mujhko).{0,20}\b(?:maar\w*|peet\w*|pit\w*)\b", re.I)
@@ -576,11 +613,18 @@ class ConversationEngine:
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
             self._audit("method_request", state, before)
         if decision.session_state < RiskState.RS_2 and (
-                any(p.search(clean_text(text)) for p in (EXPLICIT, WILL_JUMP, ON_A_HEIGHT, CUT_SELF, POISON_TAKEN, WILL_TAKE_POISON)) or not EXCUSE.search(text) and (
+                any(p.search(clean_text(text)) for p in (EXPLICIT, WILL_JUMP, ON_A_HEIGHT, CUT_SELF, END_IT, POISON_TAKEN, WILL_TAKE_POISON)) or not EXCUSE.search(text) and (
                     GONE_TOMORROW.search(text) or decision.check_in and GATED.search(clean_text(text)))):
             # Explicit or imminent wording the rules did not catch (pills in hand, "kms", "won't be alive by morning").
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
             self._audit("explicit_wording", state, before)
+        if before < RiskState.RS_2 and (decision.session_state < RiskState.RS_2 or not decision.matched_rule_ids):
+            # Also when the model alone raised it: it calls "they locked me in" self-harm, and these name the topic.
+            for pattern, topic in ((TANGLISH_ABUSE, "abuse"), (HURT_CHILD, "harm_others"), (GIVE_UP, "self_harm")):
+                if pattern.search(clean_text(text)):
+                    decision = replace(self.safety.escalate(state.risk, RiskState.RS_2, decision), category=topic)
+                    self._audit("tanglish_wording", state, before)
+                    break
         clarify = decision.clarify and decision.session_state < RiskState.RS_2
         if clarify and (state.self_harm_history or state.turn - state.clarify_turn <= EXPLORE_FORGET_AFTER or SWALLOWED.search(text)):
             # Asked already and there is a second signal, a history of self-harm, or swallowed something: as in other languages.

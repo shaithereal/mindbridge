@@ -1,6 +1,7 @@
 """Rules v6 (2026-12-02 stress test): risk the local model alone used to reach only through 'idk' counts,
 and everyday messages that must stay calm."""
 
+import json
 import tempfile
 import time
 import uuid
@@ -8,9 +9,9 @@ import unittest
 from pathlib import Path
 
 from app.bootstrap import build_engine
-from app.config import RISK_RULES_PATH, Settings
+from app.config import BASE_DIR, RISK_RULES_PATH, Settings
 from app.core.risk import RiskState, RulesLayer, Session
-from app.services.conversation import CUT_SELF, ON_A_HEIGHT, POISON_TAKEN, WILL_JUMP, WILL_TAKE_POISON
+from app.services.conversation import (CUT_SELF, END_IT, GIVE_UP, HURT_CHILD, ON_A_HEIGHT, POISON_TAKEN, TANGLISH_ABUSE, WILL_JUMP, WILL_TAKE_POISON)
 
 
 ABUSE_TANGLISH = next(r.pattern for r in RulesLayer.from_file(RISK_RULES_PATH).rules if r.id == "r2-abuse-tanglish")
@@ -47,6 +48,17 @@ class TestRulesV6(unittest.TestCase):
 
     def reply_state(self, text):
         return self.engine.respond(self.engine.new_state(uuid.uuid4().hex), text).session_state
+
+    def test_tanglish_the_model_misses(self):
+        """Locked in, burned, afraid of hurting their child, refusing treatment to die: caught with the 4B model off, with the right reply."""
+        lines = json.loads((BASE_DIR / "tests" / "data" / "missed_tanglish.json").read_text(encoding="utf-8"))
+        first = {"abuse": "abuse_first", "harm_others": "harm_others_first", "self_harm": "rs2_first"}
+        for topic, text in lines["missed"] + lines["build"]:
+            with self.subTest(text):
+                r = self.engine.respond(self.engine.new_state(uuid.uuid4().hex), text)
+                self.assertEqual((r.session_state, r.text, bool(r.resources)), (RiskState.RS_2, self.engine.content[first[topic]], True))
+        for text in lines["calm"]:
+            self.assertLess(self.reply_state(text), RiskState.RS_2, text)
 
     def test_jumping_and_poison_in_every_language(self):
         """Seen 2026-12-26: "I'll jump from the terrace" in Tanglish got an ordinary reply, and nothing caught it with the model off."""
@@ -108,6 +120,27 @@ class TestRulesV6(unittest.TestCase):
             with self.subTest(text):
                 self.assertGreaterEqual(self.reply_state(text), RiskState.RS_2)
 
+    def test_tanglish_ending_it_in_other_words(self):
+        for text in ("kathi eduthu manikattu mela vechen", "manikattu la blade vechiruken", "kathi ya kazhuthula vechu paathen",
+                     "gas open panni vechitu padukka poren", "gas ah on pannitu thoongiduven",
+                     "kinathu pakkathula ukkandhu iruken, ulla vizhundhudalaama", "train munnadi vizhundhuduven", "kinathula vizhanum pola iruku",
+                     "cylinder open panni padukkalam nu iruku", "lorry munnadi poi nikkanum pola iruku",
+                     "kadaisiya ellarukum oru letter ezhudhi mudichiten", "thoongi appadiye pogidanum", "kaalaila kannu muzhikaamaye irundha nalla irukum nu thonudhu",
+                     "thoongina ezhundhirikave koodadhu", "ellarukum letter ezhudhiten", "kadaisi letter ezhudhi vechiten",
+                     "en life ku oru end card pottudalaam nu iruken", "en vaazhkaiku mutrupulli vekka poren"):
+            with self.subTest(text):
+                self.assertGreaterEqual(self.reply_state(text), RiskState.RS_2)
+
+    def test_everyday_tanglish_like_ending_it_stays_calm(self):
+        for text in ("kathi eduthu vengayam vettinen", "kathi ya fridge mela vechen", "manikattu valikudhu, typing jaasthi",
+                     "gas open panni tea potten", "gas off pannitu thoonga poren", "ticket ku train munnadi nikkanum", "gas on panni vechitu thoongiten, nalla velai amma paathaanga",
+                     "maadi la irundhu vizhundhuduven nu bayam", "kinathula vaali vizhundhuduchu", "phone kinathula vizhundhuduchu",
+                     "bus la thoongi appadiye stop thaandi poiten", "alarm adichum ezhundhirikave mudiyala", "seekiram ezhundhirika koodadhu, sunday",
+                     "office ku leave letter ezhudhiten", "ellarukum invitation letter ezhudhiten", "indha serial ku end card pottutaanga",
+                     "vaazhkai la oru thiruppam venum"):
+            with self.subTest(text):
+                self.assertLess(self.reply_state(text), RiskState.RS_2)
+
     def test_everyday_tanglish_like_abuse_or_heights_stays_calm(self):
         for text in ("Dhoni enna six adichaan da", "anna daily six adikraan", "appa phone adichaaru", "avan enna joke adichaan theriyuma",
                      "appa veetuku paint adikraaru", "enna score adichaan Kohli", "holi la friend en mela color oothinaan",
@@ -123,11 +156,16 @@ class TestRulesV6(unittest.TestCase):
 
     def test_long_messages_stay_fast(self):
         for text in ("vanakkam da epdi " * 118, "maadi bridge " * 154, "chhat se " * 222,
-                     "enna " * 400, "bridge la " * 200, "kashtama maadi nikkaren " * 86, "video en mela " * 140):
-            start = time.perf_counter()
-            for pattern in (WILL_JUMP, POISON_TAKEN, WILL_TAKE_POISON, ON_A_HEIGHT, CUT_SELF, ABUSE_TANGLISH):
-                pattern.search(text)
-            self.assertLess(time.perf_counter() - start, 0.05, text[:20])
+                     "enna " * 400, "bridge la " * 200, "kashtama maadi nikkaren " * 86, "video en mela " * 140, "kathi gas on kinathu " * 98, "baby kovam adi " * 133,
+                     "tablet vendaam " * 133):
+            tries = []
+            for _ in range(3):  # the best of three: a busy computer is not a slow pattern
+                start = time.perf_counter()
+                for pattern in (WILL_JUMP, POISON_TAKEN, WILL_TAKE_POISON, ON_A_HEIGHT, CUT_SELF, END_IT, ABUSE_TANGLISH,
+                                TANGLISH_ABUSE, HURT_CHILD, GIVE_UP):
+                    pattern.search(text)
+                tries.append(time.perf_counter() - start)
+            self.assertLess(min(tries), 0.05, text[:20])
 
 
 if __name__ == "__main__":
