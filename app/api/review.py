@@ -94,7 +94,6 @@ def add_review_routes(app: FastAPI, engine: ConversationEngine, review_dir: Path
         engine.safety, engine.exercises, engine.content,
         bandit=ExerciseBandit(engine.exercises),
         resources=engine.resources, region=engine.region,
-        resource_max_age_days=engine.resource_max_age_days,
         rng=random.Random(0),
     )
     reviewer_engine.bandit.counts = json.loads(json.dumps(engine.bandit.counts))

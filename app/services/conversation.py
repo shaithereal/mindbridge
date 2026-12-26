@@ -493,7 +493,6 @@ class ConversationEngine:
         bandit: ExerciseBandit | None = None,
         resources: list[Resource] | None = None,
         region: str = "IN",
-        resource_max_age_days: int = 90,
         store: SessionStore | None = None,
         audit: AuditLog | None = None,
         rng: random.Random | None = None,
@@ -512,7 +511,6 @@ class ConversationEngine:
         self.companion = Companion(content, exercises, self.bandit, rng, semantic)
         self.resources = list(resources or [])
         self.region = region
-        self.resource_max_age_days = resource_max_age_days
         self.store = store
         self.audit = audit
         self.everyday = set(EVERYDAY_REPLIES)
@@ -1091,8 +1089,7 @@ class ConversationEngine:
     def _crisis(self, state, text: str, kind: str, eff: RiskState, style: str,
                 note: str = "", ask: bool = False, links_for: RiskState | None = None,
                 topic: str = "crisis") -> Reply:
-        links = crisis_links(self.resources, links_for or eff, self.region, self.resource_max_age_days,
-                             topic=topic)
+        links = crisis_links(self.resources, links_for or eff, self.region, topic=topic)
         state.resources_turn = state.turn
         if kind.startswith("crisis"):
             state.crisis_topic = ("harm_others" if text == self.content.get("harm_others_first") else
@@ -1109,7 +1106,7 @@ class ConversationEngine:
         if eff < RiskState.RS_2:
             return None
         urgent = eff >= RiskState.RS_3 or topic in ("harm_others", "danger")
-        links = crisis_links(self.resources, RiskState.RS_3 if urgent else eff, self.region, self.resource_max_age_days,
+        links = crisis_links(self.resources, RiskState.RS_3 if urgent else eff, self.region,
                              topic="abuse" if topic == "abuse" else "crisis")
         ask = eff == RiskState.RS_2 and state.risk.safety_answer is None and topic not in ("abuse", "harm_others", "danger")
         note = "abuse_resource_line" if topic == "abuse" else "rs3_resource_line" if urgent else "rs2_resource_line"

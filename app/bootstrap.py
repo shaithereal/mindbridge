@@ -104,13 +104,14 @@ def build_engine(
         raise StartupError(f"unknown chat model {settings.chat_model!r}")
     llm = chat and settings.chat_model == "llm"
 
-    resources, problems = load_resources(RESOURCES_PATH, settings.resource_max_age_days)
+    resources, problems = load_resources(RESOURCES_PATH, settings.resource_max_age_days, enforce_freshness=False)
     if problems:
         raise StartupError("resource directory failed validation: " + "; ".join(problems))
-    if not crisis_links(
-        resources, RiskState.RS_3, settings.default_region, settings.resource_max_age_days
-    ):
+    if not crisis_links(resources, RiskState.RS_3, settings.default_region):
         raise StartupError(f"no crisis numbers for region {settings.default_region!r}")
+    for res in resources:  # only the age can still be a problem here
+        for problem in res.validate(settings.resource_max_age_days):
+            log.warning("recheck this help number at its official source, then update resources.json: %s", problem)
 
     exercises, problems = load_exercises(EXERCISES_PATH)
     if problems:
@@ -140,7 +141,6 @@ def build_engine(
         bandit=ExerciseBandit(exercises, learning_path),
         resources=resources,
         region=settings.default_region,
-        resource_max_age_days=settings.resource_max_age_days,
         store=store,
         audit=AuditLog(audit_path),
         rng=rng,

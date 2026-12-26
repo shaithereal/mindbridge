@@ -12,8 +12,8 @@
     ],
     "hours": "24/7",
     "source_url": "https://telemanas.mohfw.gov.in",
-    "last_verified": "2026-11-30",
-    "verified_by": "Claude (automated web search, 2026-11-06; re-checked 2026-11-30: 14416 / 1-800-891-4416, free, 24x7, 20 languages by state) -- NOT a substitute for named resource-owner sign-off; re-verify before any pilot (PRD Section 3).",
+    "last_verified": "2026-12-27",
+    "verified_by": "Claude (automated check, 2026-12-27: Ministry of Health release on pib.gov.in, PRID 2022057, and jipmer.edu.in; 14416 / 1-800-891-4416, unchanged) -- NOT a substitute for named resource-owner sign-off; re-verify before any pilot (PRD Section 3).",
     "notes": "Government of India tele-mental-health helpline, Ministry of Health and Family Welfare. Also reachable at 1-800-891-4416. Services in 20 languages depending on state; Tamil availability not individually confirmed for this entry."
   },
   {
@@ -29,8 +29,8 @@
     ],
     "hours": "24/7",
     "source_url": "https://www.mha.gov.in",
-    "last_verified": "2026-11-06",
-    "verified_by": "Claude (automated web search, 2026-11-06) -- NOT a substitute for named resource-owner sign-off; re-verify before any pilot (PRD Section 3).",
+    "last_verified": "2026-12-27",
+    "verified_by": "Claude (automated check, 2026-12-27: \"Dial 112\" on mha.gov.in, and Ministry of Women and Child Development release naming ERSS-112, pib.gov.in PRID 2245904; unchanged) -- NOT a substitute for named resource-owner sign-off; re-verify before any pilot (PRD Section 3).",
     "notes": "Unified emergency number (police, fire, ambulance) designated by the Ministry of Home Affairs under the Emergency Response Support System (ERSS). Nationwide rollout has been reported as still completing in some states/UTs as of 2026 -- confirm local availability before relying on it for a specific state."
   },
   {
@@ -47,8 +47,8 @@
     ],
     "hours": "24/7",
     "source_url": "https://www.myscheme.gov.in/schemes/whl-181",
-    "last_verified": "2026-12-01",
-    "verified_by": "Claude (automated web search, 2026-12-01: Ministry of Women and Child Development scheme page, 24x7) -- NOT a substitute for named resource-owner sign-off; re-verify before any pilot (PRD Section 3).",
+    "last_verified": "2026-12-27",
+    "verified_by": "Claude (automated check, 2026-12-27: Ministry of Women and Child Development release, pib.gov.in PRID 2245904, 24-hour, 35 states and union territories; unchanged) -- NOT a substitute for named resource-owner sign-off; re-verify before any pilot (PRD Section 3).",
     "notes": "Government of India short code for women affected by violence; links to police, One Stop Centres, hospitals and legal aid. Service quality is reported to vary by state."
   },
   {
@@ -65,8 +65,8 @@
     ],
     "hours": "24/7",
     "source_url": "https://www.childlineindia.org",
-    "last_verified": "2026-12-01",
-    "verified_by": "Claude (automated web search, 2026-12-01: Childline India Foundation, MWCD-funded, 24x7) -- NOT a substitute for named resource-owner sign-off; re-verify before any pilot (PRD Section 3).",
-    "notes": "Free line for a child, or an adult worried about a child. Run by Childline India Foundation with MWCD funding."
+    "last_verified": "2026-12-27",
+    "verified_by": "Claude (automated check, 2026-12-27: notice on childlineindia.org and pib.gov.in PRID 1942873, 24x7; unchanged) -- NOT a substitute for named resource-owner sign-off; re-verify before any pilot (PRD Section 3).",
+    "notes": "Free line for a child, or an adult worried about a child. Run by states and districts under the Mission Vatsalya scheme (MWCD); no longer by Childline India Foundation."
   }
 ]

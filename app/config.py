@@ -93,7 +93,7 @@ class Settings:
     session_retention_days: int = field(
         default_factory=lambda: int(_env_float("MINDBRIDGE_SESSION_RETENTION_DAYS", 30))
     )
-    # Section 3 / FR-6.4: resource freshness gate (release-blocking).
+    # Section 3 / FR-6.4: startup logs a warning when a help number was last checked longer ago.
     resource_max_age_days: int = 90
 
     # Default region/language until Section 16's launch-scope decision is

@@ -34,6 +34,7 @@ The label "Prototype, not a medical device, wording pending clinical review" sta
 | Model-only danger signal [6.7] | Not specified | The 4B model's signal acts at once, up to RS-2. The small model's is explored first |
 | Crisis examples [8.5] | Testing only | May train the danger *level*. Never replies: crisis wording is always pre-written |
 | Languages [5.5] | English; others in the pilot | Reads English, Hindi, Hinglish, Tamil and Tanglish. Everyday replies in English, Hindi and Tamil script. Crisis, medical and careful-topic wording stays in English until a fluent speaker has checked a translation |
+| Help numbers not rechecked for 90 days [3, FR-6.4] | Block the release | A warning at startup. The numbers stay on screen: they are fixed national numbers, and showing none is worse |
 | Conclusions about sleep [FR-8.3] | Deferred | Plain averages of what the person said. No conclusions about health |
 
 ## 4. New requirements

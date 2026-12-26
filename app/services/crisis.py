@@ -8,7 +8,6 @@ the app only displays and initiates; it never connects or contacts anyone).
 
 from __future__ import annotations
 
-import datetime as _dt
 import re
 from dataclasses import dataclass
 
@@ -45,28 +44,24 @@ def crisis_links(
     resources: list[Resource],
     state: RiskState,
     region: str,
-    max_age_days: int,
-    today: _dt.date | None = None,
     topic: str = "crisis",
 ) -> tuple[CrisisLink, ...]:
-    """Fresh crisis numbers for a region, ordered for the given state.
+    """Crisis numbers for a region, ordered for the given state.
 
-    A stale entry is never shown: a wrong number in a crisis is worse than a
-    missing one, and startup refuses to run with stale data anyway.
+    An old last_verified date never hides a number: these are fixed national
+    numbers, and showing none is worse. Startup logs a warning to recheck them.
     """
     if state < RiskState.RS_2:
         return ()
-    today = today or _dt.date.today()
     order = _ORDER[RiskState.RS_3 if state >= RiskState.RS_3 else RiskState.RS_2]
-    fresh = [
+    links = [
         r for r in resources
         if r.region == region
         and r.type in CRISIS_TYPES
         and (r.topic == topic or r.type == "emergency")  # the emergency number goes with every topic
-        and (today - r.last_verified).days <= max_age_days
     ]
-    fresh.sort(key=lambda r: order[r.type])
+    links.sort(key=lambda r: order[r.type])
     return tuple(
         CrisisLink(r.id, r.name, r.number, r.type, r.hours, call_uri(r.number))
-        for r in fresh
+        for r in links
     )

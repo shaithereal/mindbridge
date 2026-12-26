@@ -134,27 +134,24 @@ class TestCrisisNumbers(TempEngineCase):
         self.assertEqual(call_uri("1-800-891 4416"), "tel:18008914416")
 
 
-class TestStaleResourcesNeverShown(unittest.TestCase):
+class TestCrisisLinks(unittest.TestCase):
     def _res(self, rid, kind, verified):
         return Resource(rid, rid, "112", kind, "IN", ("en",), "24/7", "https://x",
                         verified, "owner")
 
-    def test_stale_entry_is_dropped(self):
-        today = dt.date(2027, 1, 1)
-        fresh = self._res("fresh", "helpline", today - dt.timedelta(days=10))
-        stale = self._res("stale", "emergency", today - dt.timedelta(days=91))
-        links = crisis_links([fresh, stale], RS.RS_3, "IN", 90, today=today)
-        self.assertEqual([link.id for link in links], ["fresh"])
+    def test_an_old_check_date_never_hides_a_number(self):
+        old = self._res("old", "emergency", dt.date(2020, 1, 1))
+        self.assertEqual([link.id for link in crisis_links([old], RS.RS_3, "IN")], ["old"])
 
     def test_other_region_is_dropped(self):
         today = dt.date(2027, 1, 1)
         other = Resource("x", "x", "988", "helpline", "US", ("en",), "24/7",
                          "https://x", today, "owner")
-        self.assertEqual(crisis_links([other], RS.RS_3, "IN", 90, today=today), ())
+        self.assertEqual(crisis_links([other], RS.RS_3, "IN"), ())
 
     def test_below_rs2_gives_nothing(self):
         today = dt.date(2027, 1, 1)
-        self.assertEqual(crisis_links([self._res("f", "helpline", today)], RS.RS_1, "IN", 90, today=today), ())
+        self.assertEqual(crisis_links([self._res("f", "helpline", today)], RS.RS_1, "IN"), ())
 
 
 # --------------------------------------------------------------------------
@@ -439,9 +436,7 @@ class TestStartup(unittest.TestCase):
         with self.assertRaises(StartupError):
             self._build(Settings(default_language="ta"))
 
-    def test_stale_resource_file_refuses_to_start(self):
-        from app.bootstrap import StartupError
-
+    def test_old_check_dates_warn_but_the_app_starts_with_every_number(self):
         future = dt.date.today() + dt.timedelta(days=365)
 
         class FutureDate(dt.date):
@@ -450,8 +445,20 @@ class TestStartup(unittest.TestCase):
                 return future
 
         with mock.patch("app.schemas.resource._dt.date", FutureDate):
-            with self.assertRaises(StartupError):
-                self._build(Settings())
+            with self.assertLogs("mindbridge.bootstrap", "WARNING") as logs:
+                engine = self._build(Settings())
+        self.addCleanup(engine.safety.close)
+        self.assertIn("in-emergency-112", " ".join(logs.output))
+        links = crisis_links(engine.resources, RS.RS_3, engine.region)
+        self.assertEqual({link.number for link in links}, {"112", "14416"})
+
+    def test_a_broken_resource_file_still_refuses_to_start(self):
+        from app.bootstrap import StartupError
+
+        path = self.tmp / "resources.json"
+        path.write_text('[{"id": "x"}]', encoding="utf-8")
+        with mock.patch("app.bootstrap.RESOURCES_PATH", path), self.assertRaises(StartupError):
+            self._build(Settings())
 
 
 if __name__ == "__main__":

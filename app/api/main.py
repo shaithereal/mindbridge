@@ -288,7 +288,6 @@ def create_app(
             engine.resources,
             RiskState.RS_3,
             region or engine.region,
-            engine.resource_max_age_days,
             topic=topic,
         )
         return {"region": region or engine.region, "resources": [asdict(x) for x in links], "demo": engine.demo}
