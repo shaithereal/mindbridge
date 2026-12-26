@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import logging
 from pathlib import Path
 
@@ -11,6 +12,9 @@ from app.services.semantic import _load_model
 log = logging.getLogger("mindbridge.cards")
 
 MIN_SCORE = 0.79  # below this no card fits, and MindBridge says it doesn't know
+# Food and drink no card covers: "milk before bed" matched the alcohol card, and the model then answered from memory.
+_NO_CARD = re.compile(r"\b(?:milk|water|juice|honey|turmeric|haldi|bananas?)\b", re.I)
+_HAS_CARD = re.compile(r"\b(?:coffee|tea|caffeine|decaf|alcohol|wine|beer|bath|shower)\b", re.I)
 REQUIRED = {"id", "questions", "fact", "limits", "source", "checked", "status"}
 
 
@@ -51,5 +55,7 @@ class CardSearch:
 
     def find(self, question: str, limit: int = 3) -> list[dict]:
         """Cards near the best match only, so an unrelated third card cannot leak into the answer."""
+        if _NO_CARD.search(question) and not _HAS_CARD.search(question):
+            return []
         top = self.scores(question)[:limit]
         return [c for s, c in top if s >= MIN_SCORE and s >= top[0][0] - 0.06]

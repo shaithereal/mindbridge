@@ -50,7 +50,7 @@ from app.services.llm_classifier import TANGLISH
 from app.services.ollama_chat import answer_faults
 from app.services.romanise import romanise
 from app.services.session_store import SessionStore, dump_state, restore_session
-from app.services.tracker import date_for
+from app.services.tracker import date_for, slept
 from app.services.translate import SCRIPT, TranslationError
 from app.services.understanding import has_work, plain_bye, talk_later, typed_language
 
@@ -474,6 +474,10 @@ def _plain(value) -> str:
     return {True: "yes", False: "no"}[value] if isinstance(value, bool) else str(value)
 
 
+_HOURS = re.compile(r"\b(?:hours?|hrs?)\b", re.I)
+ENOUGH_SLEEP = 7 * 60  # fact card "sleep-hours": 7 or more, at every adult age
+
+
 def _duration(minutes: int) -> str:
     hours, rest = divmod(minutes, 60)
     return f"{hours} h {rest} min" if rest else f"{hours} hours"
@@ -797,7 +801,7 @@ class ConversationEngine:
             reply = (check or bye or self._free(state, text, known, decision) or self._answer(state, known, eff)
                      or self._talk(state, text, known, eff))
             if reply:
-                return replace(reply, saved=saved)
+                return replace(self._state_night(state, known, reply), saved=saved)
         elif bye:
             return bye
         else:
@@ -810,7 +814,7 @@ class ConversationEngine:
         on_topic = self._on_topic(state)
         if on_topic and (turn.free or turn.kind == "listen") and not turn.exercise_id:
             return Reply(on_topic, "listen", None, eff)
-        return replace(self._from_turn(self._model_words(state, text, turn), eff), saved=saved)
+        return replace(self._state_night(state, known, self._from_turn(self._model_words(state, text, turn), eff)), saved=saved)
 
     # ----- sleep and habits ----------------------------------------------
 
@@ -855,6 +859,30 @@ class ConversationEngine:
         self.tracker.put(state.person, pending["date"], {**old, **pending["fields"]})
         return Reply(self.content["habit_changed"], "listen", None, eff, saved=pending)
 
+    def _night(self, state: ChatState, day: str, told: dict) -> tuple[str, int] | None:
+        """("in bed" or "of sleep", minutes) from what they just told, filled in from the same night's record."""
+        date = date_for(day, dt.datetime.now())
+        if slept(told) is None and self.tracker and state.person and date:
+            told = {**self.tracker.get(state.person, date), **told}
+        minutes = slept(told)
+        return None if minutes is None else ("of sleep" if "sleep_minutes" in told else "in bed", minutes)
+
+    def _night_line(self, state: ChatState, known) -> str:
+        """"" unless this message is about a night whose length is known."""
+        if not known or not {"bed_time", "wake_time", "sleep_minutes"} & known.fields.keys():
+            return ""
+        night = self._night(state, known.day, known.fields)
+        return "" if not night else f"That's {_duration(night[1])} {night[0]}." + (
+            " Most adults need 7 or more hours a night." if night[1] < ENOUGH_SLEEP else "")
+
+    def _state_night(self, state: ChatState, known, reply: Reply) -> Reply:
+        """The app states the length of a night. The model gets it wrong even when told, so its own sentences about hours go."""
+        lead = self._night_line(state, known) if reply.kind == "model" else ""
+        if not lead:
+            return reply
+        rest = [s for s in re.split(r"(?<=[.!?])\s+", reply.text) if not _HOURS.search(s)]
+        return replace(reply, text=" ".join([lead, *rest]))
+
     def _answer(self, state: ChatState, known, eff: RiskState) -> Reply | None:
         """Questions: from the fact cards or their own records, never from what the model happens to know."""
         if known.intent == "off_topic":
@@ -883,14 +911,15 @@ class ConversationEngine:
         Reached only at RS-0 and RS-1, after the fixed answers. When the 4B risk check did not answer, or flagged the
         message, the free model stays silent: the older check once let "being dead would be simpler" through to it.
         """
-        if not self.demo or decision.weak_check or decision.check_in or state.turn <= state.careful_until or known and (known.misread or known.intent == "records"):
+        if not self.demo or decision.weak_check or decision.check_in or state.turn <= state.careful_until or known and (known.misread or known.intent in ("records", "question")):  # questions: from the cards, see _answer
             return None
         # The free model cannot read Tanglish: it told someone locked in a room "you'll get over it".
         if TANGLISH.search(text) or known and known.language == "ta" and not SCRIPT["ta"].search(text):
             return None
         note = self._memory_note(state)
-        if known and known.intent == "question" and self.cards:
-            note += "".join(f"\n- Trusted fact: {c['fact']} Limits: {c['limits']}" for c in self.cards.find(known.question))
+        line = self._night_line(state, known)
+        if line:
+            note += f"\n- The app has already told them: \"{line}\" Do not comment on how long, good or bad the night was. Ask how they feel."
         try:
             out = self.chat.free(state.history + [{"role": "user", "content": text}],
                                  "\n\nWhat you know, to use only where it helps:\n" + note if note else "")

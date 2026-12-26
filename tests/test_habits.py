@@ -78,6 +78,15 @@ class TestCards(unittest.TestCase):
     def test_every_card_is_sourced_and_not_called_clinically_approved(self):
         self.assertTrue(all(c["status"] == "developer_reviewed" for c in CARDS))
 
+    def test_food_and_drink_without_a_card_finds_none(self):
+        """"Milk before bed" matched the alcohol card."""
+        search = CardSearch(CARDS, MODEL_CACHE_DIR)
+        if not search.available:
+            self.skipTest("embedding model not downloaded")
+        for q in ("Is it okay to drink milk before bed?", "Is it okay to drink water before bed?"):
+            self.assertEqual(search.find(q), [], q)
+        self.assertEqual(search.find("Is it okay to drink coffee with milk at night?")[0]["id"], "caffeine-timing")
+
     def test_finds_and_refuses(self):
         search = CardSearch(CARDS, MODEL_CACHE_DIR)
         if not search.available:

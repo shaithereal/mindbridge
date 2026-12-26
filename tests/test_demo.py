@@ -9,7 +9,7 @@ from app.services import ollama
 from app.services.ollama_chat import OllamaChat
 from app.services.understanding import understand
 from tests.test_api import RS2_TEXT, RS3_TEXT
-from tests.test_habits import HabitCase
+from tests.test_habits import CARDS, HabitCase
 
 
 class DemoCase(HabitCase):
@@ -27,7 +27,7 @@ class DemoCase(HabitCase):
 class TestDemo(DemoCase):
     def test_any_topic_and_advice_are_answered_by_the_model(self):
         sid, _ = self.start()
-        for text, intent in (("which dosa should I order", "off_topic"), ("does the moon change sleep", "question"),
+        for text, intent in (("which dosa should I order", "off_topic"), ("who won the match", "off_topic"),
                              ("my day was fine I suppose", "talk")):
             self.assertEqual(self.say(sid, text, intent=intent, day="none")["text"], self.answer)
 
@@ -79,6 +79,29 @@ class TestDemo(DemoCase):
     def test_facts_are_still_saved(self):
         r = self.say(self.start()[0], "woke at eight this morning", wake_time="08:00")
         self.assertEqual((r["text"], r["saved"]["fields"]), (self.answer, {"wake_time": "08:00"}))
+
+    def test_the_app_states_the_sleep_length_and_the_model_cannot(self):
+        """Told the right number, the model still said 23:30 to 05:00 was "exactly seven hours"."""
+        self.answer = "That's exactly seven hours of sleep. A 7-hour night! Did you wake up rested?"
+        for bed, wake, lead in (("23:30", "05:00", "That's 5 h 30 min in bed. Most adults need 7 or more hours a night."),
+                                ("01:00", "08:00", "That's 7 hours in bed.")):
+            r = self.say(self.start()[0], "my night", bed_time=bed, wake_time=wake)
+            self.assertEqual(r["text"], lead + " Did you wake up rested?")
+        r = self.say(self.start()[0], "slept six hours, in bed much longer", sleep_minutes=360, day="usual")
+        self.assertTrue(r["text"].startswith("That's 6 hours of sleep. Most adults"), r["text"])
+
+    def test_a_night_told_in_two_messages_is_added_up(self):
+        sid, _ = self.start()
+        self.assertEqual(self.say(sid, "went to bed at one", bed_time="01:00")["text"], self.answer)
+        self.assertTrue(self.say(sid, "woke at eight", wake_time="08:00")["text"].startswith("That's 7 hours in bed."))
+        self.assertIn("Do not comment on how long", self.model.call_args.args[0][0]["content"])
+        self.assertEqual(self.say(sid, "had two coffees", caffeine_cups=2)["text"], self.answer)
+
+    def test_sleep_and_health_questions_are_answered_from_the_cards(self):
+        self.engine.cards = mock.Mock(find=lambda q: [])
+        r = self.say(self.start()[0], "is warm milk good before bed", intent="question", day="none")
+        self.assertIn(r["text"], self.engine.content["no_card"])
+        self.assertEqual(self.model.call_count, 0)
 
     def test_page_is_told(self):
         self.assertTrue(self.client.get("/resources").json()["demo"])
