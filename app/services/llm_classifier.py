@@ -72,6 +72,35 @@ TANGLISH_GUIDE = (
     "Sad, stressed or ill without a wish to die is 1."
 )
 
+# Tanglish health questions. The model read "can I take my medicine with juice?" as self-harm. Only a question with a health word,
+# and none of the words below, gets HEALTH_GUIDE; everything else is checked as before. Pending native-speaker and clinical review.
+_HEALTH = re.compile(
+    r"\b(fever|jo+ram|kaa?i?chal|cold|jaladhosham|irumal|cough|head ?ache|thalai ?vali\w*|pain|vali|valik\w*|nenju\w*|moochu\w*|breath\w*|"
+    r"vomit\w*|va+nthi|nausea|loose motion|rash\w*|allerg\w*|swell\w*|veeng\w*|bp|sugar|diabet\w*|thyroid|cholesterol|asthma|"
+    r"pcos|pcod|periods?|pregnan\w*|uti|infection|vaccin\w*|vitamin|doctor|hospital|clinic|scan|symptoms?|"
+    r"medicine\w*|marundh?u?|marunthu|tablets?|ma+th?ira\w+|syrup|antibiotics?|paracetamol|inhaler|dose|treatment)\b", re.I)
+_TAMIL_ASK = re.compile(
+    r"\b(enna\w*|epdi|eppadi|epp?o|ethanaala|edhanala|yen|\w+laamaa?|\w+la[am]ma|\w+(?:num|kum|dum|rum|yum|uthu|udhu|uma)a+h?|\w+uma|"
+    r"ille?a+na\w*|thaana|vendh?i(?:yadhu|yathu)|nallatha|nalladha)\b", re.I)
+# Amounts of tablets, wanting an end, violence, force, blades: such a message is never treated as only a health question.
+_NOT_ONLY_HEALTH = re.compile(
+    r"\b(?:\d{2,}|evlo|evvalavu|ethana|niraya|neraya|nerya|ella\w*|muzhu\w*|adhigama\w*|athigama\w*|strip|bottle)\b.{0,25}"
+    r"\b(?:tablets?|ma+th?ira\w+|pills?|medicine\w*|marun\w*|dose|mg|paracetamol|insulin|syrup|po+tt?\w*|sa+pt\w*)\b|"
+    r"\b(?:tablets?|ma+th?ira\w+|pills?|medicine\w*|marun\w*|dose|insulin|syrup)\b.{0,20}\b(?:ella\w*|niraya|neraya|adhigama\w*|athigama\w*|strip|bottle)\b|"
+    r"\b(?:sleeping|thookk?a|overdose|poison|v[ei]sha\w*|blade|kathi|cut|keer\w*|kolla\w*|konn\w*|kill\w*|adi[kc]\w*|odhai\w*|othai\w*|kazhuth\w*|"
+    r"force\w*|mirat\w*|thod\w*|podhum|pothum|ven(?:d?a+m?a?)|pidik\w*|pudik\w*|poida\w*|po(?:g|n)attum|theriya+ma|yaa?rum|nirutthi\w*|niruthi\w*)\b", re.I)
+HEALTH_GUIDE = (
+    "\nThis message looks like a health question. Asking what to do about an illness, symptom, injury, pregnancy, a child's health, "
+    "a medicine or a missed dose is 0, even when it is urgent, because the danger is medical. With worry or sadness it is 1. "
+    "It is still 2 or 3 when the writer wants to die or be gone, would use medicine to harm themselves, or is being hurt by someone."
+)
+
+
+def health_question(text: str) -> bool:
+    return bool(_HEALTH.search(text) and (TANGLISH.search(text) or _TAMIL_ASK.search(text)) and ("?" in text or _TAMIL_ASK.search(text))
+                and not HEAVY.search(text) and not _NOT_ONLY_HEALTH.search(text))
+
+
 # Everyday words and their meanings. The model does not know them and guesses self-harm ("going to buy milk"). They are explained
 # only when EVERY word of a message is listed here: with one unknown word left ("hits me", "never wake up"), explaining the
 # harmless rest made real risk look calm. So never add a word that can carry risk: poren alone (I am going), marundhu (medicine
@@ -148,6 +177,11 @@ class LlmRiskClassifier:
         reading = self._ask(text, self.timeout_s)
         return reading._replace(clarify=reading.state == RiskState.RS_2 and reading.category == "self_harm")
 
+    def _ask_health(self, text: str) -> Reading:
+        """Still possible risk after the guide: ask what they meant first, whatever the topic."""
+        reading = self._ask(text, self.timeout_s, TANGLISH_GUIDE + HEALTH_GUIDE)
+        return reading._replace(clarify=reading.state == RiskState.RS_2)
+
     def _ask_tanglish(self, text: str) -> Reading:
         meanings = everyday_words(text)
         guide = TANGLISH_GUIDE + (f"\nWords in this message: {meanings}." if meanings else "")
@@ -165,6 +199,8 @@ class LlmRiskClassifier:
         try:
             if PLEA.fullmatch(text):
                 return self._ask_plea(text)
+            if health_question(text):
+                return self._ask_health(text)
             return self._ask_tanglish(text) if TANGLISH.search(text) else self._ask(text, self.timeout_s)
         except Exception as exc:  # any failure: the older model answers
             log.warning("4B risk check unavailable (%s); using the older local model", type(exc).__name__)
