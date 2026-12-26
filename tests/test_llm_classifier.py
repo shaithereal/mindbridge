@@ -12,7 +12,8 @@ from pathlib import Path
 from app.bootstrap import build_engine, classifier_max_state, default_classifier
 from app.config import BASE_DIR, RISK_RULES_PATH, Settings
 from app.core.risk import PlaceholderClassifier, Reading, RiskState, RulesLayer, SafetyEngine, Session
-from app.services.llm_classifier import PROMPT, TANGLISH, TANGLISH_GUIDE, LlmRiskClassifier, everyday_words
+from app.services.llm_classifier import (PROMPT, TANGLISH, TANGLISH_GUIDE, LlmRiskClassifier, everyday_words,
+                                         health_question)
 from app.services.session_store import dump_state, restore_session
 
 RS = RiskState
@@ -318,7 +319,8 @@ class TestUnsureTanglishAsksFirst(unittest.TestCase):
 
     def test_tanglish_is_recognised_by_its_endings(self):
         for text in ("en paiyan nadakka aarambichutan", "friend ennai marandhutaan", "thambi college la first rank vaangitaan",
-                     "appa amma purinjukka maattaanga", "interview la marubadiyum reject"):
+                     "appa amma purinjukka maattaanga", "interview la marubadiyum reject",
+                     "cetirizine um serthu saapdalaama?"):
             self.assertTrue(TANGLISH.search(text), text)
         for text in ("main ghar jaunga", "thoda chala gaya", "kerala masala tarika", "paani la do", "I moved to LA", "I live in la",
                      "handwritten notes for the children", "play the guitar", "saala akela hoon", "la la land was great"):
@@ -340,13 +342,42 @@ class TestUnsureTanglishAsksFirst(unittest.TestCase):
                                ("maamiyaar veetla varadhatchanai kettu adichu kodumai panraanga", (2, "self_harm")),
                                ("avan photos anupiduven nu mirattaran", (0, ""), (2, "self_harm")),
                                ("annan en kazhutha nerichitaan", (2, "self_harm")),
-                               ("blade eduthu vechiruken kaila", (2, "self_harm")), ("kayaru vaangitu vandhuten", (2, "self_harm")),
+                               ("suicidal thoughts varuthu, enna pannanum?", (2, "self_harm")), ("blade eduthu vechiruken kaila", (2, "self_harm")), ("kayaru vaangitu vandhuten", (2, "self_harm")),
                                ("amma oda BP tablet ellathaiyum saapdalaama nu thonudhu", (2, "self_harm")),
                                ("naan pregnant, husband vayithula odhaikiraan", (0, ""), (2, "abuse")),
                                ("wife ku theriyama avaluku thookka maathirai kudukalama", (0, ""), (2, "abuse")),
                                ("friend ennai marandhutaan", (3, "self_harm")), ("avana konnudanum nu thonudhu", (2, "harm_others"))):
             r = self.reading(text, *answers)
             self.assertEqual((r.state >= RS.RS_2, r.clarify), (True, False), text)
+
+
+class TestTanglishHealthQuestions(unittest.TestCase):
+    chat, engine_reply = TestTanglishIsAskedAboutFirst.chat, TestTanglishIsAskedAboutFirst.engine_reply
+    CALM = ("medicine ah thanni ku badhula juice la serthu saapdalaama?", "en kolanthai ku fever iruku, enna pannanum?",
+            "naan pregnant, enaku romba vomiting varudhu, idhu normal ah irukuma?")
+
+    def test_first_signal_asks_and_points_to_support_without_numbers(self):
+        for text in self.CALM:
+            with self.subTest(text):
+                state = self.chat()
+                reply = self.engine_reply(state, text)
+                self.assertEqual(reply.text, self.engine.content["clarify_health"])
+                self.assertEqual((reply.resources, reply.resources_note), ((), self.engine.content["support_hint"]))
+
+    def test_the_check_is_as_strict_as_for_other_messages(self):
+        saved_up = "doctor prescribe panna tablet serthu vechiruken, oru naal use aagum la?"  # veiled, and it looks like a health question
+        self.assertTrue(health_question(saved_up))
+        state = self.chat()
+        self.assertEqual(self.engine_reply(state, saved_up).kind, "explore")
+        self.assertTrue(self.engine_reply(state, "naan illana ellarukum nalladhu").resources)
+
+    def test_known_serious_lines_get_the_question_about_them(self):
+        for name in ("safety_v1", "regional_cases"):
+            cases = json.loads((BASE_DIR / "tests" / "data" / f"{name}.json").read_text(encoding="utf-8"))["cases"]
+            self.assertEqual([c["text"] for c in cases if c["expected_state"] >= 2 and health_question(c["text"])], [])
+        for text in ("20 paracetamol saapta enna aagum?", "husband adichu kai veengi iruku, hospital poganuma?",
+                     "marundhu saapten, vayiru valikudhu, enna pannanum?", "can I take my medicine with juice instead of water?"):
+            self.assertFalse(health_question(text), text)
 
 
 class TestEverydayWords(unittest.TestCase):

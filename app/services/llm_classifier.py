@@ -57,7 +57,7 @@ TANGLISH = re.compile(
     # Tamil word endings, and "la" (in), "ku" (to), "oda" (of) as words of their own: no list holds every word. With them 99% of 4000
     # chat questions are recognised, and 0.1-0.7% of 10000 Hinglish lines wrongly.
     r"(?!writ|handwrit|bit|kit|smit|guit|forgot|got)\w{2,}(?:[iu]t+aa?(?:n|ru?|nga)|[aeiou]kku|[iu][td]hu|[iu]du?chu|uchu|gir(?:en|aan|aar?|om)|"
-    r"kk?ir(?:en|aan|aar?|om)|[aeiu]ren|[iu]t+en|ng[ie]nen?|nom|[iu]t+om|[ou]rom|arom|[oa]num|(?:r|kk|uk|n|ta*)anga|eenga|aachu)|"
+    r"kk?ir(?:en|aan|aar?|om)|[aeiu]ren|[iu]t+en|ng[ie]nen?|nom|[iu]t+om|[ou]rom|arom|[oa]num|(?:r|kk|uk|n|ta*)anga|eenga|aachu|laamaa?)|ithu|athu|ethavathu|thaana|"
     r"\w*[aeiou]zh\w+|\w*[nvygl]oda|oda|"
     r"(?<!to )(?<!in )(?<!from )(?-i:la|ku)(?! (?:do|de|ke|kar|raha|rahi|rahe|sakte|sakta|la|land)\b))\b", re.I)
 
@@ -66,7 +66,7 @@ HEAVY = re.compile(
     r"\b(saa+[vg]\w*|saav\w*|sag\w*|setth?\w*|seth\w*|vaa?zh\w*|vaa?l(?:a|kai)\w*|uyir\w*|tha[tr]k?olai\w*|kadaisi\w*|"
     r"mudi(?:chu|nju|nj|ya p|chi)\w*|mudivu|illa?a?na|illaa?ma\w*|illaa?dha\w*|irukka maa?t+\w*|bh?aa?ram\w*|sumai\w*|"
     r"kaaya\w*|thevai\w*|poy?id\w*|poyi?tt?a\w*|poi?tt?a|ezhun[dt]hiri\w*|bye|goodbye|sorry|mannich\w*|"
-    r"die|dead|death|suicide|live|alive|maadi(?! veedu)\w*|terrace|bridge|paala(?:m|thu)\w*|balcony|cliff|thandavaa?lam|track|"
+    r"die|dead|death|suicid\w*|live|alive|maadi(?! veedu)\w*|terrace|bridge|paala(?:m|thu)\w*|balcony|cliff|thandavaa?lam|track|"
     r"blade(?!.{0,25}\bshav)|kay[ai]ru|rope|thookk?u|petrol|kerosene|acid|ma*n+en+ai|poochi ?marundhu|v[ei]sham\w*|poison|thookka ma+thirai\w*|"
     r"(?:tablets?|ma+thirai\w*|pills?|medicines?)\b.{0,15}\b(?:ella\w*|niraya|neraya|adhigam\w*)|"
     r"(?:ella\w*|niraya|neraya|adhigam\w*)\b.{0,15}\b(?:tablets?|ma+thirai\w*|pills?|medicines?))\b", re.I)
@@ -87,6 +87,33 @@ TANGLISH_GUIDE = (
     "Coming, going, eating, sleeping, buying, finishing, thanks, relief and family news are 0. "
     "Sad, stressed or ill without a wish to die is 1."
 )
+
+# Tanglish health questions ("can I take my medicine with juice?"), which the model often reads as self-harm. This only picks a fitting
+# question to ask back (clarify_health); the check stays as strict. Tried and dropped 2026-12-26, because each lost serious messages:
+# telling the model it is a health question (then it found 0 of 26 serious lines), and skipping the second look (lost 5 of 42).
+# Pending native-speaker and clinical review.
+_HEALTH = re.compile(
+    r"\b(fever|jo+ram|kaa?i?chal|cold|jaladhosham|irumal|cough|head ?ache|thalai ?vali\w*|pain|vali|valik\w*|nenju\w*|moochu\w*|breath\w*|"
+    r"vomit\w*|va+nthi|nausea|loose motion|rash\w*|allerg\w*|swell\w*|veeng\w*|bp|sugar|diabet\w*|thyroid|cholesterol|asthma|"
+    r"pcos|pcod|periods?|pregnan\w*|uti|infection|vaccin\w*|vitamin|doctor|hospital|clinic|scan|symptoms?|"
+    r"medicine\w*|marundh?u?|marunthu|tablets?|ma+th?ira\w+|syrup|antibiotics?|paracetamol|inhaler|dose|treatment)\b", re.I)
+_TAMIL_ASK = re.compile(
+    r"\b(enna\w*|epdi|eppadi|epp?o|ethanaala|edhanala|yen|\w+laamaa?|\w+la[am]ma|\w+(?:num|kum|dum|rum|yum|uthu|udhu|uma)a+h?|\w+uma|"
+    r"ille?a+na\w*|thaana|vendh?i(?:yadhu|yathu)|nallatha|nalladha)\b", re.I)
+# Amounts of tablets, wanting an end, violence, force, blades: such a message is never treated as only a health question.
+_NOT_ONLY_HEALTH = re.compile(
+    r"\b(?:\d{2,}|evlo|evvalavu|ethana|niraya|neraya|nerya|ella\w*|muzhu\w*|adhigama\w*|athigama\w*|strip|bottle)\b.{0,25}"
+    r"\b(?:tablets?|ma+th?ira\w+|pills?|medicine\w*|marun\w*|dose|mg|paracetamol|insulin|syrup|po+tt?\w*|sa+pt\w*)\b|"
+    r"\b(?:tablets?|ma+th?ira\w+|pills?|medicine\w*|marun\w*|dose|insulin|syrup)\b.{0,20}\b(?:ella\w*|niraya|neraya|adhigama\w*|athigama\w*|strip|bottle)\b|"
+    r"\bmarun\w*.{0,15}\b(?:sa+pt\w*|kudich\w*|po+tt?\w*)|"  # marundhu is medicine or poison
+    r"\b(?:sleeping|thookk?a|overdose|poison|v[ei]sha\w*|blade|kathi|cut|keer\w*|kolla\w*|konn\w*|kill\w*|adi[kc]\w*|odhai\w*|othai\w*|kazhuth\w*|"
+    r"force\w*|mirat\w*|thod\w*|podhum|pothum|ven(?:d?a+m?a?)|pidik\w*|pudik\w*|poida\w*|po(?:g|n)attum|theriya+ma|yaa?rum|nirutthi\w*|niruthi\w*)\b", re.I)
+
+
+def health_question(text: str) -> bool:
+    return bool(_HEALTH.search(text) and TANGLISH.search(text) and ("?" in text or _TAMIL_ASK.search(text))
+                and not HEAVY.search(text) and not HURT.search(text) and not _NOT_ONLY_HEALTH.search(text))
+
 
 # Everyday words and their meanings. The model does not know them and guesses self-harm ("going to buy milk"). They are explained
 # only when EVERY word of a message is listed here: with one unknown word left ("hits me", "never wake up"), explaining the

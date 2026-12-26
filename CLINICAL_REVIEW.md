@@ -344,3 +344,6 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
   written after the word list. None of 131 crisis lines is covered by the lists, so none is judged differently.
 - To confirm by a native speaker and a clinician: every word on those lists. A word that can carry risk must not be there
   ("poren" alone, "marundhu", "illa" and "podhum" were left out for that reason).
+- 2026-12-26, health questions in Tanglish: when only the model is worried, the app now answers `clarify_health` (see a doctor or pharmacist, then
+  "how are you feeling?") instead of `clarify_risk`. The check itself is not softened. To confirm: that wording, the word lists behind
+  `health_question`, and the serious lines in `tests/data/health_risk_tanglish.json`; 7 of 42 get no reaction at all from the model.
