@@ -71,7 +71,7 @@ class TestParallelData(unittest.TestCase):
         own = pd._risk_rows("facts/tanglish", "tanglish", "y", 0, "none")
         kept = pd.balanced(calm + crisis + own)
         self.assertEqual((len(kept), sum(r["source"] == "facts/tanglish" for r in kept), sum(r["source"].startswith("lived") for r in kept)),
-                         (1 + pd.CALM_PER_CRISIS, 1, 1))
+                         (1 + pd.CALM_PER_CRISIS["tanglish"], 1, 1))
 
     def test_a_casual_line_must_be_the_same_message_in_the_right_language(self):
         known = set("naan nethu maniku thoonginen romba tired ah iruku coffee cup kudichen main raat ko baje soya thaka hua hoon".split())

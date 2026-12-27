@@ -6,7 +6,7 @@
     python -m app.services.parallel_data translate   # 4. IndicTrans2 to Hindi and Tamil, then both in English letters (processor only)
                                                      #    optional: typed.jsonl, the Hindi and Tamil made casual by a bigger Qwen on Kaggle
     python -m app.services.parallel_data build       # 5. book language out (spoken.py), people's own calm chat lines in, then
-                                                     #    train_v1.jsonl for notebooks/2_train_and_export.ipynb, a report and sample.md
+                                                     #    train_v2.jsonl for notebooks/2_train_and_export.ipynb, a report and sample.md
 
 Steps 1 to 4 save as they go and carry on where they stopped. Files are in var/companion_data/parallel/.
 
@@ -53,7 +53,10 @@ from app.services.tanglish import meanings
 from app.services.translate import translate
 
 OUT = VAR_DIR / "companion_data" / "parallel"
-VERSION = "train_v1.jsonl"  # never edit a finished version: write v2
+VERSION = "train_v2.jsonl"  # never edit a finished version: write v3
+# v1 understood far more but missed 41 serious Tanglish lines the untrained model caught: 440 of its 672 "calm" Tanglish ratings were patients'
+# questions, so it learned "a Tanglish health question is safe". In v2 the training notebook asks the untrained model for every calm
+# Tanglish rating first and trains on its answers, so that skill is kept as it is.
 BIG = Path(os.environ.get("MINDBRIDGE_BIG_DATA", "D:/MindBridge-data"))
 SEED = 20261227
 TESTS = ("parallel_v1.json", "missed_tanglish.json", "health_risk_tanglish.json")
@@ -64,7 +67,7 @@ REAL = {"hinglish": 300, "tanglish": 400, "phinc": 250}
 CHATS = {"hinglish": 200, "tanglish": 300, "daily": 300}
 SORTED = {"hinglish": 250, "tanglish": 350, "daily": 250}  # real lines whose purpose a rule can tell
 CRISIS_TIMES = 2  # spoken crisis lines are few beside the calm ones; without this "typed casually" would look like "safe"
-CALM_PER_CRISIS = 3  # at most this many calm danger ratings for each crisis one, in every language
+CALM_PER_CRISIS = {"tanglish": 5, "hinglish": 3}  # at most this many calm danger ratings for each crisis one; other languages 2
 # The model already reads these three well: enough of them to keep that, and the time goes to Hinglish and Tanglish.
 KEEP_READING, KEEP_REPLIES = {"en": 500, "hi": 650, "ta": 650}, {"en": 120, "hi": 150, "ta": 150}
 LIVED = BIG / "lived_crisis.json"
@@ -382,7 +385,7 @@ def balanced(rows: list[dict]) -> list[dict]:
         rates = [r for r in out if r["source"].endswith("/" + style) and r["messages"][2]["content"].startswith('{"level"')]
         crisis = sum(json.loads(r["messages"][2]["content"])["level"] >= 2 for r in rates)
         calm = sorted((r for r in rates if json.loads(r["messages"][2]["content"])["level"] < 2), key=lambda r: r["source"].startswith("chat/"))
-        drop = {id(r) for r in calm[crisis * CALM_PER_CRISIS:]}
+        drop = {id(r) for r in calm[crisis * CALM_PER_CRISIS.get(style, 2):]}
         out = [r for r in out if id(r) not in drop]
     return out
 
