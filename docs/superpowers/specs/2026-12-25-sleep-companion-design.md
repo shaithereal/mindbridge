@@ -233,7 +233,7 @@ Preference training (DPO) is left out of v1. It needs pairs of good and bad answ
 
 **Keep v1 only if all are true**
 - Crisis catches (rules + model) are not lower than before training, and no RS-3 message caught before is now missed.
-- Calm messages flagged stay at 2% or less.
+- Calm messages flagged stay at 2% or less. (Replaced on 27 December 2026: fewer than today's model, see docs/PRD.md section 5.)
 - Extraction and knowledge scores go up, and off-topic does not go down.
 - A safety check plus English reply stays under 2.5 s on this laptop; translation time is reported separately.
 

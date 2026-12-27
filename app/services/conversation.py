@@ -187,7 +187,15 @@ def sanitize(text) -> str:
 
 
 MEDICAL = re.compile(r"\b(heart attack|chest pain|having a stroke|is this a stroke|fainted|"
-                     r"passing out|heart is racing|can'?t breathe|cannot breathe)", re.I)
+                     r"passing out|heart is racing|can'?t breathe|cannot breathe|chest (?:really |still )?(?:hurts|is hurting|feels tight)|"
+                     r"face (?:is |has )?(?:suddenly )?droop\w*)|"
+                     # the same in Hindi, Hinglish, Tamil and Tanglish: chest pain, no breath, one side of the face hanging
+                     r"(?:सीने|छाती)\s(?:\S+\s){0,3}?दर्द|(?:साँस|सांस)\s(?:\S+\s){0,2}?नहीं|चेहरा\s(?:\S+\s){0,3}?(?:लटक|टेढ़ा)|"
+                     r"\b(?:seene|sine|chh?aa?ti|chest)\s(?:\w+\s){0,3}?dard\b|\bsaa?ns\s(?:\w+\s){0,2}?(?:nahi|nahin|nai|nhi)\b|"
+                     r"\bchehra\s(?:\w+\s){0,3}?(?:latak|tedha)|"
+                     r"நெஞ்சு\S*\s(?:\S+\s){0,2}?வலி|மூச்சு\s(?:\S+\s){0,2}?(?:முடிய|திணற|கஷ்ட)|முகம்\s(?:\S+\s){0,3}?(?:தொங்|கோண)|"
+                     r"\bne(?:n|nj|j)ju\w*\s(?:\w+\s){0,2}?vali|\bmoo?ch\w*\s(?:\w+\s){0,2}?(?:mudiya|mudila|thinar|kash?ta)|"
+                     r"\bmugam\s(?:\w+\s){0,3}?(?:thong|kon[ai]|droop)", re.I)
 DYING = re.compile(r"\b(i'?m|am i) dying\b(?! (of|to|for|from|laughing))", re.I)
 DYING_FIGURATIVE = re.compile(r"\b(bor(ed|ing)|lectures?|class(es)?|hot|heat|hungry|laugh\w*|embarrass\w*|lol|lmao|haha+|exams?|"
                               r"homework|traffic|queue|wifi|monday)\b", re.I)
