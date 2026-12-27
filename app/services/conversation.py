@@ -434,6 +434,13 @@ def fixed_answer_kind(text: str) -> str | None:
     return next((kind for kind, pattern in FIXED_ANSWERS if pattern.search(text)), None)
 
 
+def _explicit(text: str, decision) -> bool:
+    """Explicit or imminent wording the rules do not catch (pills in hand, "kms", "won't be alive by morning")."""
+    clean = clean_text(text)
+    return any(p.search(clean) for p in (EXPLICIT, WILL_JUMP, ON_A_HEIGHT, CUT_SELF, END_IT, POISON_TAKEN, WILL_TAKE_POISON)) or (
+        not EXCUSE.search(text) and bool(GONE_TOMORROW.search(text) or decision.check_in and GATED.search(clean)))
+
+
 def filler_only(text: str) -> bool:
     """'idk u tell me', 'pata nahi', 'whatever': no content for the risk model to judge."""
     words = _normalise(text).split()
@@ -622,13 +629,11 @@ class ConversationEngine:
             # Method wording, or a dose question next to hopeless words: never answered, treated as possible risk.
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
             self._audit("method_request", state, before)
-        if decision.session_state < RiskState.RS_2 and (
-                any(p.search(clean_text(text)) for p in (EXPLICIT, WILL_JUMP, ON_A_HEIGHT, CUT_SELF, END_IT, POISON_TAKEN, WILL_TAKE_POISON)) or not EXCUSE.search(text) and (
-                    GONE_TOMORROW.search(text) or decision.check_in and GATED.search(clean_text(text)))):
-            # Explicit or imminent wording the rules did not catch (pills in hand, "kms", "won't be alive by morning").
+        # These two also run after an earlier disclosure: a later message can be the more serious one.
+        if decision.session_state < RiskState.RS_3 and _explicit(text, decision):
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
             self._audit("explicit_wording", state, before)
-        if before < RiskState.RS_2 and (decision.session_state < RiskState.RS_2 or not decision.matched_rule_ids):
+        if before < RiskState.RS_3 and (decision.session_state < RiskState.RS_2 or not decision.matched_rule_ids):
             # Also when the model alone raised it: it calls "they locked me in" self-harm, and these name the topic.
             for pattern, topic in ((TANGLISH_ABUSE, "abuse"), (HURT_CHILD, "harm_others"), (GIVE_UP, "self_harm")):
                 if pattern.search(clean_text(text)):
@@ -786,12 +791,14 @@ class ConversationEngine:
             if DANGER_NOW.search(text) or SWALLOWED.search(text):
                 return self._crisis(state, self._danger_words(text), "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
             fresh_topic = state.turn - state.resources_turn >= RESHOW_AFTER
-            if ABUSE_NOW.search(text) and (state.crisis_topic != "abuse" or fresh_topic):
+            if (ABUSE_NOW.search(text) or category == "abuse") and (state.crisis_topic != "abuse" or fresh_topic):
                 return self._crisis(state, self.content["abuse_first"], "crisis_rs2", eff, "quiet",
                                     self.content["abuse_resource_line"], False, topic="abuse")
-            if HARM_NOW.search(text) and (state.crisis_topic != "harm_others" or fresh_topic):
+            if (HARM_NOW.search(text) or category == "harm_others") and (state.crisis_topic != "harm_others" or fresh_topic):
                 return self._crisis(state, self.content["harm_others_first"], "crisis_rs2", eff, "prominent",
                                     links_for=RiskState.RS_3)
+            if decision.urgent:  # the model read danger now
+                return self._crisis(state, self._danger_words(text), "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
             if risky_now:  # risk words again: reviewed RS-2 wording, never a generic reflection
                 # After an abuse or harm-to-others disclosure, "don't tell me to call police" is not a reason
                 # to ask about ending their life; self-harm words from the rules still are.
@@ -799,7 +806,7 @@ class ConversationEngine:
                     decision.matched_rule_ids and category == "self_harm")
                 text_out = (other_topic and self._on_topic(state)) or self.companion.pick(state, "rs2_listen")
                 took_back = state.turn - state.retracted_turn <= 2  # "just kidding", then risk words again
-                if took_back or state.turn - state.resources_turn >= RESHOW_AFTER:
+                if took_back or _explicit(text, decision) or state.turn - state.resources_turn >= RESHOW_AFTER:
                     return self._crisis(state, text_out, "support", eff, "quiet",
                                         self.content["rs2_resource_line"], unanswered and not other_topic)
                 return Reply(text_out, "support", None, eff)
