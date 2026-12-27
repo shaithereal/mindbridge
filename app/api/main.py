@@ -33,6 +33,7 @@ import threading
 import time
 import uuid
 from collections import OrderedDict, defaultdict, deque
+from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 from typing import Literal
@@ -249,6 +250,13 @@ def create_app(
                     session_locks.pop(old, None)
             return state
 
+    @contextmanager
+    def locked_state(session_id: str):
+        """The session, one request at a time. Looked up again inside the lock: it may have been deleted while waiting."""
+        consented_state(session_id)  # an unknown id never gets a lock
+        with session_locks[session_id]:
+            yield consented_state(session_id)
+
     @app.post("/sessions", status_code=201)
     def create_session(body: ConsentIn, request: Request):
         limit(session_limit, request)
@@ -269,15 +277,13 @@ def create_app(
     @app.post("/chat")
     def chat(body: ChatIn, request: Request):
         limit(chat_limit, request)
-        state = consented_state(body.session_id)
-        with session_locks[body.session_id]:
+        with locked_state(body.session_id) as state:
             return reply_json(engine.respond(state, body.message), question)
 
     @app.post("/chat/safety-answer")
     def safety_answer(body: SafetyAnswerIn, request: Request):
         limit(chat_limit, request)
-        state = consented_state(body.session_id)
-        with session_locks[body.session_id]:
+        with locked_state(body.session_id) as state:
             if state.risk.state < RiskState.RS_2 and not state.pending_check:
                 raise HTTPException(409, "No safety question is open for this session.")
             return reply_json(engine.answer_safety_question(state, body.answer), question)
@@ -303,8 +309,7 @@ def create_app(
 
     @app.post("/mood", status_code=201)
     def mood(body: MoodIn):
-        state = consented_state(body.session_id)
-        with session_locks[body.session_id]:
+        with locked_state(body.session_id) as state:
             moods = engine.record_mood(state, body.rating, body.context, body.exercise_id, at=_now())
             return {"moods": moods}
 
@@ -320,21 +325,22 @@ def create_app(
     @app.put("/sessions/{session_id}/habits/{date}")
     def put_habits(body: Habits, date: _dt.date, session_id: str = PathParam(pattern=SESSION_ID)):
         """Replace one day with what the person typed; an empty body removes the day."""
-        state = consented_state(session_id)
-        if not engine.tracker or not state.person:
-            raise HTTPException(409, "This conversation started before sleep records existed. Start a new one.")
-        if date > _dt.date.today():
-            raise HTTPException(422, "That day hasn't happened yet.")
-        engine.tracker.put(state.person, date.isoformat(), body.model_dump(exclude_none=True))
-        return {"days": engine.tracker.recent(state.person)}
+        with locked_state(session_id) as state:
+            if not engine.tracker or not state.person:
+                raise HTTPException(409, "This conversation started before sleep records existed. Start a new one.")
+            if date > _dt.date.today():
+                raise HTTPException(422, "That day hasn't happened yet.")
+            engine.tracker.put(state.person, date.isoformat(), body.model_dump(exclude_none=True))
+            return {"days": engine.tracker.recent(state.person)}
 
     @app.post("/feedback", status_code=201)
     def feedback(body: FeedbackIn):
-        consented_state(body.session_id)
         row = {"ts": _now(), "session_id": body.session_id, "kind": body.kind,
                "reply_kind": body.reply_kind}
-        with file_lock, feedback_path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(row, sort_keys=True) + "\n")
+        with file_lock:
+            consented_state(body.session_id)  # inside the lock: a delete removes these rows under the same lock
+            with feedback_path.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(row, sort_keys=True) + "\n")
         return {"ok": True}
 
     @app.get("/sessions/{session_id}/export")
@@ -352,12 +358,14 @@ def create_app(
 
     @app.delete("/sessions/{session_id}")
     def delete(session_id: str = PathParam(pattern=SESSION_ID)):
-        with cache_lock:
-            live = chats.pop(session_id, None)
-        person = (live or engine.load_state(session_id)).person
-        if engine.tracker and person:
-            engine.tracker.delete(person)
-        existed = engine.store.delete(session_id) if engine.store else False
+        # Waits for a reply being written: that reply saves the session when it is done.
+        with session_locks[session_id]:
+            with cache_lock:  # file and memory together, so nothing can load the session back in between
+                person = (chats.pop(session_id, None) or engine.load_state(session_id)).person
+                existed = engine.store.delete(session_id) if engine.store else False
+            if engine.tracker and person:
+                engine.tracker.delete(person)
+            session_locks.pop(session_id, None)
         with file_lock:
             if feedback_path.exists():
                 keep = [row for row in _jsonl_rows(feedback_path) if row.get("session_id") != session_id]

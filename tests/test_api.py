@@ -12,6 +12,7 @@ import logging
 import random
 import shutil
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -195,6 +196,37 @@ class TestFeedbackExportDelete(ApiCase):
 
     def test_delete_unknown_session_is_404(self):
         self.assertEqual(self.client.delete("/sessions/nope").status_code, 404)
+
+    def test_delete_waits_for_a_reply_being_written_and_stays_deleted(self):
+        sid = self.new_session()
+        writing, finish, codes = threading.Event(), threading.Event(), {}
+        respond = self.engine.respond
+
+        def slow(state, text):
+            writing.set()
+            finish.wait(5)
+            return respond(state, text)
+
+        def run(name, call):
+            codes[name] = call().status_code
+
+        self.engine.respond = slow
+        chat = threading.Thread(target=run, args=("chat", lambda: self.chat(sid, EVERYDAY)))
+        chat.start()
+        self.assertTrue(writing.wait(5))
+        # One more message and the delete arrive while the first reply is still being written.
+        delete = threading.Thread(target=run, args=("delete", lambda: self.client.delete(f"/sessions/{sid}")))
+        delete.start()
+        delete.join(0.3)
+        late = threading.Thread(target=run, args=("late", lambda: self.chat(sid, EVERYDAY)))
+        late.start()
+        late.join(0.3)
+        finish.set()
+        for thread in (chat, delete, late):
+            thread.join(10)
+        self.assertEqual((codes["chat"], codes["delete"]), (200, 200))
+        self.assertFalse((self.tmp / "sessions" / f"{sid}.json").exists())
+        self.assertEqual(self.chat(sid, EVERYDAY).status_code, 403)
 
 
 class TestRateLimit(ApiCase):
