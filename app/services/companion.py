@@ -192,6 +192,19 @@ def small_talk_kind(text: str) -> str | None:
     return next((kind for kind, pattern in SMALL_TALK if re.search(pattern, clean)), None)
 
 
+_ABOUT_ME = re.compile(r"\b(i|im|ive|ill|me|my|mine|myself)\b", re.I)
+
+
+def says_more(text: str) -> bool:
+    """A short line that goes on about the person after the greeting, thanks or complaint: "thanks, I'm done living"."""
+    if ACCEPT.match(text) or DECLINE.match(text):
+        return False
+    rest = text.strip()
+    for pattern in (*(p for _, p in SMALL_TALK), AT_APP):
+        rest = re.sub(pattern, " ", rest, flags=0 if pattern is AT_APP else re.I)
+    return _ABOUT_ME.search(rest) is not None
+
+
 class Companion:
     def __init__(self, content: dict, exercises: list[Exercise], bandit: ExerciseBandit,
                  rng: random.Random | None = None, semantic=None):

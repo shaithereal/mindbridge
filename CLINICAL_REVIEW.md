@@ -353,3 +353,15 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
 - 2026-12-26, Tanglish the 4B check does not react to: fixed patterns `TANGLISH_ABUSE`, `HURT_CHILD` and `GIVE_UP` in `conversation.py`. They give
   the existing abuse, harm-to-others and possible-risk replies. To confirm: the patterns, the lines in `tests/data/missed_tanglish.json`, and
   whether a parent who is *afraid* of hurting their child should get a softer reply than `harm_others_first`, which shows 112 first.
+- 2026-12-27, topics no longer hide danger: a message that matched a ready-made answer, small talk or a figure of speech never reached the risk
+  model, so "I drink every night to forget, and I honestly wouldn't mind if I didn't wake up" got only the drinking reply. Now only messages of
+  6 words or fewer skip it, unless they sound final (`FINAL`: "bye forever") or go on about the person (`says_more`: "thanks, I'm done living").
+  Other short goodbyes still skip it, because the 4B model calls "bye, have a nice day" self-harm.
+- The 4B model also calls grief ("my friend died by suicide"), recovery ("I used to cut myself, I am much better now"), drinking and not eating
+  self-harm. When it alone is worried about a topic in `SENSITIVE`, the topic keeps its own reply, and the helpline numbers and the safety question
+  are added. The session stays below RS-2 unless they answer yes or not sure. If the model reads abuse, the abuse helplines are shown and there is no
+  question. Danger right now, or harm to others, goes to the crisis reply as before.
+- Chest pain and trouble breathing always get the medical reply with 112, never the suicide question, unless hopeless words are next to it.
+- Checked with the 4B model on AI-written lines only (`tests/test_danger_check_reach.py`). When the 4B model is off, the older model only notes the
+  worry and the ready-made answer is still given. To confirm: the limit of 6 words, the `FINAL` words, asking the safety question after a grief,
+  recovery, drinking or eating message, and not asking it when harassment comes with "I feel like ending things".

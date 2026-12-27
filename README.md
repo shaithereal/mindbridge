@@ -32,7 +32,7 @@ Everything runs on your own machine. **No message is ever sent to an AI company.
 ## How a message is handled
 
 ```
-message ──► safety rules (always) ──► local risk model (not for "idk", insults, figures of speech)
+message ──► safety rules (always) ──► risk model (not for "idk", or a topic or insult in 6 words or fewer)
                  │                          │
                  │  sure risk               │  possible risk: gently explore what's going on;
                  ▼                          ▼  repeated hopeless signals ask the safety question

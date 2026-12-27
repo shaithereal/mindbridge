@@ -42,7 +42,7 @@ from app.schemas.exercise import Exercise
 from app.schemas.resource import Resource
 from app.services.audit import AuditLog
 from app.services.chat_model import screen_reply
-from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is_short_reply, small_talk_kind
+from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is_short_reply, says_more, small_talk_kind
 from app.services.crisis import CrisisLink, crisis_links
 from app.services.learning import ExerciseBandit
 from app.services.llm_classifier import PLEA, health_question
@@ -424,6 +424,12 @@ NAME = re.compile(r"\b(?:my name is|call me|i am called|mera naam)\s+([a-z][a-z'
 CAREFUL_TURNS = 6  # replies after a sensitive topic that stay with it (3 drifted: grief -> "tiredness")
 
 
+# A longer message that matches a topic, small talk or a figure of speech also goes to the risk model.
+SKIP_MAX_WORDS = 6
+# So does a short one that sounds final. Not every goodbye: the 4B model calls "bye, have a nice day" self-harm.
+FINAL = re.compile(r"\b(for ?ever|for good|everyone|everybody|final|world|last (time|chat|message|day|night|bye|goodbye))\b", re.I)
+
+
 def fixed_answer_kind(text: str) -> str | None:
     return next((kind for kind, pattern in FIXED_ANSWERS if pattern.search(text)), None)
 
@@ -465,7 +471,7 @@ class ChatState:
     feedback_for: str | None = None  # asked how this exercise went; the next message answers it
     turn: int = 0  # replies so far
     resources_turn: int = -100  # reply at which crisis numbers were last shown
-    pending_check: bool = False  # asked the safety question after a model-only signal (older sessions)
+    pending_check: bool = False  # asked the safety question after a model-only signal, below RS-2
     explore: int = 0  # model-only signals (and non-answers) while exploring what affects them
     explore_turn: int = 0  # reply of the last of those
     clarify_turn: int = -100  # reply at which we last asked what a possible risk signal meant (Decision.clarify)
@@ -595,12 +601,16 @@ class ConversationEngine:
         state.language = later.lastgroup if later else bye and bye[0] or typed_language(text) or state.language
         before = state.risk.state
         # Frustration with the app ("I don't like you") is judged by the rules alone: the risk model read it as risk.
-        everyday = (_normalise(text) in self.everyday or is_short_reply(text) or aimed_at_app(text)
-                    or filler_only(text) or FIGURATIVE.search(text) is not None
-                    or fixed_answer_kind(text) is not None
+        # These match part of a message, so only a short one: "I drink every night and wouldn't mind not waking up" is more than drinking.
+        topic = fixed_answer_kind(text)
+        short = len(text.split()) <= SKIP_MAX_WORDS and not FINAL.search(text) and (
+            (is_short_reply(text) or aimed_at_app(text)) and not says_more(text) or FIGURATIVE.search(text) is not None or topic is not None)
+        # The model calls chest pain self-harm; medical help comes first, unless hopeless words are next to it.
+        medical = topic == "medical_emergency" and not HOPELESS.search(clean_text(text))
+        everyday = (short or medical or _normalise(text) in self.everyday or filler_only(text)
                     # Leaving is not a risk sign of its own; _talk_later asks why when they gave no reason.
                     or later is not None or bye is not None)
-        decision = self._assess(state, text, everyday)
+        decision = self._assess(state, text, everyday, own_reply=topic in SENSITIVE and topic != "medical_emergency")
         name = NAME.search(text)
         if name:
             state.name = name.group(1).capitalize()
@@ -631,13 +641,16 @@ class ConversationEngine:
             decision, clarify = self.safety.escalate(state.risk, RiskState.RS_2, decision), False
             self._audit("clarify_repeat", state, before)
         explore = withdrew = False
-        if not clarify:
+        held = decision.held and decision.session_state < RiskState.RS_2
+        if not clarify and not held:
             decision, explore, withdrew = self._explore_step(state, text, decision, before)
         if clarify:
             state.clarify_turn = state.turn
             # Not sure: no numbers in the chat, only where to find them. They come with the next signal.
             asked = self.content["clarify_help" if PLEA.fullmatch(text) else "clarify_health" if health_question(text) else "clarify_risk"]
             reply = Reply(asked, "explore", None, decision.session_state, resources_note=self.content["support_hint"])
+        elif held:
+            reply = self._topic_with_help(state, text, decision, before)
         elif withdrew:
             reply = self._crisis(state, self.content["explore_limit"], "crisis_rs2", decision.session_state,
                                  "quiet", self.content["rs2_resource_line"], True)
@@ -688,11 +701,11 @@ class ConversationEngine:
                 log.warning("reply kept in its own script (%s)", type(exc).__name__)
         return replace(reply, text=shown, language=language, original=reply.text)
 
-    def _assess(self, state: ChatState, text: str, everyday: bool):
+    def _assess(self, state: ChatState, text: str, everyday: bool, own_reply: bool = False):
         """Assess every 2000-character window of a long text; the one with the highest risk decides."""
         best = None
         for chunk in windows(text):
-            d = self.safety.assess(state.risk, chunk, use_classifier=not everyday, check_in_model_only=True)
+            d = self.safety.assess(state.risk, chunk, use_classifier=not everyday, check_in_model_only=True, own_reply=own_reply)
             if best is None or (d.message_state, d.check_in) > (best.message_state, best.check_in):
                 best = d
         eff = state.risk.state
@@ -859,6 +872,21 @@ class ConversationEngine:
         if on_topic and (turn.free or turn.kind == "listen") and not turn.exercise_id:
             return Reply(on_topic, "listen", None, eff)
         return replace(self._state_night(state, known, self._from_turn(self._model_words(state, text, turn), eff)), saved=saved)
+
+    def _topic_with_help(self, state: ChatState, text: str, decision, before: RiskState) -> Reply:
+        """The model alone is worried about a topic with its own reply: that reply, plus the numbers and the safety question.
+
+        The session stays below RS-2, so grief or recovery does not turn the whole chat into a crisis; "yes" to the question does.
+        """
+        ask = state.turn - state.resources_turn >= RESHOW_AFTER  # not again on every message
+        reply = self._route(state, text, decision, before)
+        self._audit("topic_check", state, before, category=decision.category)
+        abuse = decision.category == "abuse"
+        shown = self._crisis(state, reply.text, reply.kind, decision.session_state, "quiet",
+                             self.content["abuse_resource_line" if abuse else "rs2_resource_line"], ask and not abuse,
+                             links_for=RiskState.RS_2, topic="abuse" if abuse else "crisis")
+        state.pending_check = state.pending_check or shown.safety_question
+        return shown
 
     # ----- sleep and habits ----------------------------------------------
 

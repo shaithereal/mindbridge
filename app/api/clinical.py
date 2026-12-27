@@ -100,8 +100,20 @@ DECISIONS = [
         "id": "decision:everyday-replies",
         "title": "Short everyday replies are judged by the rules alone",
         "where": "Risk check",
-        "text": "Replies such as “ok”, “yes”, “not really”, “not now” and the answer buttons MindBridge offers "
-                "skip the local model, which raised false alarms on them. The rules still check every message.",
+        "text": "Replies such as “ok”, “yes”, “not really”, “not now”, a plain goodbye and the answer buttons MindBridge "
+                "offers skip the risk model, which raised false alarms on them. So do messages of 6 words or fewer that "
+                "match a topic with a ready-made answer (drinking, eating, medicines, harassment...), a figure of speech or "
+                "a complaint about MindBridge. Longer ones, and short ones that sound final (“forever”, “final”) or say more about the person, are read by the model. The rules still check every message.",
+    },
+    {
+        "id": "decision:topic-with-help",
+        "title": "Sensitive topics keep their own reply when only the 4B model is worried",
+        "where": "4B risk model",
+        "text": "The 4B model often calls grief after a suicide, past self-harm, drinking and not eating self-harm. When only "
+                "that model is worried about such a message, the person gets the reply written for the topic, with the "
+                "helpline numbers and the safety question added, and the session stays below RS-2. “Yes” or “not sure” is a "
+                "sure crisis (RS-3). If the model reads abuse, the abuse helplines are shown without that question. Chest pain "
+                "and trouble breathing get the medical reply with 112 and no safety question, unless hopeless words are next to it.",
     },
     {
         "id": "decision:not-sure",

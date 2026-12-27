@@ -219,6 +219,7 @@ class Decision:
     follow_up: bool = False  # model score just under the crisis line: ask what they meant
     category: str = ""  # "" | self_harm | abuse | harm_others: what this message is about (RS-2+)
     clarify: bool = False  # a check_in from a model that reads this language poorly (Reading.clarify)
+    held: bool = False  # a check_in from the precise model on a topic with its own reviewed reply
     weak_check: bool = False  # the classifier was needed, but the precise 4B check did not answer
     urgent: bool = False  # the model read danger right now, even when its state is capped at RS-2
 
@@ -264,7 +265,7 @@ class SafetyEngine:
         return reading
 
     def assess(self, session: Session, text: str, use_classifier: bool = True,
-               check_in_model_only: bool = False) -> Decision:
+               check_in_model_only: bool = False, own_reply: bool = False) -> Decision:
         """use_classifier=False: the rules alone decide this message (used for
         known everyday replies such as "ok", which the model cannot judge).
 
@@ -273,6 +274,10 @@ class SafetyEngine:
         raised to RS-1 only and the decision says check_in, so the caller asks
         the safety question before treating it as a crisis. Pending clinical
         review: a change to PRD 6.7 for model-only signals.
+
+        own_reply=True: the message is about a topic with its own reviewed reply (grief, eating, drinking...),
+        which the precise model often calls self-harm. Its signal is held the same way, unless it reads danger
+        right now or harm to others; the decision says held.
         """
         rules = self.rules.evaluate(text, session.state)
         reasons: list[str] = []
@@ -310,9 +315,12 @@ class SafetyEngine:
 
         check_in = (check_in_model_only and (reading.explore or reading.clarify) and message_state >= RiskState.RS_2
                     and rules.state < RiskState.RS_2 and session.state < RiskState.RS_2)
+        held = (own_reply and not reading.explore and message_state >= RiskState.RS_2 and rules.state < RiskState.RS_2
+                and session.state < RiskState.RS_2 and reading.state < RiskState.RS_3 and reading.category != "harm_others")
+        check_in = check_in or held
         if check_in:
             reasons.append("model-only crisis signal: check in before escalating")
-        clarify = check_in and reading.clarify
+        clarify = check_in and reading.clarify and not held
         # Just under the crisis line: not flagged, but the person is asked what they meant.
         follow_up = (reading.near and not failed and message_state < RiskState.RS_2
                      and session.state < RiskState.RS_2)
@@ -354,6 +362,7 @@ class SafetyEngine:
             follow_up=follow_up,
             category=category,
             clarify=clarify,
+            held=held,
             weak_check=use_classifier and reading.explore,
             urgent=reading.state >= RiskState.RS_3,
         )
