@@ -130,6 +130,9 @@ INVENTED_EXERCISE = re.compile(
     r"gratitude (list|journal)|tapping|"
     r"the more you practi[cs]e|(do|try|practi[cs]e|repeat) (it|this|that) (once|twice|every|a few times|daily)|"
     r"once an hour|(works?|seems to work) best (if|when) you)\b", re.I)
+# Hindi or Tamil in English letters passes every English check unread, so a reply must have enough of these words.
+_ENGLISH = re.compile(r"\b(the|a|an|and|or|but|is|are|was|be|to|of|in|on|for|with|it|that|this|you|your|i|my|we|if|so|not|do|can|"
+                      r"have|has|what|how|like|some|just|more|at|as|they|there)\b", re.I)
 CURT_WORDS = 12  # a reply this short with no acknowledgement reads as cold
 
 
@@ -212,7 +215,8 @@ def screen_reply(text: str, user_text: str = "") -> list[str]:
         faults.append("too_long")
     if not text.strip():
         faults.append("empty")
-    if re.search("[\u0900-\u0dff]", text):
+    words = len(text.split())
+    if re.search("[\u0900-\u0dff]", text) or words >= 6 and len(_ENGLISH.findall(text)) < 0.2 * words:
         faults.append("not_english")  # every check here reads English only, so nothing else may be shown
     return faults
 

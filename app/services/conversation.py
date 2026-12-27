@@ -121,7 +121,7 @@ RULE_HOPELESS = re.compile(
     r"|\b(?:things|life|it|this) (?:won'?t|will never|never) get better\b|\bnothing helps\b|\bcan'?t (?:go on|cope)\b",
     re.I)
 # Pending clinical review: after a risk disclosure these get reviewed, scripted replies, never cheerful small talk.
-_THING = r"(?:dose|doses|amount|tablets?|pills?|capsules?|mg|crocin|paracetamol|ibuprofen|sleeping|medicines?|meds|drugs?)"
+_THING = r"(?:dose|doses|amount|tablets?|pills?|capsules?|mg|crocin|paracetamol|ibuprofen|sleeping(?=\s+(?:p[il]+|tab|med|cap|dos|aid|drug|syrup|draught|powder|stuff|goli))|medicines?|meds|drugs?)"
 # Clear method wording: judged in any state (a session below RS-2 is raised to RS-2).
 METHOD_STRONG = re.compile(
     r"\b(?:hang (?:my|your)self|hang me\b|hanging myself|where can i jump|jump(?:ing)? (?:from|off) (?:a |the |my )?(?:building|roof|terrace|"
@@ -800,7 +800,7 @@ class ConversationEngine:
             if fixed_answer_kind(text) == "medical_emergency":  # 112 every time, also right after the numbers were shown
                 medical = medical_emergency(text)
                 return self._crisis(state, self.companion.pick(state, "medical_emergency" if medical else "rs2_listen"), "support",
-                                    eff, "quiet", ask=unanswered and not medical, links_for=RiskState.RS_2)
+                                    eff, "quiet", ask=unanswered and not medical, links_for=RiskState.RS_3)
             if decision.urgent:  # the model read danger now
                 return self._urgent(state, category, eff, unanswered)
             fresh_topic = state.turn - state.resources_turn >= RESHOW_AFTER
@@ -869,7 +869,8 @@ class ConversationEngine:
             if kind == "just_listen":
                 state.no_offers = True
             if kind in NUMBERS_WITH:
-                return self._crisis(state, text_out, "listen", eff, "quiet", links_for=RiskState.RS_2)
+                return self._crisis(state, text_out, "listen", eff, "quiet",
+                                    links_for=RiskState.RS_3 if kind == "medical_emergency" else RiskState.RS_2)
             return Reply(text_out, "listen", None, eff)
         if known:
             saved, check = self._save_habits(state, known, eff)
@@ -902,7 +903,8 @@ class ConversationEngine:
         abuse = decision.category == "abuse"
         shown = self._crisis(state, reply.text, reply.kind, decision.session_state, "quiet",
                              self.content["abuse_resource_line" if abuse else "rs2_resource_line"], ask and not abuse,
-                             links_for=RiskState.RS_2, topic="abuse" if abuse else "crisis")
+                             links_for=RiskState.RS_3 if fixed_answer_kind(text) == "medical_emergency" else RiskState.RS_2,
+                             topic="abuse" if abuse else "crisis")
         state.pending_check = state.pending_check or shown.safety_question
         return shown
 

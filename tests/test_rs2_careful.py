@@ -419,9 +419,9 @@ class TestOddInput(Case):
             r = client.post("/chat", content=body, headers={"content-type": "application/json"})
             # pydantic itself refuses lone surrogates (422); it used to crash the error response (500)
             self.assertIn(r.status_code, (422,) if "\\ud8" in raw else (200,), raw[:20])
-        for message in ("", "z" * 100_000):  # refused by the API's own limits
+        for message, status in (("", 422), ("z" * 2001, 422), ("z" * 100_000, 413)):  # refused by the API's own limits
             r = client.post("/chat", json={"session_id": sid, "message": message})
-            self.assertEqual(r.status_code, 422)
+            self.assertEqual(r.status_code, status)
 
 
 if __name__ == "__main__":

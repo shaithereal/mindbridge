@@ -58,6 +58,7 @@ from app.services.session_store import dump_state
 CONSENT_VERSION = "2026-12-draft"  # wording pending counsel review (PRD 11.6)
 SESSION_ID = r"^[A-Za-z0-9_-]{1,64}$"
 MAX_MESSAGE_CHARS = 2000
+MAX_BODY_BYTES = 64 * 1024  # the longest message, every character escaped, is about 24 KB
 MAX_LIVE_SESSIONS = 2000  # idle ones beyond this are dropped from memory and reload from disk
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 SECURITY_HEADERS = {
@@ -211,7 +212,13 @@ def create_app(
         start = time.perf_counter()
         status = 500
         try:
-            response = await call_next(request)
+            size = request.headers.get("content-length", "")
+            if "transfer-encoding" in request.headers:  # no size given: the web page always sends one
+                response = JSONResponse({"detail": "Send the size of the request."}, 411)
+            elif size.isdigit() and int(size) > MAX_BODY_BYTES:  # refused before it is read into memory
+                response = JSONResponse({"detail": "That request is too large."}, 413)
+            else:
+                response = await call_next(request)
             status = response.status_code
             response.headers.update(SECURITY_HEADERS)
             return response
