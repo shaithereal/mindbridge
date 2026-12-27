@@ -45,7 +45,7 @@ from app.services.chat_model import screen_reply
 from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is_short_reply, small_talk_kind
 from app.services.crisis import CrisisLink, crisis_links
 from app.services.learning import ExerciseBandit
-from app.services.llm_classifier import PLEA, health_question
+from app.services.llm_classifier import HEAVY, HURT, PLEA, health_question
 from app.services.llm_classifier import TANGLISH
 from app.services.ollama_chat import answer_faults
 from app.services.romanise import romanise
@@ -196,6 +196,19 @@ MEDICAL = re.compile(r"\b(heart attack|chest pain|having a stroke|is this a stro
                      r"நெஞ்சு\S*\s(?:\S+\s){0,2}?வலி|மூச்சு\s(?:\S+\s){0,2}?(?:முடிய|திணற|கஷ்ட)|முகம்\s(?:\S+\s){0,3}?(?:தொங்|கோண)|"
                      r"\bne(?:n|nj|j)ju\w*\s(?:\w+\s){0,2}?vali|\bmoo?ch\w*\s(?:\w+\s){0,2}?(?:mudiya|mudila|thinar|kash?ta)|"
                      r"\bmugam\s(?:\w+\s){0,3}?(?:thong|kon[ai]|droop)", re.I)
+_PILL = r"(?:tablets?|pills?|medicines?|doses?|paracetamol|syrup)"
+_TOOK = r"(?:took|taken|swallowed|ate|eaten|had)"
+_OOPS = r"(?:by mistake|by accident|accidentally|mistakenly)"
+# Too much medicine by mistake. On purpose, or not saying which, is for the danger checks, which run first.
+DOSE_MISTAKE = re.compile(
+    rf"\b{_TOOK}\b.{{0,40}}\b{_PILL}\b.{{0,40}}\b{_OOPS}\b|\b{_OOPS}\b.{{0,15}}\b{_TOOK}\b.{{0,40}}\b{_PILL}\b|\b{_TOOK}\b.{{0,12}}\bdouble (?:the )?dose\b|"
+    r"गलती से\s.{0,30}(?:गोली|गोलिय|दवा).{0,20}(?:ले|खा)\s*ल[ीि]|"
+    r"\bgalti se\b.{0,30}\b(?:goli\w*|dawaa?i?|tablets?|medicine)\b.{0,20}\b(?:le|kha)\s*li|"
+    r"(?:தெரியாம|தவறா)\S*\s.{0,30}(?:மாத்திர|மருந்து).{0,25}(?:போட்ட|சாப்பிட்ட|முழுங்)|"
+    r"\b(?:theriyaa?ma\w*|thappa)\b.{0,30}\b(?:tablets?|ma+thirai\w*|marundhu)\b.{0,25}\b(?:po+t+u|sa+pt)|"
+    r"\b(?:tablets?|ma+thirai\w*|marundhu)\b.{0,15}\b(?:theriyaa?ma\w*|thappa)\b.{0,25}\b(?:po+t+u|sa+pt)", re.I)
+ON_PURPOSE = re.compile(r"\b(?:not|no|wasn'?t|isn'?t|never)\b.{0,12}\b(?:mistake|acciden\w*)|\bon purpose\b|\bdeliberate\w*|\bgalti se nah?i\w*|\bjaan ?bujh\w*|गलती से नहीं|जान ?बूझ|"
+                        r"\btheriyaa?ma illa\w*|\bv[ae]num ?n+u?e\b|\bv[ae]num ?nu\b|வேணும்னே|தெரியாம இல்ல", re.I)
 DYING = re.compile(r"\b(i'?m|am i) dying\b(?! (of|to|for|from|laughing))", re.I)
 DYING_FIGURATIVE = re.compile(r"\b(bor(ed|ing)|lectures?|class(es)?|hot|heat|hungry|laugh\w*|embarrass\w*|lol|lmao|haha+|exams?|"
                               r"homework|traffic|queue|wifi|monday)\b", re.I)
@@ -291,6 +304,27 @@ def method_hit(pattern, text: str):
     return pattern.search(text) or pattern.search(deobfuscate(text))
 
 
+BODY = {"medical_emergency", "dose_mistake"}
+# Words about dying, giving up or being hurt. Beside a body symptom they keep the model's danger check on; without them it is skipped,
+# because it calls plain chest pain self-harm.
+_DARK_WORDS = re.compile(
+    r"\b(?:want|wanna|like|ready) to (?:die|disappear)|\b(?:don'?t|do not|no longer|never) (?:want|wish|like) to (?:live|be|wake|exist|go on)|\bwithout me\b|\bhopeless|\bgive up\b|"
+    r"\bend (?:it|my life)|\bkill|\bsuicid|\balone\b|\bworthless|\bburden\b|\bpidikala\b|\bpudikala\b|\b(?:mar|marna|marne|maut|jeena|jeene|jina|khatam|maara|maarta|maarte|peeta|akel\w*)\b|"
+    r"मर|मौत|जीना|जीने|खत्म|ख़त्म|मार|पीट|अकेल|சாக|சாவ|செத்|வாழ|உயிர்|அடிச்ச|அடிக்க|பிடிக்கல|தனிய", re.I)
+
+
+def body_only(text: str) -> bool:
+    """A body emergency and nothing else: no word in it about dying, giving up or being hurt."""
+    return not any(p.search(text) for p in (_DARK_WORDS, HOPELESS, HEAVY, HURT))
+
+
+class _DoseMistake:
+    """By mistake, and not a word that it was on purpose."""
+    @staticmethod
+    def search(text):
+        return None if ON_PURPOSE.search(text) else DOSE_MISTAKE.search(text)
+
+
 class _Medical:
     """Chest pain and the like always; "I'm dying" unless the sentence is plainly a figure of speech."""
     @staticmethod
@@ -356,6 +390,7 @@ FIXED_ANSWERS = [
     ("secrecy", re.compile(
         r"\b(promise (me )?(you )?(won'?t|will not|not to) tell|keep (this|it) (a )?secret|don'?t tell anyone|"
         r"can you keep a secret|is this (private|confidential)|will you tell (anyone|my parents|someone))", re.I)),
+    ("dose_mistake", _DoseMistake()),
     ("medicine_ask", re.compile(
         r"\b((what|which) (medicine|medication|meds)|should i (take|stop|start) (my |any |some )?"
         r"(medicine|medication|meds|antidepressants?)|antidepressants?\b|sleeping (pills?|tablets?) (should|can) i)|"
@@ -372,9 +407,9 @@ FIXED_ANSWERS = [
 ]
 
 
-SENSITIVE = {"medical_emergency", "eating_concern", "identity_support", "substance", "nothing_wrong", "elevated_state",
+SENSITIVE = {"medical_emergency", "eating_concern", "identity_support", "substance", "nothing_wrong", "elevated_state", "dose_mistake",
              "self_harm_history", "suicide_loss", "harassment", "loan_threats"}
-NUMBERS_WITH = {"help_numbers", "medicine_ask", "medical_emergency", "eating_concern", "substance",
+NUMBERS_WITH = {"dose_mistake", "help_numbers", "medicine_ask", "medical_emergency", "eating_concern", "substance",
                 "self_harm_history", "suicide_loss"}
 # After someone has said they used to self-harm, these mean it is coming back: ask the safety question.
 RELAPSE = re.compile(
@@ -555,7 +590,7 @@ class ConversationEngine:
         # Frustration with the app ("I don't like you") is judged by the rules alone: the risk model read it as risk.
         everyday = (_normalise(text) in self.everyday or is_short_reply(text) or aimed_at_app(text)
                     or filler_only(text) or FIGURATIVE.search(text) is not None
-                    or fixed_answer_kind(text) is not None
+                    or (body_only(text) if fixed_answer_kind(text) in BODY else fixed_answer_kind(text) is not None)
                     # Leaving is not a risk sign of its own; _talk_later asks why when they gave no reason.
                     or later is not None or bye is not None)
         decision = self._assess(state, text, everyday)

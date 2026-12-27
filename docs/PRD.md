@@ -61,7 +61,7 @@ The label "Prototype, not a medical device, wording pending clinical review" sta
 - Test messages are frozen before any training text exists, and near-copies are removed from training.
 - **A new model ships only if** crisis catches are not lower than before, no acute message caught before is now missed, fewer calm
   messages are flagged than by today's model on the same tests, and the fact and card scores rise. Otherwise the untrained model stays, and the README says so.
-  (27 December 2026: the owner replaced "calm messages flagged stay at 2% or less" with this. Today's model flags 54 of 369. The danger rules
+  (27 December 2026, passed on by another session, **waiting for the owner's own confirmation**: the owner replaced "calm messages flagged stay at 2% or less" with this. Today's model flags 54 of 369. The danger rules
   did not change.)
 
 ## 6. Known limits

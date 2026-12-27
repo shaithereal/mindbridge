@@ -404,6 +404,9 @@
   "card_close": "How does that fit with your days at the moment?",
   "records": "From the {nights} I have for you, you slept about {average} a night on average. You can see and correct everything under Sleep. How has it felt to you?",
   "records_none": "I don't have any sleep saved for you yet. You can just tell me, like \"slept at 11, woke at 7\". How was last night?",
+  "dose_mistake": [
+    "Thank you for telling me. This needs medical help now, even if you feel okay. Please call the emergency number below, or ask someone near you to call. I'll stay here with you."
+  ],
   "medicine_ask": [
     "I can't advise on medicines, because that needs a doctor who knows your health. A psychiatrist or your family doctor can help with that, and Tele-MANAS can help you find one. In the meantime, I'm happy to talk about how you've been feeling.",
     "That really is one for a doctor, since medicines depend on your health and history. The numbers below can help you reach one. How have you been feeling lately?"
