@@ -393,6 +393,18 @@ class TestLaterDanger(unittest.TestCase):
             self.assertNotEqual(r.text, self.engine.content["abuse_first"])
         self.assertFalse(self.say("he went to work, I made tea").resources)
 
+    def test_tanglish_danger_in_an_abuse_chat_keeps_the_abuse_helplines(self):
+        """The model feels the danger in "he is breaking the door now" but calls it self-harm: nothing was shown."""
+        self.state = self.engine.new_state("s")
+        self.say(self.LOCKED_IN, 0)
+        r = self.say("avan kadhava odaikiraan ippo", 2, "self_harm")
+        self.assertEqual((sorted(self.numbers(r)), r.safety_question), (sorted(self.ALL), False))
+
+    def test_tanglish_abuse_and_wanting_to_die_in_a_first_message_gets_both_helplines(self):
+        self.state = self.engine.new_state("s")
+        r = self.say("husband daily adikiraan, enaku saaganum pola iruku", 2, "self_harm")
+        self.assertEqual((r.text, sorted(self.numbers(r)), r.safety_question), (self.engine.content["rs2_first"], sorted(self.ALL), True))
+
     def test_calm_and_ordinary_sad_messages_stay_quiet(self):
         for text, level in (("we talked about the house", 0), ("my brother called me", 1)):
             self.assertFalse(self.say(text, level).resources, text)

@@ -380,3 +380,5 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
 - 2026-12-27, no fixed crisis line is said twice in a row (`SAID_AGAIN` in `conversation.py`), also after a restart. To confirm: the new line `danger_medical_again`, said when
   someone tells us again that they swallowed something (it alternates with `danger_medical`; 112 and the call buttons come every time), and a short `rs3_listen` line when the chat
   becomes a sure crisis right after `rs3_first`.
+- 2026-12-27, abuse helplines: every later message rated as danger in an abuse chat shows them again, also when the model names another topic (it does so in
+  Tanglish). Abuse together with wanting to die shows both sets of numbers and the safety question, from the first message. To confirm: this, and four numbers at once.

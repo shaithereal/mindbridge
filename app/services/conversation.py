@@ -784,7 +784,7 @@ class ConversationEngine:
                 category = "abuse"
             named = category if category in ("abuse", "harm_others") else (
                 "abuse" if ABUSE_NOW.search(text) else "harm_others" if HARM_NOW.search(text) else "")
-            helplines = "all" if "abuse" in (named, state.crisis_topic) else "crisis"
+            helplines = "all" if "abuse" in (named, state.crisis_topic) or any("abuse" in i for i in decision.matched_rule_ids) else "crisis"
             own_words = TOOK_AWAY.sub("", text) if category == "abuse" else text
             swallowed = SWALLOWED.search(own_words) or POISON_TAKEN.search(clean_text(own_words)) or any(
                 i.startswith(("r3-overdose-taken", "r3-overdose-ingested")) for i in decision.matched_rule_ids)
@@ -820,7 +820,7 @@ class ConversationEngine:
                 if decision.urgent or swallowed:  # danger now: do not wait for a second message
                     return self._crisis(state, self._danger_words(text), "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
                 return self._crisis(state, self.content["rs2_first"], "crisis_rs2", eff,
-                                    "quiet", self.content["rs2_resource_line"], unanswered)
+                                    "quiet", self.content["rs2_resource_line"], unanswered, topic=helplines)
             # Danger now, abuse, or a threat to others, said after a disclosure: the reviewed crisis wording, numbers first.
             if swallowed:
                 return self._crisis(state, self._danger_words(text), "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
@@ -846,10 +846,11 @@ class ConversationEngine:
                 other_topic = topic_chat and not own_life
                 text_out = (other_topic and self._on_topic(state)) or self.companion.pick(state, "rs2_listen")
                 took_back = state.turn - state.retracted_turn <= 2  # "just kidding", then risk words again
-                in_abuse = category == "abuse" and not own_life  # every time: "he is at the door" can be the next message
+                # Every time: "he is at the door" can be the next message. In Tanglish the model often calls that self-harm.
+                in_abuse = not own_life and "abuse" in (category, state.crisis_topic)
                 if took_back or topic_chat and own_life or in_abuse or _explicit(text, decision) or state.turn - state.resources_turn >= RESHOW_AFTER:
                     return self._crisis(state, text_out, "support", eff, "quiet", self.content["abuse_resource_line" if in_abuse else "rs2_resource_line"],
-                                        unanswered and not other_topic, topic="abuse" if in_abuse else helplines)
+                                        unanswered and not other_topic, topic="abuse" if category == "abuse" and not own_life else helplines)
                 return Reply(text_out, "support", None, eff)
             # Keep listening and asking what happened; no exercises at RS-2.
             # Role-play framing, a retraction, or talk of an exercise never gets cheerful or topic-matched wording.
