@@ -46,7 +46,7 @@ def crisis_links(
     region: str,
     topic: str = "crisis",
 ) -> tuple[CrisisLink, ...]:
-    """Crisis numbers for a region, ordered for the given state.
+    """Crisis numbers for a region, ordered for the given state. topic "all": every topic.
 
     An old last_verified date never hides a number: these are fixed national
     numbers, and showing none is worse. Startup logs a warning to recheck them.
@@ -58,7 +58,7 @@ def crisis_links(
         r for r in resources
         if r.region == region
         and r.type in CRISIS_TYPES
-        and (r.topic == topic or r.type == "emergency")  # the emergency number goes with every topic
+        and (topic in (r.topic, "all") or r.type == "emergency")  # the emergency number goes with every topic
     ]
     links.sort(key=lambda r: order[r.type])
     return tuple(

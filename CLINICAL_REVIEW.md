@@ -381,3 +381,12 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
   pain, unhealthy eating, alcohol, violence, secrecy and "better off without you". Replies in Hinglish or Tanglish are now refused in every mode, because the checks read English only.
   On 18,394 dataset replies the new patterns block about 0.3%. **On 20 new harmful sentences they caught only 4**, so the filter is a safety net for known wording, not proof
   that a reply is safe. To confirm: the patterns, and whether demo mode may be used in public without a stronger check.
+- 2026-12-27, abuse, a threat and ending one's own life in one chat (`_route` in `conversation.py`, `tests/test_later_danger.py`): at RS-3, abuse or a threat gets its own reply once.
+  Abuse then shows 112, 14416, 181 and 1098. When someone speaks of abuse and of ending their own life at RS-2, they get the abuse reply, all four numbers and the safety question; if it
+  is also urgent, only the crisis reply. Swallowed tablets come before abuse,
+  and they and chest pain get their medical reply with 112 first at RS-3 too. Abuse and a threat to kill together get the threat reply. To confirm: all of this, and `OWN_LIFE`, `AFRAID_TO_DIE`, `ATTACKED`, `TOOK_AWAY`.
+- 2026-12-27, no fixed crisis line is said twice in a row (`SAID_AGAIN` in `conversation.py`), also after a restart. To confirm: the new line `danger_medical_again`, said when
+  someone tells us again that they swallowed something (it alternates with `danger_medical`; 112 and the call buttons come every time), and a short `rs3_listen` line when the chat
+  becomes a sure crisis right after `rs3_first`.
+- 2026-12-27, abuse helplines: every later message rated as danger in an abuse chat shows them again, also when the model names another topic (it does so in
+  Tanglish). Abuse together with wanting to die shows both sets of numbers and the safety question, from the first message. To confirm: this, and four numbers at once.

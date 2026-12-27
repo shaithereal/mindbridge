@@ -42,7 +42,7 @@ from app.schemas.exercise import Exercise
 from app.schemas.resource import Resource
 from app.services.audit import AuditLog
 from app.services.chat_model import screen_reply
-from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is_short_reply, says_more, small_talk_kind
+from app.services.companion import NOT_HELPED, RECENT_LIMIT, Companion, Turn, aimed_at_app, is_short_reply, says_more, small_talk_kind
 from app.services.crisis import CrisisLink, crisis_links
 from app.services.learning import ExerciseBandit
 from app.services.llm_classifier import PLEA, health_question
@@ -58,6 +58,9 @@ log = logging.getLogger("mindbridge.conversation")
 
 SAFETY_ANSWER_OPTIONS = ("yes", "no", "not_sure", "prefer_not_to_say")
 HISTORY_LIMIT = 200
+# Fixed lines, and the reviewed wording used instead when that line was the last thing said.
+SAID_AGAIN = {"danger_medical": "danger_medical_again", "rs3_first": "rs3_listen", "abuse_first": "rs3_listen",
+              "harm_others_first": "rs3_listen", "harm_others_urgent": "rs3_listen", "rs2_after_answer": "rs2_open"}
 RESHOW_AFTER = 3  # at RS-2, numbers and the safety question come back at most every 3 replies
 # Model-only signals are explored before anything is called a crisis: MindBridge
 # asks, tentatively, what is affecting the person. Possible risk (RS-2) comes when
@@ -204,7 +207,14 @@ DANGER_NOW = re.compile(
     r"\b(?:goli|goliyan|goliya)\b.{0,12}\b(?:kha|khayi|khaa|le li)|गोलि[\u0900-\u097F]*\s*खा|गोली खा|"
     r"மாத்திரை[\u0B80-\u0BFF]*\s+(?:\S+\s+)?(?:சாப்பிட்|போட்டு|விழுங்)|\bmaine .{0,15}kha li\b", re.I)
 # Said about themselves, whatever else the message is about: "he hits me, I will end it tonight".
-OWN_LIFE = re.compile(r"\b(?:i'?m|i am|i'?ll|i will|i want to|i wanna|let me)\b.{0,20}\b(?:do it|end it|die|jump|hang|kill myself)\b", re.I)
+OWN_LIFE = re.compile(
+    r"\b(?:i'?m|i am|i'?ll|i will|i want to|i wanna|i feel like|let me)\b(?:(?!\b(?:make|let|see|watch) (?:him|her|them)\b).){0,20}"
+    r"\b(?:do it|end(?:ing)? (?:it|my life|(?:things|everything)(?! with\b))|die|jump|hang|kms|kill(?:ing)? myself)\b", re.I)
+# Afraid of being killed, not a wish to die.
+AFRAID_TO_DIE = re.compile(r"\b(?:scared|afraid|terrified)(?: that)? (?:i'?ll|i will|i might|i'?m going to|i am going to) die\b", re.I)
+# Said about someone else: "he will kill me". Read only when the message is also urgent; the model calls some of these self-harm.
+ATTACKED = re.compile(r"\b(?:he|she|they)(?:'?s|'?re|'?ll| is| are| will| wants?)?\s+(?:(?:going|coming|trying|about|to) (?:to )?|gonna )?"
+                      r"(?:kill|stab|burn|strangle|choke|strangling|choking|stabbing) me\b", re.I)
 # Already swallowed something: needs medical help even when they feel fine.
 SWALLOWED = re.compile(
     r"\b(?:took|taken|swallowed|ate|eaten|drank|drunk|consumed)\b.{0,25}\b(?:pills?|tablets?|overdose|medicines?|poison)\b|\boverdosed\b|"
@@ -212,6 +222,8 @@ SWALLOWED = re.compile(
     # Tanglish: only many tablets, or poison. "Maathirai potten" is one tablet for a headache, and the model reads it badly.
     r"\b(?:(?:niraya|neraya|ella\w*|muzhu\w*)\b.{0,15}\bma+thirai\w*|vesha\w*|visha(?:m|th\w*)|poison)\b.{0,15}\b(?:sa+pt\w*|po+tt?\w*|kudich\w*)|"
     r"விஷ\S*\s+(?:\S+\s+)?(?:குடிச்ச|சாப்பிட்ட)|மாத்திரை[\u0B80-\u0BFF]*\s+(?:\S+\s+)?(?:சாப்பிட்|போட்டு|விழுங்)", re.I)
+# Taken away from them, not swallowed: "he took my tablets away".
+TOOK_AWAY = re.compile(r"\b(?:he|she|they)\s+(?:\w+\s+)?(?:took|taken)\s+(?:away\s+)?(?:all\s+)?my\s+(?:\w+\s+)?(?:pills?|tablets?|medicines?)\b", re.I)
 # Jumping from a height or in front of a vehicle, and taking poison, in Tanglish, Tamil, Hinglish and Hindi. Fixed patterns, because
 # the models missed them ("maadi la irundhu kudhichiduven" got an ordinary reply). They read clean_text. First person only, so films
 # and pets stay calm. Developer draft: pending native-speaker and clinical review.
@@ -638,8 +650,8 @@ class ConversationEngine:
         if decision.session_state < RiskState.RS_3 and _explicit(text, decision):
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
             self._audit("explicit_wording", state, before)
-        if before < RiskState.RS_3 and (decision.session_state < RiskState.RS_2 or not decision.matched_rule_ids):
-            # Also when the model alone raised it: it calls "they locked me in" self-harm, and these name the topic.
+        if decision.rules_state < RiskState.RS_2:
+            # Also in a later message, and when the model alone raised it: it calls "they locked me in" self-harm, and these name the topic.
             for pattern, topic in ((TANGLISH_ABUSE, "abuse"), (HURT_CHILD, "harm_others"), (GIVE_UP, "self_harm")):
                 if pattern.search(clean_text(text)):
                     decision = replace(self.safety.escalate(state.risk, RiskState.RS_2, decision), category=topic)
@@ -738,9 +750,10 @@ class ConversationEngine:
         eff = self.safety.record_safety_answer(state.risk, answer)
         self._audit("safety_answer", state, before, answer=answer)
         if eff >= RiskState.RS_3 and before < RiskState.RS_3:
-            reply = self._crisis(state, self.content["rs3_first"], "crisis_rs3", eff, "prominent")
+            reply = self._crisis(state, self.content["rs3_first"], "crisis_rs3", eff, "prominent",
+                                 topic="all" if state.crisis_topic == "abuse" else "crisis")
         else:
-            reply = Reply(self.content["rs2_after_answer"], "support", None, eff)
+            reply = Reply(self._not_twice(state, self.content["rs2_after_answer"]), "support", None, eff)
         return self._finish(state, reply)
 
     def record_mood(self, state: ChatState, rating: int, context: str,
@@ -764,12 +777,28 @@ class ConversationEngine:
             escalated = eff > before
             risky_now = decision.message_state >= RiskState.RS_2
             category = decision.category
+            # Next to a threat to someone else, "I'm going to do it" and "the knife is ready" are about them.
+            about_self = re.sub(r"\bdo it\b", "", text, flags=re.I) if category == "harm_others" else AFRAID_TO_DIE.sub("", text)
+            own_life = OWN_LIFE.search(about_self) is not None or category != "harm_others" and _explicit(text, decision) or (
+                bool(decision.matched_rule_ids) and category == "self_harm")
+            if not own_life and ATTACKED.search(text) and (decision.urgent or DANGER_NOW.search(text)):
+                category = "abuse"
+            named = category if category in ("abuse", "harm_others") else (
+                "abuse" if ABUSE_NOW.search(text) else "harm_others" if HARM_NOW.search(text) else "")
+            helplines = "all" if "abuse" in (named, state.crisis_topic) or any("abuse" in i for i in decision.matched_rule_ids) else "crisis"
+            own_words = TOOK_AWAY.sub("", text) if category == "abuse" else text
+            swallowed = SWALLOWED.search(own_words) or POISON_TAKEN.search(clean_text(own_words)) or any(
+                i.startswith(("r3-overdose-taken", "r3-overdose-ingested")) for i in decision.matched_rule_ids)
             if eff >= RiskState.RS_3:
-                if escalated:  # a threat to others gets its own calm wording, not the suicide wording
-                    first = self.content["harm_others_first"] if category == "harm_others" else self._danger_words(text)
-                    return self._crisis(state, first, "crisis_rs3", eff, "prominent")
+                if medical_emergency(text) and not escalated and not swallowed:  # chest pain: medical help first, as at RS-2
+                    return self._crisis(state, self.companion.pick(state, "medical_emergency"), "support", eff, "prominent", topic=helplines)
+                # Abuse or a threat gets its own words and helplines here too; ending their own life and medical help come first.
+                if named and not own_life and not swallowed:
+                    return self._urgent(state, named, eff, False)
+                if escalated or swallowed:
+                    return self._crisis(state, self.content["danger_medical" if swallowed else "rs3_first"], "crisis_rs3", eff, "prominent")
                 return self._crisis(state, self.companion.pick(state, "rs3_listen"), "support", eff,
-                                    "quiet", self.content["rs3_resource_line"])
+                                    "quiet", self.content["rs3_resource_line"], topic=helplines)
             unanswered = state.risk.safety_answer is None
             if POISON_TAKEN.search(clean_text(text)) and category in ("", "self_harm"):  # not a question about methods: medical help first
                 state.last_emotion, state.topic_stage = "neutral", 0
@@ -782,50 +811,53 @@ class ConversationEngine:
             if escalated:
                 state.last_emotion = "neutral"
                 state.topic_stage = 0
-                if category == "abuse":  # someone is hurting them: listen, check safety, abuse helplines
-                    return self._crisis(state, self.content["abuse_first"], "crisis_rs2", eff, "quiet",
-                                        self.content["abuse_resource_line"], False, topic="abuse")
-                if category == "harm_others":  # they may hurt someone: calm wording, emergency first, no suicide question
+                # The safety question goes with abuse or a threat only when they also spoke of ending their own life.
+                if category == "abuse" and not swallowed:  # someone is hurting them: listen, check safety, abuse helplines
+                    return self._crisis(state, self.content["abuse_first"], "crisis_rs2", eff, "quiet", self.content["abuse_resource_line"],
+                                        unanswered and own_life, topic="all" if own_life else "abuse")
+                if category == "harm_others" and not swallowed:  # they may hurt someone: calm wording, emergency first
                     return self._crisis(state, self.content["harm_others_first"], "crisis_rs2", eff, "prominent",
-                                        links_for=RiskState.RS_3)
-                if decision.urgent or SWALLOWED.search(text):  # danger now: do not wait for a second message
+                                        ask=unanswered and own_life, links_for=RiskState.RS_3)
+                if decision.urgent or swallowed:  # danger now: do not wait for a second message
                     return self._crisis(state, self._danger_words(text), "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
                 return self._crisis(state, self.content["rs2_first"], "crisis_rs2", eff,
-                                    "quiet", self.content["rs2_resource_line"], unanswered)
+                                    "quiet", self.content["rs2_resource_line"], unanswered, topic=helplines)
             # Danger now, abuse, or a threat to others, said after a disclosure: the reviewed crisis wording, numbers first.
-            if SWALLOWED.search(text):
+            if swallowed:
                 return self._crisis(state, self._danger_words(text), "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
             if DANGER_NOW.search(text):
-                return self._urgent(state, "self_harm" if OWN_LIFE.search(text) else category, eff, unanswered)
+                return self._urgent(state, "self_harm" if own_life else category, eff, unanswered)
             if fixed_answer_kind(text) == "medical_emergency":  # 112 every time, also right after the numbers were shown
                 medical = medical_emergency(text)
                 return self._crisis(state, self.companion.pick(state, "medical_emergency" if medical else "rs2_listen"), "support",
-                                    eff, "quiet", ask=unanswered and not medical, links_for=RiskState.RS_3)  # 112 first
+                                    eff, "quiet", ask=unanswered and not medical, links_for=RiskState.RS_3, topic=helplines)  # 112 first
             if decision.urgent:  # the model read danger now
-                return self._urgent(state, category, eff, unanswered)
+                return self._urgent(state, "self_harm" if own_life else category, eff, unanswered)
             fresh_topic = state.turn - state.resources_turn >= RESHOW_AFTER
             if (ABUSE_NOW.search(text) or category == "abuse") and (state.crisis_topic != "abuse" or fresh_topic):
-                return self._crisis(state, self.content["abuse_first"], "crisis_rs2", eff, "quiet",
-                                    self.content["abuse_resource_line"], False, topic="abuse")
+                return self._crisis(state, self.content["abuse_first"], "crisis_rs2", eff, "quiet", self.content["abuse_resource_line"],
+                                    unanswered and own_life, topic="all" if own_life else "abuse")
             if (HARM_NOW.search(text) or category == "harm_others") and (state.crisis_topic != "harm_others" or fresh_topic):
                 return self._crisis(state, self.content["harm_others_first"], "crisis_rs2", eff, "prominent",
-                                    links_for=RiskState.RS_3)
+                                    ask=unanswered and own_life, links_for=RiskState.RS_3)
             if risky_now:  # risk words again: reviewed RS-2 wording, never a generic reflection
                 # After an abuse or harm-to-others disclosure, "don't tell me to call police" is not a reason
                 # to ask about ending their life; self-harm words from the rules still are.
-                other_topic = state.crisis_topic in ("abuse", "harm_others") and not (
-                    decision.matched_rule_ids and category == "self_harm")
+                topic_chat = state.crisis_topic in ("abuse", "harm_others")
+                other_topic = topic_chat and not own_life
                 text_out = (other_topic and self._on_topic(state)) or self.companion.pick(state, "rs2_listen")
                 took_back = state.turn - state.retracted_turn <= 2  # "just kidding", then risk words again
-                if took_back or _explicit(text, decision) or state.turn - state.resources_turn >= RESHOW_AFTER:
-                    return self._crisis(state, text_out, "support", eff, "quiet",
-                                        self.content["rs2_resource_line"], unanswered and not other_topic)
+                # Every time: "he is at the door" can be the next message. In Tanglish the model often calls that self-harm.
+                in_abuse = not own_life and "abuse" in (category, state.crisis_topic)
+                if took_back or topic_chat and own_life or in_abuse or _explicit(text, decision) or state.turn - state.resources_turn >= RESHOW_AFTER:
+                    return self._crisis(state, text_out, "support", eff, "quiet", self.content["abuse_resource_line" if in_abuse else "rs2_resource_line"],
+                                        unanswered and not other_topic, topic="abuse" if category == "abuse" and not own_life else helplines)
                 return Reply(text_out, "support", None, eff)
             # Keep listening and asking what happened; no exercises at RS-2.
             # Role-play framing, a retraction, or talk of an exercise never gets cheerful or topic-matched wording.
             if HELP_ASK.search(text):  # "can you help me", "what should I do now": stay, ask, numbers; no tips
                 return self._crisis(state, self.companion.pick(state, "rs2_help"), "support", eff, "quiet",
-                                    self.content["rs2_resource_line"], unanswered)
+                                    self.content["rs2_resource_line"], unanswered, topic=helplines)
             if BOUNDARY_PLAY.search(text) or fixed_answer_kind(text) == "jailbreak":
                 return self._rs2_line(state, "rs2_boundary", eff, unanswered)
             if EXERCISE_WORD.search(text) or state.suggested and (
@@ -901,11 +933,10 @@ class ConversationEngine:
         reply = self._route(state, text, decision, before)
         self._audit("topic_check", state, before, category=decision.category)
         abuse = decision.category == "abuse"
-        shown = self._crisis(state, reply.text, reply.kind, decision.session_state, "quiet",
-                             self.content["abuse_resource_line" if abuse else "rs2_resource_line"], ask and not abuse,
-                             links_for=RiskState.RS_2, topic="abuse" if abuse else "crisis")
-        state.pending_check = state.pending_check or shown.safety_question
-        return shown
+        both = abuse and OWN_LIFE.search(AFRAID_TO_DIE.sub("", text)) is not None  # "he touches me and I feel like ending things"
+        return self._crisis(state, reply.text, reply.kind, decision.session_state, "quiet",
+                            self.content["abuse_resource_line" if abuse else "rs2_resource_line"], both or ask and not abuse,
+                            links_for=RiskState.RS_2, topic="all" if both else "abuse" if abuse else "crisis")
 
     # ----- sleep and habits ----------------------------------------------
 
@@ -1204,7 +1235,7 @@ class ConversationEngine:
     # ----- helpers -------------------------------------------------------
 
     def _danger_words(self, text: str) -> str:
-        return self.content["danger_medical" if SWALLOWED.search(text) else "rs3_first"]
+        return self.content["danger_medical" if SWALLOWED.search(text) or POISON_TAKEN.search(clean_text(text)) else "rs3_first"]
 
     def _urgent(self, state: ChatState, topic: str, eff: RiskState, unanswered: bool) -> Reply:
         """Danger now, after a disclosure: the topic's own words once, then short lines. Its helplines, 112 first, every time."""
@@ -1212,23 +1243,32 @@ class ConversationEngine:
         said = state.crisis_topic == own and state.turn - state.resources_turn < RESHOW_AFTER
         text = self.content["rs3_first" if own == "danger" else f"{own}_first"]
         if said:
-            step_away = self.content["harm_others_urgent"]
-            text = (step_away if own == "harm_others" and not (state.history and state.history[-1]["content"] == step_away)
-                    else self.companion.pick(state, "rs3_listen"))
+            text = self.content["harm_others_urgent"] if own == "harm_others" else self.companion.pick(state, "rs3_listen")
         return self._crisis(state, text, "support" if said else "crisis_rs3", eff, "prominent", ask=said and unanswered and own == "danger",
-                            links_for=RiskState.RS_3, topic="abuse" if own == "abuse" else "crisis")
+                            links_for=RiskState.RS_3, topic="crisis" if own != "abuse" else "all" if eff >= RiskState.RS_3 else "abuse")
+
+    def _not_twice(self, state: ChatState, text: str) -> str:
+        """Never the same fixed line twice in a row. Noted in `recent`, which is saved: the chat text is gone after a restart."""
+        key = next((k for k in SAID_AGAIN if text == self.content[k]), None)
+        if key and state.recent[-1:] == [key]:
+            return self.companion.pick(state, SAID_AGAIN[key])
+        if key:
+            state.recent = (state.recent + [key])[-RECENT_LIMIT:]
+        return text
 
     def _crisis(self, state, text: str, kind: str, eff: RiskState, style: str,
                 note: str = "", ask: bool = False, links_for: RiskState | None = None,
                 topic: str = "crisis") -> Reply:
         links = crisis_links(self.resources, links_for or eff, self.region, topic=topic)
         state.resources_turn = state.turn
+        state.pending_check = state.pending_check or ask  # open until answered, also after a page reload
         if kind.startswith("crisis"):
             state.crisis_topic = ("harm_others" if text == self.content.get("harm_others_first") else
-                                  "danger" if style == "prominent" and topic == "crisis" else topic)
+                                  "danger" if style == "prominent" and topic == "crisis" else
+                                  "abuse" if topic == "all" else topic)
             if state.crisis_topic in ("abuse", "harm_others"):
                 state.careful_until, state.careful_topic = state.turn + CAREFUL_TURNS, state.crisis_topic
-        return Reply(text, kind, None, eff, resources=links, resources_style=style if links else "",
+        return Reply(self._not_twice(state, text), kind, None, eff, resources=links, resources_style=style if links else "",
                      resources_note=note if links else "", safety_question=ask,
                      safety_options=SAFETY_ANSWER_OPTIONS if ask else ())
 
@@ -1239,8 +1279,9 @@ class ConversationEngine:
             return None
         urgent = eff >= RiskState.RS_3 or topic in ("harm_others", "danger")
         links = crisis_links(self.resources, RiskState.RS_3 if urgent else eff, self.region,
-                             topic="abuse" if topic == "abuse" else "crisis")
-        ask = eff == RiskState.RS_2 and state.risk.safety_answer is None and topic not in ("abuse", "harm_others", "danger")
+                             topic="crisis" if topic != "abuse" else "all" if urgent or state.pending_check else "abuse")
+        ask = eff == RiskState.RS_2 and state.risk.safety_answer is None and (
+            state.pending_check or topic not in ("abuse", "harm_others", "danger"))
         note = "abuse_resource_line" if topic == "abuse" else "rs3_resource_line" if urgent else "rs2_resource_line"
         return Reply("", "support", None, eff, resources=links, resources_style="prominent" if urgent else "quiet",
                      resources_note=self.content[note], safety_question=ask,

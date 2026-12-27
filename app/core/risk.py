@@ -337,8 +337,8 @@ class SafetyEngine:
         # when no rule matched and it can tell topics apart (the older one cannot).
         if message_state < RiskState.RS_2:
             category = ""
-        elif len(rules.categories) == 1 and rules.categories[0] != "self_harm":
-            category = rules.categories[0]
+        elif rules.categories and "self_harm" not in rules.categories:
+            category = rules.categories[-1]  # abuse and a threat to others: the threat
         elif not rules.categories and reading.category:
             category = reading.category
         else:

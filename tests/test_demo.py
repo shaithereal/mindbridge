@@ -7,6 +7,7 @@ from app.config import Settings
 from app.core.risk import Reading, RiskState
 from app.services import ollama
 from app.services.ollama_chat import OllamaChat
+from app.services.tanglish import meanings
 from app.services.understanding import understand
 from tests.test_api import RS2_TEXT, RS3_TEXT
 from tests.test_habits import CARDS, HabitCase
@@ -143,6 +144,40 @@ class TestTanglishMeanings(DemoCase):
                     self.assertIn(meaning, told)
                 self.assertNotIn("beating", told)
 
+    def test_hunger_and_eating_are_explained(self):
+        """"So hungry, I could eat a parotta set" got congratulations on a new car: only "semma = great" was explained."""
+        for text, meanings in (("semma pasi, oru full parotta set saapduven", ("semma pasi = very hungry", "parotta = flatbread", "saapduven = will eat")),
+                               ("romba pasikuthu", ("pasikuthu = hungry",)),
+                               ("pasi thaangala", ("pasi = hunger", "thaangala = cannot bear")),
+                               ("biryani sapduven", ("sapduven = will eat",)),
+                               ("idli saapiduven", ("saapiduven = will eat",)),
+                               ("dosa sapdanum pola iruku", ("sapdanum = want to eat",)),
+                               ("hostel sapadu mokka", ("sapadu = food", "mokka = boring"))):
+            with self.subTest(text):
+                told = self.told(text)
+                self.assertNotIn("= great", told)
+                for meaning in meanings:
+                    self.assertIn(meaning, told)
+
+    def test_not_eating_is_not_explained_as_eating_or_hunger(self):
+        for text, meanings in (("saapdave pidikala", ("saapdave = to eat", "pidikala = do not like")),
+                               ("kaalaila irundhu saapdala", ("saapdala = did not eat",)),
+                               ("enaku pasikala", ("pasikala = not hungry",)),
+                               ("enaku pasikave illa", ("pasikave = hungry (with illa: not hungry)", "illa = not"))):
+            with self.subTest(text):
+                told = self.told(text)
+                for meaning in meanings:
+                    self.assertIn(meaning, told)
+
+    def test_the_verb_for_tablets_and_poison_is_never_only_about_food(self):
+        """"Saapten" is "I ate", and also "I took" a tablet or poison."""
+        for word in ("saapten", "saaptuten", "sapduven", "saapidanum", "saapdala"):
+            self.assertRegex(meanings("enaku " + word), rf"{word} = [\w ]+ or (take|took)\b")
+        for text in ("pasiparuppu semma", "porattam semma"):  # a lentil, a struggle
+            self.assertNotRegex(meanings(text), "hung|flatbread")
+        for text in ("Pasi is my friend", "I had parotta and meen today"):  # not Tanglish
+            self.assertEqual(meanings(text), "")
+
     def test_who_are_you_gets_the_reviewed_answer(self):
         for text in ("nee yaaru", "neenga yaaru?", "yaaru nee"):
             r = self.say(self.start()[0], text, language="ta", day="none")
@@ -176,6 +211,7 @@ class TestUnderstandingTanglish(unittest.TestCase):
 
     def test_telling_news_is_talk_and_asking_is_not(self):
         for text, language, intent in (("CSK jeichiduchu da semma match", "ta", "talk"), ("thambi college la first rank vaangitaan", "ta", "talk"),
+                                       ("parotta sapdanum pola iruku", "en", "talk"),  # the model took it for English
                                        ("enna padam paakalaam sollu", "ta", "off_topic"), ("write a poem on rain", "en", "off_topic")):
             line = f'"language: {language}; intent: off_topic; facts: none; day: none; question: "'
             with mock.patch.object(ollama, "ask", return_value=line):
