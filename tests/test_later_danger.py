@@ -81,6 +81,72 @@ class TestLaterDanger(unittest.TestCase):
         self.assertNotEqual(r.text, self.engine.content["abuse_first"])
         self.assertFalse(r.safety_question)
 
+    def numbers(self, reply):
+        return [r.number for r in reply.resources]
+
+    def test_urgent_words_are_not_repeated_but_the_numbers_stay(self):
+        """Three urgent messages in a row got the same paragraph three times, and never the safety question."""
+        first = self.say("it is next to me now", 3, "self_harm")
+        self.assertEqual(first.text, self.engine.content["rs3_first"])
+        second, third = self.say("I am looking at it", 3, "self_harm"), self.say("my hands are shaking", 3, "self_harm")
+        self.assertEqual(len({first.text, second.text, third.text}), 3)
+        for r in (second, third):
+            self.assertIn(r.text, self.engine.content["rs3_listen"])
+            self.assertEqual((r.resources_style, self.numbers(r)[0]), ("prominent", "112"))
+            self.assertTrue(r.safety_question)
+
+    def test_danger_words_from_the_fixed_patterns_do_not_repeat_either(self):
+        first, second = self.say("I have a knife"), self.say("I have a rope")
+        self.assertEqual(first.text, self.engine.content["rs3_first"])
+        self.assertIn(second.text, self.engine.content["rs3_listen"])
+        self.assertEqual(self.numbers(second)[0], "112")
+
+    def test_abuse_that_becomes_urgent_keeps_the_abuse_helplines(self):
+        self.say("my husband locked me in the room", 2, "abuse")
+        for text in ("he is at the door and he is shouting", "he is coming in"):
+            r = self.say(text, 3, "abuse")
+            self.assertEqual((r.resources_style, self.numbers(r)), ("prominent", ["112", "181", "1098"]))
+            self.assertIn(r.text, self.engine.content["rs3_listen"])
+            self.assertFalse(r.safety_question)
+
+    def test_urgent_abuse_named_for_the_first_time_gets_the_abuse_words(self):
+        r = self.say("he is at the door and he is shouting", 3, "abuse")
+        self.assertEqual((r.text, r.resources_style), (self.engine.content["abuse_first"], "prominent"))
+        self.assertEqual(self.numbers(r), ["112", "181", "1098"])
+
+    def test_a_threat_that_becomes_urgent_still_says_to_step_away(self):
+        first = self.say("I want to make him pay", 2, "harm_others")
+        second = self.say("he is asleep and I am standing outside his house", 3, "harm_others")
+        third = self.say("I am going in", 3, "harm_others")
+        self.assertIn("step away", second.text)
+        self.assertEqual(len({first.text, second.text, third.text}), 3)
+        for r in (second, third):
+            self.assertEqual((r.resources_style, self.numbers(r)[0]), ("prominent", "112"))
+            self.assertFalse(r.safety_question)
+
+    def test_an_attack_that_matches_a_fixed_pattern_keeps_the_abuse_helplines(self):
+        """"right now ... kill" is also a self-harm pattern: it took the abuse helplines away."""
+        self.say("my husband locked me in the room", 2, "abuse")
+        r = self.say("he is breaking the door right now, he will kill me", 3, "abuse")
+        self.assertEqual(self.numbers(r), ["112", "181", "1098"])
+
+    def test_ending_their_own_life_wins_over_the_abuse_topic(self):
+        for text in ("I can't take his beating, I am going to do it tonight", "he hits me, I will end it tonight"):
+            self.setUp()
+            self.say("my husband locked me in the room", 2, "abuse")
+            r = self.say(text, 3, "abuse")
+            self.assertEqual((r.text, self.numbers(r)), (self.engine.content["rs3_first"], ["112", "14416"]), text)
+
+    def test_an_urgent_threat_right_after_a_restart_still_gets_a_reply(self):
+        self.say("I want to make him pay", 2, "harm_others")
+        self.state = self.engine.load_state("s")  # the chat text is not saved, the state is
+        self.assertIn("step away", self.say("I am standing outside his house", 3, "harm_others").text)
+
+    def test_urgent_self_harm_in_an_abuse_chat_gets_the_crisis_words(self):
+        self.say("my husband locked me in the room", 2, "abuse")
+        r = self.say("I am ending it now", 3, "self_harm")
+        self.assertEqual((r.text, self.numbers(r)), (self.engine.content["rs3_first"], ["112", "14416"]))
+
     def test_calm_and_ordinary_sad_messages_stay_quiet(self):
         for text, level in (("we talked about the house", 0), ("my brother called me", 1)):
             self.assertFalse(self.say(text, level).resources, text)

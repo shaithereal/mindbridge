@@ -370,3 +370,6 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
 - Checked with the 4B model on AI-written lines only (`tests/test_danger_check_reach.py`). When the 4B model is off, the older model only notes the
   worry and the ready-made answer is still given. To confirm: the limit of 6 words, the `FINAL` words, asking the safety question after a grief,
   recovery, drinking or eating message, and not asking it when harassment comes with "I feel like ending things".
+- 2026-12-27, urgent messages after a disclosure (`_urgent` in `conversation.py`): the full crisis reply is given once, then the short `rs3_listen` lines, so it no longer
+  repeats word for word. 112 comes first every time. In an abuse chat the abuse helplines stay; after a threat to others the advice to step away stays. The safety question
+  comes with the second urgent message, about self-harm only. To confirm: using `rs3_listen` here, and `harm_others_urgent` (two sentences taken from `harm_others_first`).
