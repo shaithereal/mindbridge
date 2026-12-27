@@ -372,6 +372,16 @@ class TestLaterDanger(unittest.TestCase):
                 self.no_repeats([first, second])
                 self.assertTrue(second.resources)
 
+    def test_abuse_and_ending_their_life_in_a_first_message_gets_both(self):
+        text = "my senior keeps touching me and I feel like ending things"
+        self.state = self.engine.new_state("fresh")
+        r = self.say(text, 2, "abuse")
+        self.assertEqual((sorted(self.numbers(r)), r.safety_question), (sorted(self.ALL), True))
+        self.assertEqual(self.engine.answer_safety_question(self.state, "yes").session_state, RS.RS_3)
+        self.state = self.engine.new_state("abuse-only")
+        r = self.say("my senior keeps touching me", 2, "abuse")
+        self.assertEqual((sorted(self.numbers(r)), r.safety_question), (["1098", "112", "181"], False))
+
     def test_calm_and_ordinary_sad_messages_stay_quiet(self):
         for text, level in (("we talked about the house", 0), ("my brother called me", 1)):
             self.assertFalse(self.say(text, level).resources, text)

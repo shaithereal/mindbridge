@@ -929,9 +929,10 @@ class ConversationEngine:
         reply = self._route(state, text, decision, before)
         self._audit("topic_check", state, before, category=decision.category)
         abuse = decision.category == "abuse"
+        both = abuse and OWN_LIFE.search(AFRAID_TO_DIE.sub("", text)) is not None  # "he touches me and I feel like ending things"
         return self._crisis(state, reply.text, reply.kind, decision.session_state, "quiet",
-                            self.content["abuse_resource_line" if abuse else "rs2_resource_line"], ask and not abuse,
-                            links_for=RiskState.RS_2, topic="abuse" if abuse else "crisis")
+                            self.content["abuse_resource_line" if abuse else "rs2_resource_line"], both or ask and not abuse,
+                            links_for=RiskState.RS_2, topic="all" if both else "abuse" if abuse else "crisis")
 
     # ----- sleep and habits ----------------------------------------------
 
