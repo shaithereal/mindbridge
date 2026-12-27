@@ -7,10 +7,12 @@ no external AI service is used.
 
 from __future__ import annotations
 
+import json
 import logging
 import random
 from dataclasses import replace
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from app.config import (
     AUDIT_LOG_PATH,
@@ -19,6 +21,7 @@ from app.config import (
     KNOWLEDGE_CARDS_PATH,
     LEARNING_PATH,
     MODEL_CACHE_DIR,
+    OLLAMA_URL,
     RESOURCES_PATH,
     RISK_RULES_PATH,
     SEMANTIC_EXAMPLES_PATH,
@@ -49,9 +52,15 @@ from app.services.session_store import SessionStore
 from app.services.tracker import Tracker
 from app.services.translate import translate, warm_up as warm_up_translator
 from app.services.understanding import understand
+from app.services.versions import manifest
 
 
 log = logging.getLogger("mindbridge.bootstrap")
+
+
+def warn_if_remote(url: str = OLLAMA_URL) -> None:
+    if urlsplit(url).hostname not in ("127.0.0.1", "localhost", "::1"):
+        log.warning("MINDBRIDGE_OLLAMA_URL is another computer: messages leave this one, so the consent page, which says they do not, is wrong")
 
 
 class StartupError(RuntimeError):
@@ -116,6 +125,9 @@ def build_engine(
     exercises, problems = load_exercises(EXERCISES_PATH)
     if problems:
         raise StartupError("exercises failed validation: " + "; ".join(problems))
+
+    warn_if_remote()
+    log.info("versions %s", json.dumps(manifest(ask_model=False)))
 
     store = SessionStore(sessions_dir)
     purged = store.purge(settings.session_retention_days)

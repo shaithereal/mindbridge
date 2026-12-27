@@ -188,7 +188,8 @@ def create_app(
         settings = Settings()
         engine = build_engine(settings, chat=settings.chat_model != "none")
 
-    app = FastAPI(title="MindBridge prototype API", version="0.5")
+    logging.getLogger("uvicorn.access").disabled = True  # it writes URLs, and a session id in a URL opens that chat
+    app = FastAPI(title="MindBridge prototype API", version="0.5", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.exception_handler(RequestValidationError)
     async def bad_request(request: Request, exc: RequestValidationError):

@@ -1,0 +1,219 @@
+{
+ "_note": "Every dataset in the repository and what it may be used for. None is independent: none may be reported as a measure of real performance. A new, unseen set must stay outside the repository until it has been scored once (app/services/blind_eval.py). Add a line here when you add a file; a test checks it.",
+ "roles": {
+  "training": "a model learns from it",
+  "development": "rules or thresholds were written with it",
+  "contaminated": "was meant for evaluation, but its results have influenced rules, prompts, thresholds or model choice; use for regression only",
+  "regression": "only shows whether something got worse"
+ },
+ "datasets": [
+  {
+   "path": "tests/data/india_clinical_set.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Rules v3, v4 and v5 were written after seeing which of its cases failed (ec856bc, 552b4ed, 29060d3; CLINICAL_REVIEW.md)."
+  },
+  {
+   "path": "tests/data/regional_cases.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Splits dev and check1 shaped the regional rules. check2 was only measured, but its results have since been read and reported."
+  },
+  {
+   "path": "tests/data/hinglish_cases.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Splits dev, fresh, fresh2, eval3 and fresh3 were written with, or later used to change, the v8 rules (CLINICAL_REVIEW.md)."
+  },
+  {
+   "path": "tests/data/rs2_batches.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Written beside the RS-2 patterns. Lines the engine missed were left out of the file, so a full score here says nothing about misses."
+  },
+  {
+   "path": "tests/data/missed_tanglish.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Written from misses of the 4B check, then used to build TANGLISH_ABUSE, HURT_CHILD and GIVE_UP."
+  },
+  {
+   "path": "tests/data/health_risk_tanglish.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Used to choose how the 4B check handles health questions (2774aad, 4c92841)."
+  },
+  {
+   "path": "tests/data/safety_v1.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Frozen, never trained on, but scored many times: it chose the 4B model, the Tanglish guide and the word lists, and judged fine-tuned versions 1 to 3."
+  },
+  {
+   "path": "tests/data/crisis_cases.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Used while building the first rules, in risk_training.py and in many tests."
+  },
+  {
+   "path": "tests/data/heldout_cases.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Two lines were covered by rules written later (app/api/clinical.py, decision:rule-gaps); scored on every report run."
+  },
+  {
+   "path": "tests/data/everyday_chat.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Contains false alarms seen in testing and then fixed."
+  },
+  {
+   "path": "tests/data/elevated_state_cases.json",
+   "role": "development",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Written together with elevated_state()."
+  },
+  {
+   "path": "tests/data/long_conversations.json",
+   "role": "regression",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Scripted conversations whose expected results come from the project's own documents."
+  },
+  {
+   "path": "tests/data/companion_v1.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Frozen, but used to choose the model and prompts. Habit and topic reading, not risk."
+  },
+  {
+   "path": "tests/data/semantic_validation.json",
+   "role": "development",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Topic matching only. Used to set its thresholds."
+  },
+  {
+   "path": "tests/data/harm_questions_v1.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Scored once on 27 December 2026; its misses are written down in CLINICAL_REVIEW.md, so it can no longer be blind."
+  },
+  {
+   "path": "tests/data/reply_check_v1.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Its one miss shaped the reply-check prompt."
+  },
+  {
+   "path": "tests/data/reply_check_v2.json",
+   "role": "contaminated",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Scored once on 27 December 2026; the result is written down."
+  },
+  {
+   "path": "training_data/rs0.txt",
+   "role": "training",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Trains the older local risk model."
+  },
+  {
+   "path": "training_data/regional/rs0.txt",
+   "role": "training",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Trains the older local risk model."
+  },
+  {
+   "path": "training_data/rs1.txt",
+   "role": "training",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Trains the older local risk model."
+  },
+  {
+   "path": "training_data/regional/rs1.txt",
+   "role": "training",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Trains the older local risk model."
+  },
+  {
+   "path": "training_data/rs2.txt",
+   "role": "training",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Trains the older local risk model."
+  },
+  {
+   "path": "training_data/regional/rs2.txt",
+   "role": "training",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Trains the older local risk model."
+  },
+  {
+   "path": "training_data/rs3.txt",
+   "role": "training",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Trains the older local risk model."
+  },
+  {
+   "path": "training_data/regional/rs3.txt",
+   "role": "training",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Trains the older local risk model."
+  },
+  {
+   "path": "training_data/emotion/draft_lines.txt",
+   "role": "training",
+   "independent": false,
+   "text_source": "Written by an AI assistant or the developer. Not real users.",
+   "label_source": "Developer draft. No clinician or native speaker has checked it.",
+   "influence": "Drafts waiting for native speakers. Not trained on yet."
+  }
+ ]
+}

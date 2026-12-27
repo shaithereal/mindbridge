@@ -1,5 +1,12 @@
 # Secrets
 .env
+.env.*
+!.env.example
+
+# Local databases, model files and Claude worktrees
+*.db
+*.gguf
+.claude/
 
 # Virtual environment
 .venv/

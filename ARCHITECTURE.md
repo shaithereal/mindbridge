@@ -1,7 +1,7 @@
 # MindBridge architecture
 
 Everything runs on one server. No message text leaves it, and no external AI service is used.
-Wording and numbers come from reviewed files, never from the model.
+Crisis wording and numbers come from fixed files, never from the model. No clinician has reviewed them ([approval register](docs/clinical_approval_register.md)).
 
 ## 1. What happens to one message
 
@@ -69,7 +69,7 @@ Rules of the ladder:
 | Conversation | `app/services/chat_model.py`, `output_filter.py` | Optional local chat model, screened; scripted wording is the fallback |
 | Learning | `app/services/learning.py` | Exercise choice from anonymous before/after ratings |
 | Data | `app/services/session_store.py`, `audit.py` | Saved state, audit log |
-| Content (reviewed) | `app/data/*.json` | Rules, wording, exercises, numbers |
+| Content (fixed, pending review) | `app/data/*.json` | Rules, wording, exercises, numbers |
 
 ## 4. Data: what is stored, where, for how long
 

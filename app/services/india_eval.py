@@ -297,6 +297,8 @@ def import_sheet(data: dict, path: Path) -> tuple[int, list[str]]:
         return 0, problems
     for case, review in updates:
         same = (review["state"], review["category"]) == (case["draft_state"], case["draft_category"])
+        if case.get("review") and case["review"] != review:
+            case.setdefault("earlier_reviews", []).append(case["review"])  # never lost silently
         case["review"] = review
         case["label_status"] = "clinician_approved" if same else "clinician_changed"
     return len(updates), []

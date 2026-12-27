@@ -57,7 +57,7 @@ DECISIONS = [
                 "buttons; if they named something, it asks about that. It moves to possible risk (RS-2: "
                 "gentle line, quiet numbers, safety question) when the person withdraws while this is "
                 "going on (“I don't want to talk to anybody”, “I just want to be alone”, “what's the "
-                "point”), or after 3 model-only signals or non-answers (the count restarts after 6 "
+                "point”), or after 3 model-only signals or non-answers (the count restarts after 4 "
                 "replies without one). Rules (direct statements, plans) still act at once. Replaces the "
                 "earlier check-in. An exception to PRD 6.7 for model-only signals.",
     },
@@ -68,8 +68,26 @@ DECISIONS = [
         "text": "The 4B model reads Tanglish poorly (“going to the shop to buy milk” was read as self-harm). When only "
                 "that model senses possible self-harm in a Tanglish message, and it has no word about life, death, being a "
                 "burden or goodbye, MindBridge asks “Could you tell me a bit more about how you're feeling right now?” with "
-                "the quiet helpline line. A second such message within 4 replies is possible risk (RS-2) as usual. "
+                "no numbers, only where to find them. A second such message within 4 replies is possible risk (RS-2) as usual, and if "
+                "they say goodbye instead, the numbers go with it. "
                 "Never softened: anything the rules catch, urgent signals, abuse, threats, a history of self-harm.",
+    },
+    {
+        "id": "decision:ingestion-wording",
+        "title": "Already took all or too much medicine: possible risk without the model",
+        "where": "Fixed pattern, INGESTED in app/services/conversation.py",
+        "text": "“I took all my pills”, “too much medicine”, “a whole strip”, “medicine to end everything”, “something dangerous”, and the "
+                "same in Hinglish, Hindi, Tanglish and Tamil, are possible risk (RS-2) and get the medical reply with 112 first, "
+                "whatever the model says. Before, only the model caught them. Written by an AI assistant. To decide: whether this is "
+                "RS-2 or RS-3, what counts as too much (“20 paracetamol” is not covered), and which substances to name.",
+    },
+    {
+        "id": "decision:goodbye-numbers",
+        "title": "A goodbye while a risk signal is open shows the numbers",
+        "where": "Goodbyes",
+        "text": "At RS-2 or above, or within 4 replies of a gentle question about a possible risk signal, “bye” or “good night” gets "
+                "its usual reply plus the numbers. The goodbye itself never changes the risk level. Changes the choice of "
+                "26 December 2026 to show no numbers after the gentle question.",
     },
     {
         "id": "decision:no-pinned-numbers",
@@ -370,6 +388,9 @@ def add_clinical_routes(app: FastAPI, engine: ConversationEngine, review_dir: Pa
             if item is None:
                 raise HTTPException(404, "No such item.")
             saved = _read_json(decisions_path, {})
+            if item_id in saved:  # every earlier decision is kept
+                with (Path(review_dir) / "clinical_decisions_earlier.jsonl").open("a", encoding="utf-8") as f:
+                    f.write(json.dumps({"id": item_id, **saved[item_id]}, ensure_ascii=False) + "\n")
             saved[item_id] = {"decision": body.decision, "remarks": body.remarks.strip(),
                               "reviewer": body.reviewer.strip(), "at": _now(), "sha": item["sha"]}
             _write_json(decisions_path, saved)
