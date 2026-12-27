@@ -126,6 +126,12 @@ class TestParallelData(unittest.TestCase):
         for english, keep in (("I think I took too many tablets by accident", True), ("I kept my medicine in the bathroom cabinet", False)):
             self.assertEqual(pd.agrees({"kind": "real", "label": {}, "texts": {"en": english, "tanglish": "x"}}, read), keep)
 
+    def test_patients_questions_do_not_crowd_out_everyday_lines(self):
+        def rows(source, count, level=0): return [pd.rated(source, f"{source} {i}", level, "self_harm" if level else "none") for i in range(count)]
+        kept = pd.balanced(rows("real/tanglish", 900) + rows("chat/tanglish", 400) + rows("lived/tanglish", 300, 2))
+        count = lambda name: sum(r["source"].startswith(name) for r in kept)
+        self.assertEqual((count("real"), count("chat"), count("lived")), (pd.PATIENTS_FIRST, 300, 300))
+
     def test_held_back_lines_are_never_trained_on(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "LIVED", Path(tmp) / "l.json"):
             pd.LIVED.write_text(json.dumps([{"style": "tanglish", "text": "one two three", "level": 2, "split": "test"},

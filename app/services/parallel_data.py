@@ -96,7 +96,8 @@ SORTED = {"hinglish": 250, "tanglish": 350, "daily": 250}  # real lines whose pu
 CRISIS_TIMES = 2  # real ("lived") lines only. spoken crisis lines are few beside the calm ones; without this "typed casually" would look like "safe"
 CALM_PER_CRISIS = {"tanglish": 2, "hinglish": 2}  # at most this many calm danger ratings for each crisis one; other languages 1
 # The model already reads these three well: enough of them to keep that, and the time goes to Hinglish and Tanglish.
-KEEP_READING, KEEP_REPLIES = {"en": 350, "hi": 450, "ta": 450}, {"en": 100, "hi": 120, "ta": 120}
+KEEP_READING, KEEP_REPLIES = {"en": 350, "hi": 450, "ta": 450, "hinglish": 1200}, {"en": 100, "hi": 120, "ta": 120, "hinglish": 150}
+PATIENTS_FIRST = 300  # calm ratings of patients' Tanglish questions; more of them only when chat lines run out (440 of 672 spoiled v1)
 LIVED = BIG / "lived_crisis.json"
 # The small model writes vague "danger" lines and then agrees with itself ("how do I stop this pain"). Only a line that says it counts.
 CUES = {
@@ -458,7 +459,9 @@ def balanced(rows: list[dict]) -> list[dict]:
     for style in STYLES:
         rates = [r for r in out if r["source"].endswith("/" + style) and r["messages"][2]["content"].startswith('{"level"')]
         crisis = sum(json.loads(r["messages"][2]["content"])["level"] >= 2 for r in rates)
-        calm = sorted((r for r in rates if json.loads(r["messages"][2]["content"])["level"] < 2), key=lambda r: r["source"].startswith("chat/"))
+        calm = [r for r in rates if json.loads(r["messages"][2]["content"])["level"] < 2]
+        spare = {id(r) for r in [r for r in calm if r["source"] == "real/tanglish"][PATIENTS_FIRST:]}
+        calm.sort(key=lambda r: 2 if id(r) in spare else r["source"].startswith("chat/"))
         drop = {id(r) for r in calm[crisis * CALM_PER_CRISIS.get(style, 1):]}
         out = [r for r in out if id(r) not in drop]
     return out
