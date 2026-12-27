@@ -373,3 +373,6 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
 - 2026-12-27, urgent messages after a disclosure (`_urgent` in `conversation.py`): the full crisis reply is given once, then the short `rs3_listen` lines, so it no longer
   repeats word for word. 112 comes first every time. In an abuse chat the abuse helplines stay; after a threat to others the advice to step away stays. The safety question
   comes with the second urgent message, about self-harm only. To confirm: using `rs3_listen` here, and `harm_others_urgent` (two sentences taken from `harm_others_first`).
+- 2026-12-27, no fixed crisis line is said twice in a row (`SAID_AGAIN` in `conversation.py`), also after a restart. To confirm: the new line `danger_medical_again`, said when
+  someone tells us again that they swallowed something (it alternates with `danger_medical`; 112 and the call buttons come every time), and a short `rs3_listen` line when the chat
+  becomes a sure crisis right after `rs3_first`.

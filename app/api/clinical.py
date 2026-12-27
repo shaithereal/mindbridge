@@ -237,6 +237,7 @@ WORDING_PLACES = {
     "clarify_health": "Same as clarify_risk, when the Tanglish message looks like a question about symptoms or medicines",
     "support_hint": "Small line under all of those questions, instead of numbers",
     "danger_medical": "First reply when they say they already swallowed something, above the call buttons",
+    "danger_medical_again": "When they say again that they swallowed something, right after danger_medical",
     "rs2_first": "First reply at possible risk (RS-2)",
     "abuse_first": "First reply when someone says they are being hurt or abused (no suicide question)",
     "abuse_resource_line": "Line before the abuse helpline numbers (181, 1098)",
