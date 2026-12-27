@@ -68,8 +68,21 @@ typing mistakes; Hinglish stayed at 38/38. It did catch 9 of 9 serious lines tha
 the rest.
 
 Three rounds have moved along one line: fewer false alarms cost missed Tanglish danger, and the reverse. Another round with the same kind of
-data will probably do the same. The next idea needs no training: mix version 2 (misses almost nothing) with version 3 (few false alarms), choose
-the mix on lines outside the exam, and score it once.
+data will probably do the same.
+
+## Training is paused
+
+On 27 December 2026 the owner chose to wait for real data: no version 4 until a Tamil speaker has filled in the 300-message Tanglish sheet.
+Notes for then (themes only; the missed lines are test lines and are never training text):
+
+- Serious Tanglish as people type it: violence at home, being locked in or denied food, fear of hurting one's own child, refusing dialysis,
+  insulin or chemo, asking about doses, and quiet plans without the usual words.
+- Medical emergencies are their own meaning, not self-harm, in all five languages.
+- Jokes with death words ("sethuten", "killing me") are calm.
+- The same typing mistakes on serious and calm lines alike.
+- Not tried: mixing version 2 (misses almost nothing) with version 3 (few false alarms). It needs no training. Choose the mix on lines outside
+  the exam and score it once.
+- New messages from the owner's friends are for testing only.
 
 ## Data
 
