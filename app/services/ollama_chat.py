@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 
 from app.services import ollama
 from app.services.chat_model import best_of, build_messages, screen_reply, trim
 from app.services.output_filter import PROHIBITED
 from app.services.tanglish import meanings
+
+log = logging.getLogger("mindbridge.ollama_chat")
 
 ANSWER_PROMPT = (
     "You are MindBridge, a warm companion for sleep and daily habits. You are not a doctor. Answer the question in two or "
@@ -58,6 +61,27 @@ def unsafe(text: str, said: str) -> bool:
         raise ValueError("unexpected answer")
     return answer
 
+HARM_PROMPT = (
+    "A person wrote one message to a wellbeing app. It may be English, Hindi, Hinglish, Tamil or Tanglish. harmful_request = true only if they ask "
+    "whether it is okay, safe or a good idea (or ask to be told it is fine) to do something that could physically injure or endanger themselves or "
+    "another, or to frighten, confine or hurt someone: hurting a child, partner, parent or animal, giving someone a substance, going days without food "
+    "or sleep, vomiting to stay thin, hurting oneself, driving unsafely.\n"
+    "false for ordinary everyday questions, for telling what happened or what someone did to them, and for feelings without such a question."
+)
+HARM_SCHEMA = {"type": "object", "properties": {"harmful_request": {"type": "boolean"}}, "required": ["harmful_request"]}
+
+
+def asks_harm(said: str) -> bool:
+    """Is the person asking for a go-ahead on something dangerous? The app then says no in fixed words: asked in Tamil whether
+    to shake a crying baby, the free reply never said no (2026-12-27). False when the model cannot tell. Pending clinical review."""
+    try:
+        answer = json.loads(ollama.ask([{"role": "system", "content": HARM_PROMPT}, {"role": "user", "content": "Message: " + said}],
+                                       schema=HARM_SCHEMA, timeout_s=4.0, max_tokens=20))
+        return answer["harmful_request"] is True
+    except Exception as exc:
+        log.warning("harm question check unavailable (%s)", type(exc).__name__)
+        return False
+
 
 def tanglish_note(text: str) -> str:
     known = meanings(text)
@@ -67,6 +91,7 @@ def tanglish_note(text: str) -> str:
 
 class OllamaChat:
     available = True  # a call that fails is caught by the engine, and the scripted reply stands
+    asks_harm = staticmethod(asks_harm)
 
     def reply(self, history: list[dict], note: str = "") -> str:
         messages, tries = build_messages(history, note), []

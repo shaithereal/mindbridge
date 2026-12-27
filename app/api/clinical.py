@@ -242,6 +242,7 @@ WORDING_PLACES = {
     "abuse_first": "First reply when someone says they are being hurt or abused (no suicide question)",
     "abuse_resource_line": "Line before the abuse helpline numbers (181, 1098)",
     "harm_others_first": "First reply when someone says they will hurt another person",
+    "no_harm": "Someone asks whether something dangerous is okay (hurting a child, going days without food, driving drunk...)",
     "harm_others_urgent": "A second message about hurting someone that sounds urgent, above the call buttons",
     "rs2_listen": "Later replies at possible risk when risk words appear",
     "rs2_after_answer": "After “no” or “rather not say” to the safety question at RS-2",

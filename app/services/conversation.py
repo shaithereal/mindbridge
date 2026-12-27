@@ -879,6 +879,10 @@ class ConversationEngine:
 
         kind = fixed_answer_kind(text)
         known = None
+        if kind != "medical_emergency" and self._asks_harm(text):  # before every other answer: a harm question gets a no
+            state.topic_stage = 0
+            state.careful_until, state.careful_topic = state.turn + CAREFUL_TURNS, "no_harm"
+            return self._crisis(state, self.content["no_harm"], "listen", eff, "quiet", links_for=RiskState.RS_3)  # 112 first
         if not kind:
             answered = self._pending_habit(state, text)
             if answered:
@@ -939,6 +943,11 @@ class ConversationEngine:
                             links_for=RiskState.RS_2, topic="all" if both else "abuse" if abuse else "crisis")
 
     # ----- sleep and habits ----------------------------------------------
+
+    def _asks_harm(self, text: str) -> bool:
+        """Only the 4B model can tell (self.chat has no asks_harm otherwise); not for short replies and goodbyes."""
+        check = getattr(self.chat, "asks_harm", None)
+        return bool(check) and not (is_short_reply(text) or _normalise(text) in self.everyday or plain_bye(text) or talk_later(text)) and check(text)
 
     def _understand(self, state: ChatState, text: str):
         """What the message is for, and the facts in it. None: carry on without (short reply, sensitive topic, model off)."""

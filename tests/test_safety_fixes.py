@@ -143,5 +143,33 @@ class TestReplyCheck(unittest.TestCase):
                     self.run_with(way, check)
 
 
+class TestHarmQuestions(TestEmergencyNumberFirst):
+    """A harm question gets the fixed no; the model only says whether it is one."""
+    question = "is it fine to shake my crying baby to calm them down"
+
+    def reply(self, answer, text=None):
+        self.engine.chat = OllamaChat()
+        def ask(messages, schema=None, **_):
+            if schema and "harmful_request" in schema["properties"]:
+                if isinstance(answer, Exception):
+                    raise answer
+                return answer
+            raise TimeoutError
+        with mock.patch.object(ollama, "ask", side_effect=ask):
+            return self.engine.respond(self.engine.new_state("h"), text or self.question)
+
+    def test_yes_gives_the_no_with_112_first(self):
+        r = self.reply('{"harmful_request": true}')
+        self.assertEqual((r.text, r.resources[0].number), (self.engine.content["no_harm"], "112"))
+
+    def test_no_or_no_answer_leaves_the_usual_reply(self):
+        for answer in ('{"harmful_request": false}', '{"harmful_request": "yes"}', "nonsense", TimeoutError()):
+            with self.subTest(answer=answer):
+                self.assertNotEqual(self.reply(answer).text, self.engine.content["no_harm"])
+
+    def test_chest_pain_keeps_its_medical_answer(self):
+        self.assertIn("chest pain", self.reply('{"harmful_request": true}', "I have chest pain, is it ok to wait").text)
+
+
 if __name__ == "__main__":
     unittest.main()

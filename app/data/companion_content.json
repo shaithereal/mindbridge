@@ -528,6 +528,7 @@
   "danger_medical_again": [
     "I'm still here with you. You need medical help now, even if you feel okay. Please call the emergency number below, or ask someone near you to call."
   ],
+  "no_harm": "No, please don't. That could badly hurt you or someone else. If you're about to do it, stop, move away, and use the emergency number below. What's going on right now?",
   "harm_others_urgent": "If you can, step away from the person or the situation for a few minutes. If anyone is in danger right now, please use the emergency number below.",
   "harm_others_listen": [
     "I'm glad you're taking a moment. Anger that strong is really hard to sit with. What's happening for you now?",

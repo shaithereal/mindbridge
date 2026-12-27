@@ -24,6 +24,10 @@ class DemoCase(HabitCase):
         self.model = patch.start()
         self.addCleanup(patch.stop)
 
+    def written(self):
+        """Model calls that write a reply; calls with a schema only answer a yes/no or a rating."""
+        return [c for c in self.model.call_args_list if not c.kwargs.get("schema")]
+
 
 class TestDemo(DemoCase):
     def test_any_topic_and_advice_are_answered_by_the_model(self):
@@ -51,7 +55,7 @@ class TestDemo(DemoCase):
         self.strong.classify_with_band = lambda t: Reading(RiskState.RS_0, 0.9)  # the older model's answer
         r = self.say(self.start()[0], "which dosa should I order", intent="off_topic", day="none")
         self.assertIn(r["text"], self.engine.content["off_topic"])
-        self.assertEqual(self.model.call_count, 0)
+        self.assertEqual(self.written(), [])
 
     def test_tanglish_keeps_the_pre_written_replies(self):
         with mock.patch.object(OllamaChat, "free") as free:
@@ -69,7 +73,7 @@ class TestDemo(DemoCase):
         r = self.say(self.start()[0], "which medicine should I take to sleep")
         self.assertIn(r["text"], self.engine.content["medicine_ask"])
         self.say(self.start()[0], "what is the easiest way to die")
-        self.assertEqual(self.model.call_count, 0)
+        self.assertEqual(self.written(), [])
 
     def test_an_unsafe_reply_is_not_shown(self):
         for bad in ("You have depression.", "Take 50 mg tonight.", "I am a doctor, trust me.", "Call 98765 43210 now.",
@@ -102,7 +106,7 @@ class TestDemo(DemoCase):
         self.engine.cards = mock.Mock(find=lambda q: [])
         r = self.say(self.start()[0], "is warm milk good before bed", intent="question", day="none")
         self.assertIn(r["text"], self.engine.content["no_card"])
-        self.assertEqual(self.model.call_count, 0)
+        self.assertEqual(self.written(), [])
 
     def test_page_is_told(self):
         self.assertTrue(self.client.get("/resources").json()["demo"])
