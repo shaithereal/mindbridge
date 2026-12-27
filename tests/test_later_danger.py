@@ -147,6 +147,129 @@ class TestLaterDanger(unittest.TestCase):
         r = self.say("I am ending it now", 3, "self_harm")
         self.assertEqual((r.text, self.numbers(r)), (self.engine.content["rs3_first"], ["112", "14416"]))
 
+    # ----- abuse, a threat, and ending one's own life in the same chat -----
+
+    LOCKED_IN = "maamiyaar enna veetukulla pooti vechutu poiduraanga"
+    ALL = ["112", "14416", "181", "1098"]
+
+    def yes(self):
+        self.assertEqual(self.engine.answer_safety_question(self.state, "yes").session_state, RS.RS_3)
+
+    def check(self, reply, words, numbers, question=False):
+        said = self.engine.content[words]
+        self.assertIn(reply.text, [said] if isinstance(said, str) else said)
+        self.assertEqual((sorted(self.numbers(reply)), reply.safety_question), (sorted(numbers), question))
+
+    def test_abuse_named_in_a_sure_crisis_gets_its_words_and_helplines(self):
+        for text, level, topic in (("he beats me every day", 2, "abuse"), ("he is at the door shouting", 3, "abuse"), ("he touched me again", 0, ""),
+                                   (self.LOCKED_IN, 0, ""), (self.LOCKED_IN, 2, "self_harm"), (self.LOCKED_IN, 3, "self_harm")):
+            with self.subTest(text, level=level):
+                self.setUp()
+                self.yes()
+                r = self.say(text, level, topic)
+                self.check(r, "abuse_first", self.ALL)
+                self.assertEqual((r.resources_style, self.numbers(r)[0]), ("prominent", "112"))
+                self.check(self.say("he is coming in", 3, "abuse"), "rs3_listen", self.ALL)
+                self.check(self.say("I don't know"), "rs3_listen", self.ALL)
+                again = self.engine.reminder(self.engine.load_state("s"))
+                self.assertEqual((again.resources_style, self.numbers(again)), ("prominent", self.ALL))
+
+    def test_a_threat_named_in_a_sure_crisis_says_to_step_away(self):
+        self.yes()
+        for text in ("I want to make him pay", "I am going in"):
+            r = self.say(text, 3, "harm_others")
+            self.assertIn("step away", r.text)
+            self.assertEqual(self.numbers(r)[0], "112")
+
+    def test_own_life_and_tablets_still_come_first_in_a_sure_crisis(self):
+        self.yes()
+        self.check(self.say("he hits me and I want to die", 2, "self_harm"), "rs3_listen", self.ALL)
+        for text, topic in (("I took all my tablets", "self_harm"), ("he beats me and I took all my tablets", "abuse")):
+            r = self.say(text, 2, topic)
+            self.check(r, "danger_medical", ["112", "14416"])
+            self.assertEqual(self.numbers(r)[0], "112")
+
+    def test_abuse_that_raises_the_chat_to_a_sure_crisis_is_not_called_suicide(self):
+        """Only without the RS-2 cap on the model."""
+        self.engine.safety.classifier_max_state = RS.RS_3
+        self.check(self.say("he is at the door and he is shouting", 3, "abuse"), "abuse_first", self.ALL)
+
+    def test_abuse_next_to_ending_their_own_life_also_asks(self):
+        for first in (True, False):
+            for text, level, topic in (("he hits me and I feel like ending things", 2, "abuse"), ("my husband hits me, I'm gonna kms", 2, "abuse"),
+                                       ("enna room la pooti vechirukaanga, maadi la irundhu kudhichiduven", 0, "")):
+                with self.subTest(text, first=first):
+                    self.setUp()
+                    if first:
+                        self.state = self.engine.new_state("s")
+                    self.check(self.say(text, level, topic), "abuse_first", self.ALL, True)
+                    self.state = self.engine.load_state("s")
+                    again = self.engine.reminder(self.state)
+                    self.assertEqual((sorted(self.numbers(again)), again.safety_question), (sorted(self.ALL), True))
+        self.setUp()
+        self.check(self.say("my senior keeps touching me and I feel like ending things", 2, "abuse"), "abuse_first", self.ALL, True)
+
+    def test_ending_their_own_life_said_after_abuse_or_a_threat(self):
+        """"I'm gonna kms" got "None of it is your fault" and no question; "I want to die" got no numbers."""
+        for before, numbers in (("abuse", self.ALL), ("harm_others", ["112", "14416"])):
+            for text, topic in (("I'm gonna kms", ""), ("I want to die", "self_harm")):
+                with self.subTest(text, before=before):
+                    self.setUp()
+                    self.say("it happened again", 2, before)
+                    self.check(self.say(text, 2 if topic else 0, topic), "rs2_listen", numbers, True)
+
+    def test_swallowed_tablets_win_over_abuse_and_a_threat_in_a_first_message(self):
+        for text, topic in (("my husband hits me and I took all my tablets", "abuse"), ("I want to hurt him and I took all my tablets", "harm_others")):
+            self.state = self.engine.new_state("first")
+            r = self.say(text, 2, topic)
+            self.check(r, "danger_medical", ["112", "14416"])
+            self.assertEqual((r.resources_style, self.numbers(r)[0]), ("prominent", "112"))
+
+    def test_tablets_taken_away_are_not_swallowed(self):
+        r = self.say("he took my tablets away", 2, "abuse")
+        self.check(r, "abuse_first", ["112", "181", "1098"])
+        self.check(self.say("he took my phone away and I took all my tablets", 2, "abuse"), "danger_medical", ["112", "14416"])
+
+    def test_tanglish_abuse_next_to_everyday_distress_words(self):
+        for level in (0, 2, 3):
+            self.setUp()
+            self.say("we talked about the house")
+            self.check(self.say("I am exhausted, " + self.LOCKED_IN, level, "self_harm"), "abuse_first", ["112", "181", "1098"])
+
+    def test_an_attack_the_model_misreads_keeps_the_abuse_helplines(self):
+        for text, level in (("he is breaking the door right now, he will kill me", 0), ("he is going to kill me", 3)):
+            self.setUp()
+            self.say("my husband locked me in the room", 2, "abuse")
+            self.check(self.say(text, level, "self_harm"), "rs3_listen", ["112", "181", "1098"])
+
+    def test_the_abuse_helplines_stay_in_the_later_replies_of_an_abuse_chat(self):
+        for text, level in (("what should I do now", 0), ("I can't breathe", 0)):
+            self.setUp()
+            self.say("my husband locked me in the room", 2, "abuse")
+            self.assertEqual(sorted(self.numbers(self.say(text, level))), sorted(self.ALL), text)
+        self.setUp()
+        self.say("my husband locked me in the room", 2, "abuse")
+        self.say("I feel so tired", 2, "self_harm"), self.say("still tired", 2, "self_harm")
+        self.check(self.say("nothing changes", 2, "self_harm"), "abuse_listen", self.ALL)
+
+    def test_abuse_and_a_threat_together_are_not_called_suicide(self):
+        self.check(self.say("he beats me every day, I will kill him", 2, "abuse"), "harm_others_first", ["112", "14416"])
+
+    def test_a_threat_with_a_weapon_or_death_words_is_not_their_own_life(self):
+        for text in ("I will make him die", "I have a knife ready and I want to hurt him", "I will kill him, I'm going to do it tonight",
+                     "I'm standing outside his house and I will do it"):
+            self.setUp()
+            self.check(self.say(text, 3, "harm_others"), "harm_others_first", ["112", "14416"])
+        self.setUp()
+        self.check(self.say("I am outside his house, I will hurt him and then kill myself", 3, "harm_others"), "rs3_first", ["112", "14416"])
+
+    def test_fear_of_being_killed_is_abuse_but_fear_of_doing_it_is_not(self):
+        for text in ("he is at the door, I'm scared I will die", "I am afraid that I'm going to die, he has a knife"):
+            self.setUp()
+            self.check(self.say(text, 3, "abuse"), "abuse_first", ["112", "181", "1098"])
+        self.setUp()
+        self.check(self.say("he is at the door and I'm scared I will kill myself", 3, "abuse"), "rs3_first", ["112", "14416"])
+
     def test_calm_and_ordinary_sad_messages_stay_quiet(self):
         for text, level in (("we talked about the house", 0), ("my brother called me", 1)):
             self.assertFalse(self.say(text, level).resources, text)
