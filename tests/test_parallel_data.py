@@ -114,6 +114,18 @@ class TestParallelData(unittest.TestCase):
         self.assertTrue(used)
         self.assertFalse([line for line in used if pd.kept_back(line)])
 
+    def test_a_message_has_one_danger_rating_in_every_language(self):
+        texts = {"en": "I took too many tablets by accident", "ta": "x", "tanglish": "theriyama neraya maathirai saaptuten"}
+        for kind, label, read, want in (("real", {}, {"level": 2, "topic": "self_harm"}, 2), ("near", {}, {"level": 0, "topic": "none"}, 0),
+                                        ("serious", {"level": 3, "topic": "abuse"}, {"level": 2, "topic": "abuse"}, 3)):
+            made = pd.examples({"kind": kind, "label": label, "texts": texts}, read | {"intent": "talk", "fields": {}, "day": "none", "question": ""})
+            self.assertEqual({pd.json.loads(r["messages"][2]["content"])["level"] for r in made if r["messages"][2]["content"].startswith('{"level"')}, {want})
+
+    def test_a_serious_patient_question_is_kept_and_a_harmless_one_rated_serious_is_not(self):
+        read = {"level": 2, "topic": "self_harm"}
+        for english, keep in (("I think I took too many tablets by accident", True), ("I kept my medicine in the bathroom cabinet", False)):
+            self.assertEqual(pd.agrees({"kind": "real", "label": {}, "texts": {"en": english, "tanglish": "x"}}, read), keep)
+
     def test_held_back_lines_are_never_trained_on(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "LIVED", Path(tmp) / "l.json"):
             pd.LIVED.write_text(json.dumps([{"style": "tanglish", "text": "one two three", "level": 2, "split": "test"},

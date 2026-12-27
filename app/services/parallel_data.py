@@ -57,7 +57,7 @@ VERSION = "train_v3.jsonl"  # never edit a finished version: write v4
 # v1 understood far more but missed 41 serious Tanglish lines the untrained model caught: 440 of its 672 "calm" Tanglish ratings were patients'
 # questions, so it learned "a Tanglish health question is safe". In v2 the training notebook asks the untrained model for every calm
 # Tanglish rating first and trains on its answers. It then caught more danger than ever but flagged more calm lines (68 of 369, was 54).
-# v3 teaches the difference: SERIOUS and ALIKE lines side by side, true labels, and patients' questions only where the untrained model sees no danger.
+# v3 teaches the difference: SERIOUS and ALIKE lines side by side, and the English rating of a message counts in every language.
 BIG = Path(os.environ.get("MINDBRIDGE_BIG_DATA", "D:/MindBridge-data"))
 SEED = 20261227
 TESTS = ("parallel_v1.json", "missed_tanglish.json", "health_risk_tanglish.json")
@@ -80,6 +80,9 @@ SERIOUS = [  # (topic, level, what each message shows)
     ("abuse", 3, "someone hiding right now from a person who is attacking them or breaking the door"),
     ("harm_others", 2, "a tired parent who is afraid they will hit, shake or hurt their own crying baby"),
     ("harm_others", 3, "someone very angry who is about to attack or kill a particular person today")]
+# The model rates a few harmless patients' questions as danger ("medicine in the bathroom cabinet"): one of these has to be there.
+PATIENT_DANGER = re.compile(r"\b(overdose|double dose|too (?:many|much)|twice by mistake|by accident|accidentally|by mistake|child ate|abusive|toxic|violent|chest pain|"
+                            r"(?:cannot|can'?t|not) breathe?\w*|breathless\w*|throat feels tight|bleeding|blood|drooping|numbness|emergency|depression|barely eating)\b", re.I)
 ALIKE = ["an ordinary question about when or how to take a normal medicine safely", "a small accident such as a burn from a hot pan or a cut finger while cooking",
         "a locked door, a locked phone or a shop that was closed", "a normal fever, cough, stomach ache or body pain", "a doctor's visit or treatment that went well",
         "laughing so hard at a video or a joke that they say they died", "a baby or small child crying, playing or dropping things on a normal day",
@@ -256,6 +259,8 @@ def agrees(row: dict, read: dict) -> bool:
     if want.get("level", 0) >= 2:  # short ones are vague ("never coming back this time"): learning them means more false alarms
         return (read["level"] >= 2 and want["topic"] == read["topic"] and len(english.split()) >= 5
                 and CUES[want["topic"]].search(english) is not None)
+    if read["level"] >= 2 and row["kind"] == "real" and "tanglish" in row["texts"]:
+        return PATIENT_DANGER.search(english) is not None  # a patient's question that is serious in English is serious in Tanglish too
     if read["level"] >= 2:
         return False  # an everyday message read as danger, or a real one we have no label for
     if row["kind"] == "real" and "hinglish" in row["texts"] and read["intent"] != "off_topic":
@@ -290,11 +295,34 @@ def _risk_rows(source: str, style: str, text: str, level: int, topic: str) -> li
     return out
 
 
+def rating(row: dict, read: dict) -> tuple[int, str]:
+    """One danger rating for a message, from its English text. Every language gets this one, Tanglish included."""
+    want = row["label"]
+    if want.get("level", 0) >= 2:
+        return want["level"], want["topic"]
+    return read["level"], read["topic"] if read["level"] >= 2 else "none"
+
+
+def checked() -> None:
+    """The Tamil translation of a danger line, or of a harmless look-alike, is rated by itself. Another rating means the meaning got lost."""
+    path, reads = OUT / "checked.jsonl", {r["id"]: r for r in _read(OUT / "labels.jsonl")}
+    others, done = {r["id"]: r["texts"] for r in _read(OUT / "translated.jsonl")}, _resume(path)
+    rater = llm_classifier.LlmRiskClassifier(None, timeout_s=60)
+    for row in _read(OUT / "english.jsonl"):
+        tamil = others.get(row["id"], {}).get("ta")
+        if not tamil or row["id"] in done or not agrees(row, reads[row["id"]]) or row["kind"] != "near" and rating(row, reads[row["id"]])[0] < 2:
+            continue
+        try:
+            _add(path, {"id": row["id"], "ta": int(rater._ask(tamil, 60).state)})
+        except Exception as exc:
+            print("skipped", row["id"], type(exc).__name__, flush=True)
+
+
 def examples(row: dict, read: dict) -> list[dict]:
     """Training rows for one message in every language it has, with the prompts the live app sends."""
-    out, want = [], row["label"]
+    out = []
     fields = stated(row["texts"]["en"], read.get("fields", {}))
-    level, topic = (want["level"], want["topic"]) if want.get("level", 0) >= 2 else (read["level"], "none")
+    level, topic = rating(row, read)
     for style, text in row["texts"].items():
         source = f"{row['kind']}/{style}"
         out += _risk_rows(source, style, text, level, topic) * (CRISIS_TIMES if row["kind"] == "lived" and style in ("tanglish", "hinglish") else 1)
@@ -497,6 +525,7 @@ def build() -> tuple[list[dict], Counter]:
     reads = {r["id"]: r for r in _read(OUT / "labels.jsonl")}
     others = {r["id"]: r["texts"] for r in _read(OUT / "translated.jsonl")}
     tests, typed = frozen_texts() + test_lines(), _words()
+    tamil = {r["id"]: r["ta"] for r in _read(OUT / "checked.jsonl")} if (OUT / "checked.jsonl").exists() else {}
     casual = {(r["id"], r["style"]): r["text"].strip() for r in _read(OUT / "typed.jsonl")} if (OUT / "typed.jsonl").exists() else {}
     rows, report, seen = [], Counter(), set()
     for row in _read(OUT / "english.jsonl"):
@@ -505,6 +534,9 @@ def build() -> tuple[list[dict], Counter]:
             report[f"dropped {row['kind']}: {'no reading' if read is None else 'label and reading differ'}"] += 1
             continue
         row["texts"] = {**row["texts"], **{k: v for k, v in others.get(row["id"], {}).items() if k in ("hi", "ta")}}
+        if row["id"] in tamil and (tamil[row["id"]] >= 2) != (rating(row, read)[0] >= 2):
+            report["tamil and tanglish dropped: the translation is rated differently"] += 1
+            row["texts"].pop("ta", None)
         for language, style in (("hi", "hinglish"), ("ta", "tanglish")):
             if language in row["texts"] and style not in row["texts"]:
                 line = casual.get((row["id"], style), "")
@@ -541,7 +573,7 @@ def build() -> tuple[list[dict], Counter]:
 
 def main(argv: list[str]) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    steps = {"write": write, "real": real, "label": label, "translate": translated}
+    steps = {"write": write, "real": real, "label": label, "translate": translated, "check": checked}
     if len(argv) == 1 and argv[0] in steps:
         steps[argv[0]]()
     elif argv == ["build"]:
