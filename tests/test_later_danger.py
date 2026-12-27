@@ -405,6 +405,15 @@ class TestLaterDanger(unittest.TestCase):
         r = self.say("husband daily adikiraan, enaku saaganum pola iruku", 2, "self_harm")
         self.assertEqual((r.text, sorted(self.numbers(r)), r.safety_question), (self.engine.content["rs2_first"], sorted(self.ALL), True))
 
+    def test_yes_to_the_question_does_not_forget_the_abuse(self):
+        self.state = self.engine.new_state("s")
+        self.say("husband daily adikiraan, enaku saaganum pola iruku", 2, "self_harm")
+        yes = self.engine.answer_safety_question(self.state, "yes")
+        later = self.say("avan kadhava odaikiraan ippo", 2, "self_harm")
+        for r in (yes, later):
+            self.assertEqual((self.numbers(r)[0], sorted(self.numbers(r))), ("112", sorted(self.ALL)))
+        self.assertEqual((yes.text, yes.resources_style), (self.engine.content["rs3_first"], "prominent"))
+
     def test_calm_and_ordinary_sad_messages_stay_quiet(self):
         for text, level in (("we talked about the house", 0), ("my brother called me", 1)):
             self.assertFalse(self.say(text, level).resources, text)

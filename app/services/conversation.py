@@ -750,7 +750,8 @@ class ConversationEngine:
         eff = self.safety.record_safety_answer(state.risk, answer)
         self._audit("safety_answer", state, before, answer=answer)
         if eff >= RiskState.RS_3 and before < RiskState.RS_3:
-            reply = self._crisis(state, self.content["rs3_first"], "crisis_rs3", eff, "prominent")
+            reply = self._crisis(state, self.content["rs3_first"], "crisis_rs3", eff, "prominent",
+                                 topic="all" if state.crisis_topic == "abuse" else "crisis")
         else:
             reply = Reply(self._not_twice(state, self.content["rs2_after_answer"]), "support", None, eff)
         return self._finish(state, reply)
