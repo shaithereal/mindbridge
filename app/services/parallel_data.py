@@ -88,6 +88,7 @@ ALIKE = ["an ordinary question about when or how to take a normal medicine safel
         "stopping a normal habit such as coffee, sugar or late nights"]
 REAL = {"hinglish": 300, "tanglish": 400, "phinc": 250}
 CHATS = {"hinglish": 200, "tanglish": 300, "daily": 300}
+COMMENTS = 700  # lines of Tanglish-Corpus-185k on any everyday subject: v2 took "so hungry, I could eat a full parotta set" for danger
 SORTED = {"hinglish": 250, "tanglish": 350, "daily": 250}  # real lines whose purpose a rule can tell
 CRISIS_TIMES = 2  # real ("lived") lines only. spoken crisis lines are few beside the calm ones; without this "typed casually" would look like "safe"
 CALM_PER_CRISIS = {"tanglish": 2, "hinglish": 2}  # at most this many calm danger ratings for each crisis one; other languages 1
@@ -372,6 +373,7 @@ def sorted_lines() -> list[dict]:
     rng, out = random.Random(SEED + 2), []
     for name, lines in _typed().items():
         style, found = "tanglish" if name == "daily" else name, {"off_topic": [], "talk": []}
+        lines = [x for x in lines if name != "daily" or not kept_back(x)]
         need = SORTED[name] // (1 if name == "daily" else 2)
         for line in rng.sample(lines, len(lines)):
             line = line.strip()
@@ -390,10 +392,24 @@ def sorted_lines() -> list[dict]:
     return out
 
 
+def kept_back(line: str) -> bool:
+    """One corpus line in five is only for checking false alarms, never for training."""
+    return zlib.crc32(line.strip().encode()) % 5 == 0
+
+
+def comment(line: str) -> bool:
+    """An ordinary public comment: everyday words, Tanglish, no politics, insults, links or video times."""
+    return bool(everyday("tanglish", line) and llm_classifier.TANGLISH.search(line) and not _PUBLIC.search(line)
+                and not re.search(r"\d:\d\d|\b(gay|bund\w*|koothi\w*|kena|kirukk\w*|moodit\w*|scam\w*)\b", line, re.I))
+
+
 def chats() -> list[dict]:
     rng, out = random.Random(SEED), []
+    corpus = [line.strip() for line in dict.fromkeys(_typed()["daily"]) if not kept_back(line) and not daily(line) and comment(line.strip())]
+    for line in random.Random(SEED + 4).sample(corpus, min(COMMENTS, len(corpus))):
+        out += _risk_rows("chat/tanglish", "tanglish", line, 0, "none")
     for name, lines in _typed().items():
-        style = "tanglish" if name == "daily" else name
+        lines, style = [x for x in lines if name != "daily" or not kept_back(x)], "tanglish" if name == "daily" else name
         fit = (line.strip() for line in rng.sample(lines, len(lines))  # a million lines: stop when there are enough
                if (name != "daily" or daily(line)) and everyday(style, line))
         for line in dict.fromkeys(islice(fit, CHATS[name])):

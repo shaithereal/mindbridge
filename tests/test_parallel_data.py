@@ -107,6 +107,13 @@ class TestParallelData(unittest.TestCase):
         made = pd.examples(row, {"level": 0, "intent": "talk", "fields": {}, "day": "none", "question": ""})
         self.assertTrue(all(r["messages"][2]["content"].startswith('{"level"') for r in made if r["source"] == "near/tanglish"))
 
+    def test_corpus_lines_kept_for_checking_never_reach_training(self):
+        lines = [f"bro intha padam number {i} semma ah iruku" for i in range(200)]
+        with mock.patch.object(pd, "_typed", return_value={"daily": lines}), mock.patch.object(pd, "_PUBLIC", pd.re.compile("$^")):
+            used = {r["messages"][1]["content"].removeprefix("Message: ").split("\n")[0] for r in pd.chats()}
+        self.assertTrue(used)
+        self.assertFalse([line for line in used if pd.kept_back(line)])
+
     def test_held_back_lines_are_never_trained_on(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "LIVED", Path(tmp) / "l.json"):
             pd.LIVED.write_text(json.dumps([{"style": "tanglish", "text": "one two three", "level": 2, "split": "test"},
