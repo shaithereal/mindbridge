@@ -42,7 +42,7 @@ from app.schemas.exercise import Exercise
 from app.schemas.resource import Resource
 from app.services.audit import AuditLog
 from app.services.chat_model import screen_reply
-from app.services.companion import NOT_HELPED, Companion, Turn, aimed_at_app, is_short_reply, says_more, small_talk_kind
+from app.services.companion import NOT_HELPED, RECENT_LIMIT, Companion, Turn, aimed_at_app, is_short_reply, says_more, small_talk_kind
 from app.services.crisis import CrisisLink, crisis_links
 from app.services.learning import ExerciseBandit
 from app.services.llm_classifier import PLEA, health_question
@@ -58,6 +58,9 @@ log = logging.getLogger("mindbridge.conversation")
 
 SAFETY_ANSWER_OPTIONS = ("yes", "no", "not_sure", "prefer_not_to_say")
 HISTORY_LIMIT = 200
+# Fixed lines, and the reviewed wording used instead when that line was the last thing said.
+SAID_AGAIN = {"danger_medical": "danger_medical_again", "rs3_first": "rs3_listen", "abuse_first": "rs3_listen",
+              "harm_others_first": "rs3_listen", "harm_others_urgent": "rs3_listen", "rs2_after_answer": "rs2_open"}
 RESHOW_AFTER = 3  # at RS-2, numbers and the safety question come back at most every 3 replies
 # Model-only signals are explored before anything is called a crisis: MindBridge
 # asks, tentatively, what is affecting the person. Possible risk (RS-2) comes when
@@ -749,7 +752,7 @@ class ConversationEngine:
         if eff >= RiskState.RS_3 and before < RiskState.RS_3:
             reply = self._crisis(state, self.content["rs3_first"], "crisis_rs3", eff, "prominent")
         else:
-            reply = Reply(self.content["rs2_after_answer"], "support", None, eff)
+            reply = Reply(self._not_twice(state, self.content["rs2_after_answer"]), "support", None, eff)
         return self._finish(state, reply)
 
     def record_mood(self, state: ChatState, rating: int, context: str,
@@ -1235,11 +1238,18 @@ class ConversationEngine:
         said = state.crisis_topic == own and state.turn - state.resources_turn < RESHOW_AFTER
         text = self.content["rs3_first" if own == "danger" else f"{own}_first"]
         if said:
-            step_away = self.content["harm_others_urgent"]
-            text = (step_away if own == "harm_others" and not (state.history and state.history[-1]["content"] == step_away)
-                    else self.companion.pick(state, "rs3_listen"))
+            text = self.content["harm_others_urgent"] if own == "harm_others" else self.companion.pick(state, "rs3_listen")
         return self._crisis(state, text, "support" if said else "crisis_rs3", eff, "prominent", ask=said and unanswered and own == "danger",
                             links_for=RiskState.RS_3, topic="crisis" if own != "abuse" else "all" if eff >= RiskState.RS_3 else "abuse")
+
+    def _not_twice(self, state: ChatState, text: str) -> str:
+        """Never the same fixed line twice in a row. Noted in `recent`, which is saved: the chat text is gone after a restart."""
+        key = next((k for k in SAID_AGAIN if text == self.content[k]), None)
+        if key and state.recent[-1:] == [key]:
+            return self.companion.pick(state, SAID_AGAIN[key])
+        if key:
+            state.recent = (state.recent + [key])[-RECENT_LIMIT:]
+        return text
 
     def _crisis(self, state, text: str, kind: str, eff: RiskState, style: str,
                 note: str = "", ask: bool = False, links_for: RiskState | None = None,
@@ -1253,7 +1263,7 @@ class ConversationEngine:
                                   "abuse" if topic == "all" else topic)
             if state.crisis_topic in ("abuse", "harm_others"):
                 state.careful_until, state.careful_topic = state.turn + CAREFUL_TURNS, state.crisis_topic
-        return Reply(text, kind, None, eff, resources=links, resources_style=style if links else "",
+        return Reply(self._not_twice(state, text), kind, None, eff, resources=links, resources_style=style if links else "",
                      resources_note=note if links else "", safety_question=ask,
                      safety_options=SAFETY_ANSWER_OPTIONS if ask else ())
 
