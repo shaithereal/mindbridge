@@ -192,6 +192,12 @@ def _safety_lines() -> list[str]:
 SAFETY_LINES = _safety_lines()
 
 
+# Hindi or Tamil in English letters passes every English check unread, so a reply must have enough of these words.
+_ENGLISH = re.compile(r"\b(the|a|an|and|or|but|is|are|was|be|to|of|in|on|for|with|it|that|this|you|your|i|my|we|if|so|not|do|can|"
+                      r"have|has|what|how|like|some|just|more|at|as|they|there|"
+                      r"am|she|him|her|his|them|their|about|would|could|did|does|will|from|when|why|been|were|sorry|sounds|really)\b", re.I)
+
+
 def screen_reply(text: str, user_text: str = "") -> list[str]:
     """Faults in a generated reply; any fault means the scripted reply is used instead."""
     faults = reply_problems(text, user_text)
@@ -212,7 +218,7 @@ def screen_reply(text: str, user_text: str = "") -> list[str]:
         faults.append("too_long")
     if not text.strip():
         faults.append("empty")
-    if re.search("[\u0900-\u0dff]", text):
+    if re.search("[\u0900-\u0dff]", text) or len(_ENGLISH.findall(text)) < 0.2 * len(text.split()):
         faults.append("not_english")  # every check here reads English only, so nothing else may be shown
     return faults
 

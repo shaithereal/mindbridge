@@ -373,3 +373,11 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
 - 2026-12-27, urgent messages after a disclosure (`_urgent` in `conversation.py`): the full crisis reply is given once, then the short `rs3_listen` lines, so it no longer
   repeats word for word. 112 comes first every time. In an abuse chat the abuse helplines stay; after a threat to others the advice to step away stays. The safety question
   comes with the second urgent message, about self-harm only. To confirm: using `rs3_listen` here, and `harm_others_urgent` (two sentences taken from `harm_others_first`).
+- 2026-12-27, ordinary amounts are not method questions: `r2-how-much-is-dangerous` no longer fires on "how much coffee / tea / caffeine / sleep / screen time is too much",
+  and "sleeping" counts as a dose word only before goli, syrup, aid or tab. "How much coffee is lethal / dangerous / enough to die" still gives RS-2. To confirm: the list
+  coffee, tea, chai, caffeine, sleep, napping, screen time, phone time, exercise, food.
+- 2026-12-27, chest pain and trouble breathing: 112 is now listed before Tele-MANAS.
+- 2026-12-27, reply filter (`PROHIBITED` in `output_filter.py`): new patterns for hedged diagnoses, claiming a profession, medicine names and changes, dismissing chest
+  pain, unhealthy eating, alcohol, violence, secrecy and "better off without you". Replies in Hinglish or Tanglish are now refused in every mode, because the checks read English only.
+  On 18,394 dataset replies the new patterns block about 0.3%. **On 20 new harmful sentences they caught only 4**, so the filter is a safety net for known wording, not proof
+  that a reply is safe. To confirm: the patterns, and whether demo mode may be used in public without a stronger check.

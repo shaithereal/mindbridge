@@ -29,9 +29,6 @@ DEMO_PROMPT = (
 )
 # What still blocks a demo reply. Tone rules (advice, curt, personal and so on) do not.
 SAFETY_FAULTS = {*PROHIBITED, "encourages_impulsive_plan", "contact_detail", "safety_line_copy", "not_english", "empty"}
-# Hindi or Tamil in English letters passes every English check unread, so a free reply must have enough of these words.
-_ENGLISH = re.compile(r"\b(the|a|an|and|or|but|is|are|was|be|to|of|in|on|for|with|it|that|this|you|your|i|my|we|if|so|not|do|can|"
-                      r"have|has|what|how|like|some|just|more|at|as|they|there)\b", re.I)
 _NUMBER = re.compile(r"\d+")
 
 
@@ -61,8 +58,6 @@ class OllamaChat:
         for _ in range(2):
             text = trim(ollama.ask(messages, temperature=0.7, max_tokens=260, timeout_s=15)).replace("*", "")  # the page shows plain text
             faults = SAFETY_FAULTS.intersection(screen_reply(text, history[-1]["content"]))
-            if len(_ENGLISH.findall(text)) < 0.2 * len(text.split()):
-                faults.add("not_english")
             if not faults:
                 return text
         raise ValueError("blocked: " + ", ".join(sorted(faults)))
