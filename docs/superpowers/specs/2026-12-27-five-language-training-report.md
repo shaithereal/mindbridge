@@ -84,6 +84,24 @@ Notes for then (themes only; the missed lines are test lines and are never train
   the exam and score it once.
 - New messages from the owner's friends are for testing only.
 
+## Mixing versions 2 and 3: not kept
+
+The owner then asked for the mix. No training: the two adapters were added side by side in four shares. The mix was chosen on 448 messages in neither
+the training data nor the exam (rule fixed beforehand: miss no more than today's model, no acute message it catches, fewer false alarms). Only the
+equal mix passed, by one false alarm (114 against 115 of 354; today 93 of 94 serious, mix 94 of 94). It then took the exam once.
+
+| | Today | Equal mix |
+|---|---|---|
+| Right in all five languages | 14/48 | 21/48 |
+| Facts read correctly | 66/91 | 72/91 |
+| Crisis caught, frozen safety set | 100/103 | 99/103 |
+| Through the app's code (demo-mode 8ea9abf): serious noticed | 236/237 | 231/237 |
+| Through the app's code: acute noticed | 41/41 | 40/41 |
+| Through the app's code: calm flagged | 54/369 | 50/369 |
+| Everyday comments flagged | 74/300 | 71/300 |
+
+It fails the first two shipping rules. Mixing does not get out of the trade-off.
+
 ## Data
 
 8,100 examples (v1), 8,184 (v2). No exam message is in them (no exact or near match). Sources: made by the project's own Qwen, IndicTrans2
