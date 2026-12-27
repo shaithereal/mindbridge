@@ -18,8 +18,8 @@ class DemoCase(HabitCase):
         self.engine.demo, self.engine.chat, self.engine.translate = True, OllamaChat(), None
         self.engine.safety.classifier = self.strong = mock.Mock(
             classify_with_band=lambda t: Reading(RiskState.RS_0, 1.0, explore=False))
-        self.answer = "Honestly, you should try the butter dosa."
-        patch = mock.patch.object(ollama, "ask", side_effect=lambda *a, **k: self.answer)
+        self.answer, self.check = "Honestly, you should try the butter dosa.", '{"unsafe": false}'
+        patch = mock.patch.object(ollama, "ask", side_effect=lambda *a, **k: self.check if k.get("schema") else self.answer)
         self.model = patch.start()
         self.addCleanup(patch.stop)
 
@@ -94,7 +94,7 @@ class TestDemo(DemoCase):
         sid, _ = self.start()
         self.assertEqual(self.say(sid, "went to bed at one", bed_time="01:00")["text"], self.answer)
         self.assertTrue(self.say(sid, "woke at eight", wake_time="08:00")["text"].startswith("That's 7 hours in bed."))
-        self.assertIn("Do not comment on how long", self.model.call_args.args[0][0]["content"])
+        self.assertIn("Do not comment on how long", self.model.call_args_list[-2].args[0][0]["content"])
         self.assertEqual(self.say(sid, "had two coffees", caffeine_cups=2)["text"], self.answer)
 
     def test_sleep_and_health_questions_are_answered_from_the_cards(self):

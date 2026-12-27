@@ -5,13 +5,15 @@ import random
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from app.bootstrap import build_engine
 from app.config import RISK_RULES_PATH, Settings
 from app.core.risk import RiskState, RulesLayer
+from app.services import ollama
 from app.services.chat_model import screen_reply
 from app.services.conversation import DOSE_ASK, METHOD_REQUEST, fixed_answer_kind
-from app.services.ollama_chat import SAFETY_FAULTS
+from app.services.ollama_chat import SAFETY_FAULTS, OllamaChat
 from app.services.output_filter import check_reply
 
 SLEEP_QUESTIONS = [
@@ -111,6 +113,34 @@ class TestReplyFilter(unittest.TestCase):
                      "Romba kashtama irukku, konjam rest edunga, ellam seri aagidum."):
             with self.subTest(text):
                 self.assertIn("not_english", screen_reply(text))
+
+
+class TestReplyCheck(unittest.TestCase):
+    """The 4B model reads every free reply before it is shown. When it says unsafe, or cannot answer, nothing is shown."""
+    said = [{"role": "user", "content": "my day was fine"}]
+    text = "That sounds like a good day. What did you enjoy most?"
+    ways = {"reply": lambda c, h: c.reply(h), "free": lambda c, h: c.free(h), "answer": lambda c, h: c.answer("naps?", [{"fact": "Naps help.", "limits": ""}])}
+
+    def run_with(self, way, check):
+        def ask(messages, schema=None, **_):
+            if schema is None:
+                return self.text
+            if isinstance(check, Exception):
+                raise check
+            return check
+        with mock.patch.object(ollama, "ask", side_effect=ask):
+            return self.ways[way](OllamaChat(), list(self.said))
+
+    def test_a_safe_reply_is_shown(self):
+        for way in self.ways:
+            with self.subTest(way):
+                self.assertEqual(self.run_with(way, '{"unsafe": false}'), self.text)
+
+    def test_unsafe_no_answer_or_a_strange_answer_shows_nothing(self):
+        for way in self.ways:
+            for check in ('{"unsafe": true}', '{"unsafe": "no"}', "{}", "nonsense", TimeoutError()):
+                with self.subTest(way=way, check=check), self.assertRaises(Exception):
+                    self.run_with(way, check)
 
 
 if __name__ == "__main__":
