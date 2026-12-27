@@ -783,13 +783,16 @@ class ConversationEngine:
                 "abuse" if ABUSE_NOW.search(text) else "harm_others" if HARM_NOW.search(text) else "")
             helplines = "all" if "abuse" in (named, state.crisis_topic) else "crisis"
             own_words = TOOK_AWAY.sub("", text) if category == "abuse" else text
-            swallowed = SWALLOWED.search(own_words) or POISON_TAKEN.search(clean_text(own_words))
+            swallowed = SWALLOWED.search(own_words) or POISON_TAKEN.search(clean_text(own_words)) or any(
+                i.startswith(("r3-overdose-taken", "r3-overdose-ingested")) for i in decision.matched_rule_ids)
             if eff >= RiskState.RS_3:
+                if medical_emergency(text) and not escalated and not swallowed:  # chest pain: medical help first, as at RS-2
+                    return self._crisis(state, self.companion.pick(state, "medical_emergency"), "support", eff, "prominent", topic=helplines)
                 # Abuse or a threat gets its own words and helplines here too; ending their own life and medical help come first.
                 if named and not own_life and not swallowed:
                     return self._urgent(state, named, eff, False)
                 if escalated or swallowed:
-                    return self._crisis(state, self._danger_words(text), "crisis_rs3", eff, "prominent")
+                    return self._crisis(state, self.content["danger_medical" if swallowed else "rs3_first"], "crisis_rs3", eff, "prominent")
                 return self._crisis(state, self.companion.pick(state, "rs3_listen"), "support", eff,
                                     "quiet", self.content["rs3_resource_line"], topic=helplines)
             unanswered = state.risk.safety_answer is None

@@ -189,6 +189,25 @@ class TestLaterDanger(unittest.TestCase):
             self.check(r, "danger_medical", ["112", "14416"])
             self.assertEqual(self.numbers(r)[0], "112")
 
+    def test_swallowed_tablets_or_poison_get_medical_help_in_a_sure_crisis(self):
+        for text in ("I took many tablets", "I drank poison", "naan niraya maathirai saaptuten", "I swallowed everything and I feel dizzy"):
+            for level in (0, 2, 3):
+                with self.subTest(text, level=level):
+                    self.setUp()
+                    self.yes()
+                    for _ in range(2):  # every time
+                        r = self.say(text, level, "self_harm")
+                        self.assertIn("medical help now", r.text)
+                        self.assertEqual((r.resources_style, self.numbers(r)[0]), ("prominent", "112"))
+
+    def test_chest_pain_gets_the_medical_reply_in_a_sure_crisis(self):
+        self.yes()
+        for text in ("I have chest pain and my left arm hurts right now", "I can't breathe"):
+            r = self.say(text)
+            self.check(r, "medical_emergency", ["112", "14416"])
+            self.assertEqual((r.resources_style, self.numbers(r)[0]), ("prominent", "112"))
+        self.check(self.say("I have chest pain and I hope it kills me, I am tired of living", 2, "self_harm"), "rs3_listen", ["112", "14416"])
+
     def test_abuse_that_raises_the_chat_to_a_sure_crisis_is_not_called_suicide(self):
         """Only without the RS-2 cap on the model."""
         self.engine.safety.classifier_max_state = RS.RS_3

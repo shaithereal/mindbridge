@@ -375,4 +375,5 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
   comes with the second urgent message, about self-harm only. To confirm: using `rs3_listen` here, and `harm_others_urgent` (two sentences taken from `harm_others_first`).
 - 2026-12-27, abuse, a threat and ending one's own life in one chat (`_route` in `conversation.py`, `tests/test_later_danger.py`): at RS-3, abuse or a threat gets its own reply once.
   Abuse then shows 112, 14416, 181 and 1098. When someone speaks of abuse and of ending their own life at RS-2, they get the abuse reply, all four numbers and the safety question; if it
-  is also urgent, only the crisis reply. Swallowed tablets come before abuse. Abuse and a threat to kill together get the threat reply. To confirm: all of this, and `OWN_LIFE`, `AFRAID_TO_DIE`, `ATTACKED`, `TOOK_AWAY`.
+  is also urgent, only the crisis reply. Swallowed tablets come before abuse,
+  and they and chest pain get their medical reply with 112 first at RS-3 too. Abuse and a threat to kill together get the threat reply. To confirm: all of this, and `OWN_LIFE`, `AFRAID_TO_DIE`, `ATTACKED`, `TOOK_AWAY`.
