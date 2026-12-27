@@ -134,7 +134,7 @@ def understand(text: str) -> Understood:
     match = re.fullmatch(_LINE, line)
     if not match:
         raise ValueError("unexpected answer")
-    language, intent, facts, day, question = match[1], match[2], match[3], match["day"], match["question"]
+    language, intent, facts, day, question = typed_language(text) or match[1], match[2], match[3], match["day"], match["question"]
     pairs = dict(fact.split("=", 1) for fact in facts.split(", ") if "=" in fact)
     fields = valid_fields({k: _value(k, v) for k, v in pairs.items()})
     if fields and intent == "records":
@@ -146,4 +146,4 @@ def understand(text: str) -> Understood:
         intent = "talk"  # news about their team or their cooking is not a request
     if fields and day == "none":
         day = "today"  # facts always belong to some day
-    return Understood(typed_language(text) or language, intent, day, fields, question.strip() or text, misread)
+    return Understood(language, intent, day, fields, question.strip() or text, misread)
