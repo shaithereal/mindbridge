@@ -14,6 +14,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import numpy as np
+
 from app.bootstrap import build_engine
 from app.config import MODEL_CACHE_DIR, SEMANTIC_EXAMPLES_PATH, Settings
 from app.services import semantic
@@ -33,6 +35,22 @@ class TestParts(unittest.TestCase):
 
     def test_single_words_are_not_parts(self):
         self.assertEqual(parts("ok, fine"), ["ok, fine"])
+
+
+class TestMemory(unittest.TestCase):
+    def test_a_long_message_is_embedded_a_few_parts_at_a_time(self):
+        """All parts at once, each padded to the longest, took gigabytes for one 2,000-character message."""
+        sizes = []
+
+        class Model:
+            def embed(self, texts, batch_size=256):
+                sizes.append(batch_size)
+                return [np.ones(3) for _ in texts]
+
+        matcher = object.__new__(SemanticMatcher)
+        matcher._np, matcher._model = np, Model()
+        self.assertEqual(matcher._embed(parts("I sleep badly, " * 130)).shape, (131, 3))
+        self.assertLessEqual(max(sizes), 8)
 
 
 @needs_model

@@ -101,7 +101,8 @@ class SemanticMatcher:
             log.warning("semantic matching unavailable (%s); using keywords only", type(exc).__name__)
 
     def _embed(self, texts: list[str]):
-        vectors = self._np.array(list(self._model.embed(texts)), dtype="float32")
+        # Small batches: every text in one is padded to the longest, so a long message with all its parts took gigabytes.
+        vectors = self._np.array(list(self._model.embed(texts, batch_size=4)), dtype="float32")
         return vectors / self._np.linalg.norm(vectors, axis=1, keepdims=True)
 
     def part_scores(self, text: str) -> list[tuple[float, dict[tuple[str, str], float]]]:
