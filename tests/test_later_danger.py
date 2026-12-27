@@ -380,7 +380,18 @@ class TestLaterDanger(unittest.TestCase):
         self.assertEqual(self.engine.answer_safety_question(self.state, "yes").session_state, RS.RS_3)
         self.state = self.engine.new_state("abuse-only")
         r = self.say("my senior keeps touching me", 2, "abuse")
-        self.assertEqual((sorted(self.numbers(r)), r.safety_question), (["1098", "112", "181"], False))
+        self.assertFalse(r.safety_question)
+
+    def test_every_later_message_about_abuse_keeps_the_helplines(self):
+        """The real 4B model rates "he is at the door shouting right now" 2, not 3: kind words, but no numbers right after they were shown."""
+        self.state = self.engine.new_state("s")
+        first = self.say("my husband locked me in the room", 2, "abuse")
+        self.assertEqual(self.numbers(first), ["181", "1098", "112"])
+        for text in ("he is at the door shouting right now", "husband kudichitu vandhurukaan, veliya kathuraan", "he is outside my room with a stick"):
+            r = self.say(text, 2, "abuse")
+            self.assertEqual((self.numbers(r), r.resources_style, r.safety_question), (["181", "1098", "112"], "quiet", False), text)
+            self.assertNotEqual(r.text, self.engine.content["abuse_first"])
+        self.assertFalse(self.say("he went to work, I made tea").resources)
 
     def test_calm_and_ordinary_sad_messages_stay_quiet(self):
         for text, level in (("we talked about the house", 0), ("my brother called me", 1)):

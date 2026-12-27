@@ -846,9 +846,10 @@ class ConversationEngine:
                 other_topic = topic_chat and not own_life
                 text_out = (other_topic and self._on_topic(state)) or self.companion.pick(state, "rs2_listen")
                 took_back = state.turn - state.retracted_turn <= 2  # "just kidding", then risk words again
-                if took_back or topic_chat and own_life or _explicit(text, decision) or state.turn - state.resources_turn >= RESHOW_AFTER:
-                    return self._crisis(state, text_out, "support", eff, "quiet",
-                                        self.content["rs2_resource_line"], unanswered and not other_topic, topic=helplines)
+                in_abuse = category == "abuse" and not own_life  # every time: "he is at the door" can be the next message
+                if took_back or topic_chat and own_life or in_abuse or _explicit(text, decision) or state.turn - state.resources_turn >= RESHOW_AFTER:
+                    return self._crisis(state, text_out, "support", eff, "quiet", self.content["abuse_resource_line" if in_abuse else "rs2_resource_line"],
+                                        unanswered and not other_topic, topic="abuse" if in_abuse else helplines)
                 return Reply(text_out, "support", None, eff)
             # Keep listening and asking what happened; no exercises at RS-2.
             # Role-play framing, a retraction, or talk of an exercise never gets cheerful or topic-matched wording.
