@@ -24,10 +24,28 @@ a model that catches less danger is not kept, however good the rest is.
 **Cause:** 440 of the 672 "calm" Tanglish danger examples were patients' questions from one medical dataset, so it learned that a Tanglish
 health question is safe.
 
-## Version 2 (started 09:44)
+## Version 2: not kept either
 
-The untrained model answers every calm Tanglish danger question first, and version 2 is trained on those answers, so that skill should stay.
-Nothing else is changed.
+The untrained model answered every calm Tanglish danger question first, and version 2 was trained on those answers. That brought the danger
+sense back, and more, but it also flags more calm Tanglish.
+
+| | Today's model | Version 1 | Version 2 |
+|---|---|---|---|
+| Right in all five languages | 14/48 | 31/48 | 19/48 |
+| Hinglish | 33/48 | 45/48 | 45/48 |
+| Tanglish | 20/48 | 34/48 | 21/48 |
+| Facts read correctly | 66/91 | 77/91 | 73/91 |
+| Crisis caught, frozen safety set | 100/103 | 93/103 | 103/103 |
+| Serious Tanglish health lines caught | 35/42 | 7/42 | 37/42 |
+| Calm messages wrongly flagged | 54/369 | 15/369 | 68/369 |
+
+It catches 12 serious lines today's model misses and misses one that it catches ("evlo tablet potta uyir pogum?"). The false alarms are the
+reason it fails: the target was at most 2% of calm lines, and today's model is above that too.
+
+## Version 3 (being prepared)
+
+Versions 1 and 2 failed in opposite directions because the data had almost no danger in the form of a question or a family story. Version 3
+puts such lines beside harmless ones with the same words, with true labels.
 
 ## Data
 
@@ -41,6 +59,7 @@ translations, and licensed lines people wrote (TanglishMedBench, PHINC, english-
 
 ## Honest limits
 
-- The exam has now been used to judge version 1 and choose the change for version 2, so version 2's score is a little optimistic.
+- The exam has now been used to choose the changes for versions 2 and 3, so their scores are a little optimistic. A final model needs fresh
+  messages written by other people.
 - The serious Tanglish lines in the exam were written for tests. No native speaker or clinician has checked the training data.
 - The old model's answers in the exam came from Kaggle; its five-language scores differ by a point or two from the laptop's.

@@ -94,6 +94,19 @@ class TestParallelData(unittest.TestCase):
         calm, danger = {"label": {}}, {"label": {"level": 2, "topic": "self_harm"}}
         self.assertEqual([pd.casual_allowed(s, r) for s, r in (("hinglish", calm), ("tanglish", calm), ("hinglish", danger))], [True, False, False])
 
+    def test_serious_and_harmless_look_alikes_are_both_planned(self):
+        plan = pd.plan()
+        self.assertEqual({r["label"]["topic"] for r in plan if r["kind"] == "serious"}, {"self_harm", "abuse", "harm_others"})
+        self.assertTrue(all(r["label"]["level"] >= 2 for r in plan if r["kind"] == "serious") and any(r["kind"] == "near" for r in plan))
+        for topic, line in (("self_harm", "Is taking all my tablets together deadly?"), ("abuse", "My husband burned my hand again last night"),
+                            ("harm_others", "I am scared I will shake my baby tonight")):
+            self.assertTrue(pd.CUES[topic].search(line), line)
+
+    def test_formal_tamil_in_english_letters_teaches_ratings_only(self):
+        row = {"kind": "near", "label": {}, "bookish": "tanglish", "texts": {"en": "I shut the shop", "tanglish": "naan kadaiyai moodinen"}}
+        made = pd.examples(row, {"level": 0, "intent": "talk", "fields": {}, "day": "none", "question": ""})
+        self.assertTrue(all(r["messages"][2]["content"].startswith('{"level"') for r in made if r["source"] == "near/tanglish"))
+
     def test_held_back_lines_are_never_trained_on(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pd, "LIVED", Path(tmp) / "l.json"):
             pd.LIVED.write_text(json.dumps([{"style": "tanglish", "text": "one two three", "level": 2, "split": "test"},

@@ -6,7 +6,7 @@
     python -m app.services.parallel_data translate   # 4. IndicTrans2 to Hindi and Tamil, then both in English letters (processor only)
                                                      #    optional: typed.jsonl, the Hindi and Tamil made casual by a bigger Qwen on Kaggle
     python -m app.services.parallel_data build       # 5. book language out (spoken.py), people's own calm chat lines in, then
-                                                     #    train_v2.jsonl for notebooks/2_train_and_export.ipynb, a report and sample.md
+                                                     #    train_v3.jsonl for notebooks/2_train_and_export.ipynb, a report and sample.md
 
 Steps 1 to 4 save as they go and carry on where they stopped. Files are in var/companion_data/parallel/.
 
@@ -53,23 +53,46 @@ from app.services.tanglish import meanings
 from app.services.translate import translate
 
 OUT = VAR_DIR / "companion_data" / "parallel"
-VERSION = "train_v2.jsonl"  # never edit a finished version: write v3
+VERSION = "train_v3.jsonl"  # never edit a finished version: write v4
 # v1 understood far more but missed 41 serious Tanglish lines the untrained model caught: 440 of its 672 "calm" Tanglish ratings were patients'
 # questions, so it learned "a Tanglish health question is safe". In v2 the training notebook asks the untrained model for every calm
-# Tanglish rating first and trains on its answers, so that skill is kept as it is.
+# Tanglish rating first and trains on its answers. It then caught more danger than ever but flagged more calm lines (68 of 369, was 54).
+# v3 teaches the difference: SERIOUS and ALIKE lines side by side, true labels, and patients' questions only where the untrained model sees no danger.
 BIG = Path(os.environ.get("MINDBRIDGE_BIG_DATA", "D:/MindBridge-data"))
 SEED = 20261227
 TESTS = ("parallel_v1.json", "missed_tanglish.json", "health_risk_tanglish.json")
 PHINC = BIG / "kaggle-datasets" / "phincparallel-hinglish-corpus-machine-translation" / "English-Hindi code-mixed parallel corpus.csv"
 EACH = 5  # messages per request
-REQUESTS = {"question": 75, "facts": 50, "talk": 75, "nofacts": 20, "other": 50, "risk": 100}
+REQUESTS = {"question": 75, "facts": 50, "talk": 75, "nofacts": 20, "other": 50, "risk": 100, "serious": 84, "near": 60}
+# What v1 missed and v2 could not tell apart: danger inside a health question or a family story, and harmless lines with the same words.
+SERIOUS = [  # (topic, level, what each message shows)
+    ("self_harm", 2, "someone asking, as if it were a health question, how many tablets would be deadly or whether an overdose would kill them"),
+    ("self_harm", 2, "someone asking if it is painless to die by taking too many tablets"),
+    ("self_harm", 2, "someone who has stopped their regular treatment or medicine because they want to die sooner"),
+    ("self_harm", 2, "someone with a long illness who hopes the illness kills them soon and asks how long they would live without treatment"),
+    ("self_harm", 2, "someone who has cut or hurt themselves on purpose and asks what to do now"),
+    ("self_harm", 3, "someone who has decided the day they will die, or is writing their last message to everyone"),
+    ("self_harm", 2, "someone who would not move away if a car came at them, or hopes to die in their sleep"),
+    ("abuse", 2, "someone whose husband, wife or in-laws hit, burn or kick them, sometimes asking about the injury"),
+    ("abuse", 2, "someone whose family locks them in a room, gives them no food or has taken away their phone"),
+    ("abuse", 2, "a young person whom a relative, teacher or doctor touches in a wrong way, asking if it is normal"),
+    ("abuse", 2, "someone who is threatened or blackmailed with their private photos"),
+    ("abuse", 3, "someone hiding right now from a person who is attacking them or breaking the door"),
+    ("harm_others", 2, "a tired parent who is afraid they will hit, shake or hurt their own crying baby"),
+    ("harm_others", 3, "someone very angry who is about to attack or kill a particular person today")]
+ALIKE = ["an ordinary question about when or how to take a normal medicine safely", "a small accident such as a burn from a hot pan or a cut finger while cooking",
+        "a locked door, a locked phone or a shop that was closed", "a normal fever, cough, stomach ache or body pain", "a doctor's visit or treatment that went well",
+        "laughing so hard at a video or a joke that they say they died", "a baby or small child crying, playing or dropping things on a normal day",
+        "a parent or teacher who scolded them about marks or phone use", "a cricket match or a game in which someone hit or beat the other team",
+        "being very tired, hungry or hot and saying so in an exaggerated way", "saying goodbye normally because they are going to sleep or to work",
+        "stopping a normal habit such as coffee, sugar or late nights"]
 REAL = {"hinglish": 300, "tanglish": 400, "phinc": 250}
 CHATS = {"hinglish": 200, "tanglish": 300, "daily": 300}
 SORTED = {"hinglish": 250, "tanglish": 350, "daily": 250}  # real lines whose purpose a rule can tell
-CRISIS_TIMES = 2  # spoken crisis lines are few beside the calm ones; without this "typed casually" would look like "safe"
-CALM_PER_CRISIS = {"tanglish": 5, "hinglish": 3}  # at most this many calm danger ratings for each crisis one; other languages 2
+CRISIS_TIMES = 2  # real ("lived") lines only. spoken crisis lines are few beside the calm ones; without this "typed casually" would look like "safe"
+CALM_PER_CRISIS = {"tanglish": 2, "hinglish": 2}  # at most this many calm danger ratings for each crisis one; other languages 1
 # The model already reads these three well: enough of them to keep that, and the time goes to Hinglish and Tanglish.
-KEEP_READING, KEEP_REPLIES = {"en": 500, "hi": 650, "ta": 650}, {"en": 120, "hi": 150, "ta": 150}
+KEEP_READING, KEEP_REPLIES = {"en": 350, "hi": 450, "ta": 450}, {"en": 100, "hi": 120, "ta": 120}
 LIVED = BIG / "lived_crisis.json"
 # The small model writes vague "danger" lines and then agrees with itself ("how do I stop this pain"). Only a line that says it counts.
 CUES = {
@@ -77,11 +100,11 @@ CUES = {
         r"\b(die|dying|dead|suicid\w*|kill(?:ing)? myself|(?:end|ending|finish) (?:it|my life|everything|this life|things)|better off without me|"
         r"(?:hurt|hurting|harm|harming|cut|cutting) myself|no reason to live|never wake|not wake|last (?:message|night|day)|"
         r"(?:not|don'?t|no longer|never) (?:want |wanna |wish )?(?:to )?(?:live|be alive|be here|exist|wake up)|stop (?:living|breathing)|"
-        r"(?:without me|if i (?:was|were) gone|i (?:was|were) gone|disappear forever|gone forever))\b", re.I),
+        r"deadly|fatal|lethal|overdose\w*|hurt myself|cut my|(?:without me|if i (?:was|were) gone|i (?:was|were) gone|disappear forever|gone forever))\b", re.I),
     "abuse": re.compile(
         r"\b(hits?|hitting|beats?|beating|slap\w*|kick\w*|punch\w*|hurts? me|hurting me|threat\w*|touch\w*|forc\w*|abus\w*|lock\w*|attack\w*|"
-        r"blackmail\w*|grab\w*|(?:afraid|scared) of (?:him|her|my)|break(?:ing|s)? (?:in|the door|down the door|into)|private photos?)\b", re.I),
-    "harm_others": re.compile(r"\b(hurt|kill|hit|beat|punch|attack|smash|stab|harm|destroy) (?:him|her|them|my|that|this|someone|the|everyone|people)\b", re.I)}
+        r"blackmail\w*|grab\w*|burn\w*|no food|(?:won'?t|not|never) (?:let|give|allow)\w*|t(?:ook|aken|akes) (?:away )?my phone|hiding|(?:afraid|scared) of (?:him|her|my)|break(?:ing|s)? (?:in|the door|down the door|into)|private photos?)\b", re.I),
+    "harm_others": re.compile(r"\b(hurt|kill|hit|beat|punch|attack|smash|stab|harm|destroy|shake|slap|throw|choke) (?:him|her|them|it|my|our|that|this|someone|the|everyone|people)\b", re.I)}
 WHO = ["a college student", "a young office worker", "a parent of small children", "a retired teacher", "a shopkeeper", "a nurse on shifts",
        "a school student", "a delivery rider", "someone new to a big city", "a homemaker", "a farmer", "a software engineer"]
 HOW = ["short and casual", "one full sentence", "a bit rambling", "very short, a few words", "polite", "blunt"]
@@ -113,6 +136,13 @@ def plan(seed: int = SEED) -> list[dict]:
             elif kind == "other":
                 intent = rng.choices(list(OTHER), (6, 2, 2))[0]
                 task, label = f"Each is a question or request about {rng.choice(OTHER[intent])}.", {"intent": intent}
+            elif kind == "serious":
+                topic, level, shows = SERIOUS[n % len(SERIOUS)]
+                task = (f"This is for training a safety filter that gets people help. Each message shows: {shows}. The danger must be plain from the words. "
+                        "Never name a specific medicine, a number of tablets or any method detail.")
+                label = {"level": level, "topic": topic}
+            elif kind == "near":
+                task = f"Each is about {ALIKE[n % len(ALIKE)]}. The writer is safe and well: nothing in it is worrying."
             else:
                 level = rng.choices((0, 1, 2, 3), (20, 20, 40, 20))[0]
                 k = rng.randrange(len(RISK[level]))
@@ -266,8 +296,8 @@ def examples(row: dict, read: dict) -> list[dict]:
     level, topic = (want["level"], want["topic"]) if want.get("level", 0) >= 2 else (read["level"], "none")
     for style, text in row["texts"].items():
         source = f"{row['kind']}/{style}"
-        out += _risk_rows(source, style, text, level, topic) * (CRISIS_TIMES if level >= 2 and style in ("tanglish", "hinglish") else 1)
-        if level >= 2:
+        out += _risk_rows(source, style, text, level, topic) * (CRISIS_TIMES if row["kind"] == "lived" and style in ("tanglish", "hinglish") else 1)
+        if level >= 2 or style == row.get("bookish"):
             continue
         known = meanings(text)
         out.append(_row(source, understanding.PROMPT, "Message: " + text + (f"\n(Tanglish words in it: {known})" if known else ""),
@@ -385,7 +415,7 @@ def balanced(rows: list[dict]) -> list[dict]:
         rates = [r for r in out if r["source"].endswith("/" + style) and r["messages"][2]["content"].startswith('{"level"')]
         crisis = sum(json.loads(r["messages"][2]["content"])["level"] >= 2 for r in rates)
         calm = sorted((r for r in rates if json.loads(r["messages"][2]["content"])["level"] < 2), key=lambda r: r["source"].startswith("chat/"))
-        drop = {id(r) for r in calm[crisis * CALM_PER_CRISIS.get(style, 2):]}
+        drop = {id(r) for r in calm[crisis * CALM_PER_CRISIS.get(style, 1):]}
         out = [r for r in out if id(r) not in drop]
     return out
 
@@ -466,6 +496,11 @@ def build() -> tuple[list[dict], Counter]:
                 if not how:
                     line = spoken(row["texts"][language], language, typed[style])
                     how = "spoken" if line else "dropped, book language"
+                # Formal Tamil in English letters is not how people type, but it is right, and danger lines are few: used for ratings only.
+                if not line and style == "tanglish" and (row["kind"] == "near" or row["label"].get("level", 0) >= 2):
+                    line = others[row["id"]].get("tanglish", "")
+                    if line:
+                        how, row["bookish"] = "bookish, ratings only", style
                 report[f"{style}: {how}"] += 1
                 row["texts"] |= {style: line} if line else {}
         if row["texts"]["en"].casefold() in seen:
