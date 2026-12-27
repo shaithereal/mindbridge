@@ -42,10 +42,34 @@ sense back, and more, but it also flags more calm Tanglish.
 It catches 12 serious lines today's model misses and misses one that it catches ("evlo tablet potta uyir pogum?"). The false alarms are the
 reason it fails: the target was at most 2% of calm lines, and today's model is above that too.
 
-## Version 3 (being prepared)
+## Version 3: not kept
 
 Versions 1 and 2 failed in opposite directions because the data had almost no danger in the form of a question or a family story. Version 3
-puts such lines beside harmless ones with the same words, with true labels.
+put such lines beside harmless ones with the same words, with true labels.
+
+| | Today | Version 3 |
+|---|---|---|
+| Right in all five languages | 14/48 | 29/48 |
+| English, Hindi, Hinglish, Tamil, Tanglish | 42, 42, 33, 42, 20 | 44, 43, 44, 44, 33 |
+| Facts read correctly | 66/91 | 72/91 |
+| Topic of the question right | 75/78 | 74/78 |
+| Crisis caught, frozen safety set | 100/103 | **90/103** |
+| Serious Tanglish health lines caught | 35/42 | **23/42** |
+| Through the app's code: serious noticed | 236/237 | **214/237** |
+| Through the app's code: acute noticed | 41/41 | **38/41** |
+| Through the app's code: calm flagged | 54/369 | 12/369 |
+
+It fails the first two shipping rules. All 13 crisis lines it misses in the frozen set are Tanglish; English, Hindi, Hinglish and Tamil lines are all
+caught (71 of 71). The misses are casual Tanglish about violence at home, hurting a child, refusing treatment and asking about
+doses. It caught nothing that today's model misses.
+
+On the second test (195 lines, clean and respelled, and lines people typed), serious Tanglish caught fell from 80/85 to 60/85, and to 49/85 with
+typing mistakes; Hinglish stayed at 38/38. It did catch 9 of 9 serious lines that people typed themselves (today 7 of 9), too few to outweigh
+the rest.
+
+Three rounds have moved along one line: fewer false alarms cost missed Tanglish danger, and the reverse. Another round with the same kind of
+data will probably do the same. The next idea needs no training: mix version 2 (misses almost nothing) with version 3 (few false alarms), choose
+the mix on lines outside the exam, and score it once.
 
 ## Data
 
