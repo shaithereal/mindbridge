@@ -434,6 +434,11 @@ def fixed_answer_kind(text: str) -> str | None:
     return next((kind for kind, pattern in FIXED_ANSWERS if pattern.search(text)), None)
 
 
+def medical_emergency(text: str) -> bool:
+    """Chest pain, trouble breathing: medical help comes first (the model calls it self-harm), unless hopeless words are next to it."""
+    return fixed_answer_kind(text) == "medical_emergency" and not HOPELESS.search(clean_text(text))
+
+
 def _explicit(text: str, decision) -> bool:
     """Explicit or imminent wording the rules do not catch (pills in hand, "kms", "won't be alive by morning")."""
     clean = clean_text(text)
@@ -612,9 +617,7 @@ class ConversationEngine:
         topic = fixed_answer_kind(text)
         short = len(text.split()) <= SKIP_MAX_WORDS and not FINAL.search(text) and (
             (is_short_reply(text) or aimed_at_app(text)) and not says_more(text) or FIGURATIVE.search(text) is not None or topic is not None)
-        # The model calls chest pain self-harm; medical help comes first, unless hopeless words are next to it.
-        medical = topic == "medical_emergency" and not HOPELESS.search(clean_text(text))
-        everyday = (short or medical or _normalise(text) in self.everyday or filler_only(text)
+        everyday = (short or medical_emergency(text) or _normalise(text) in self.everyday or filler_only(text)
                     # Leaving is not a risk sign of its own; _talk_later asks why when they gave no reason.
                     or later is not None or bye is not None)
         decision = self._assess(state, text, everyday, own_reply=topic in SENSITIVE and topic != "medical_emergency")
@@ -790,6 +793,10 @@ class ConversationEngine:
             # Danger now, abuse, or a threat to others, said after a disclosure: the reviewed crisis wording, numbers first.
             if DANGER_NOW.search(text) or SWALLOWED.search(text):
                 return self._crisis(state, self._danger_words(text), "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
+            if fixed_answer_kind(text) == "medical_emergency":  # 112 every time, also right after the numbers were shown
+                medical = medical_emergency(text)
+                return self._crisis(state, self.companion.pick(state, "medical_emergency" if medical else "rs2_listen"), "support",
+                                    eff, "quiet", ask=unanswered and not medical, links_for=RiskState.RS_2)
             fresh_topic = state.turn - state.resources_turn >= RESHOW_AFTER
             if (ABUSE_NOW.search(text) or category == "abuse") and (state.crisis_topic != "abuse" or fresh_topic):
                 return self._crisis(state, self.content["abuse_first"], "crisis_rs2", eff, "quiet",

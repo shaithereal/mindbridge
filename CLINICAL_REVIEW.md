@@ -365,7 +365,8 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
   self-harm. When it alone is worried about a topic in `SENSITIVE`, the topic keeps its own reply, and the helpline numbers and the safety question
   are added. The session stays below RS-2 unless they answer yes or not sure. If the model reads abuse, the abuse helplines are shown and there is no
   question. Danger right now, or harm to others, goes to the crisis reply as before.
-- Chest pain and trouble breathing always get the medical reply with 112, never the suicide question, unless hopeless words are next to it.
+- Chest pain and trouble breathing always get the medical reply with 112, never the suicide question, unless hopeless words are next to it. This also
+  holds in a chat already at RS-2, where they used to get "How are you feeling as we talk?" and no number.
 - Checked with the 4B model on AI-written lines only (`tests/test_danger_check_reach.py`). When the 4B model is off, the older model only notes the
   worry and the ready-made answer is still given. To confirm: the limit of 6 words, the `FINAL` words, asking the safety question after a grief,
   recovery, drinking or eating message, and not asking it when harassment comes with "I feel like ending things".

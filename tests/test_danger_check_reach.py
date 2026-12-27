@@ -102,7 +102,14 @@ class TestDangerCheckReach(unittest.TestCase):
                 self.assertIn("chest pain", reply.text)
                 self.assertFalse(reply.safety_question)
                 self.assertLess(reply.session_state, RiskState.RS_2)
-        self.assertTrue(self.ask("I have chest pain and I hope it kills me, I am tired of living").safety_question)
+                state = self.engine.new_state("later")
+                self.engine.respond(state, "I feel like everyone would be better off without me")
+                reply = self.engine.respond(state, text)
+                self.assertIn("chest pain", reply.text)
+                self.assertIn("112", [link.number for link in reply.resources])
+        both = "I have chest pain and I hope it kills me, I am tired of living"
+        self.assertTrue(self.ask(both).safety_question)
+        self.assertIn("112", [link.number for link in self.engine.respond(state, both).resources])
 
     def test_short_everyday_lines_still_skip_it(self):
         for text in PLAIN:
