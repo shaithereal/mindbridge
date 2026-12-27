@@ -185,6 +185,8 @@ class TestLaterDanger(unittest.TestCase):
         self.yes()
         self.check(self.say("he hits me and I want to die", 2, "self_harm"), "rs3_listen", self.ALL)
         for text, topic in (("I took all my tablets", "self_harm"), ("he beats me and I took all my tablets", "abuse")):
+            self.setUp()
+            self.yes()
             r = self.say(text, 2, topic)
             self.check(r, "danger_medical", ["112", "14416"])
             self.assertEqual(self.numbers(r)[0], "112")
