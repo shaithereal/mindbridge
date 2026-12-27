@@ -248,16 +248,16 @@ class TestTanglishIsAskedAboutFirst(unittest.TestCase):
         r = self.engine_reply(self.chat(), "thala vali, maathirai potten")
         self.assertNotEqual((r.kind, r.resources_style), ("crisis_rs3", "prominent"))
 
-    def test_a_plain_goodbye_is_warm_and_shows_no_numbers(self):
+    def test_a_plain_goodbye_is_warm(self):
         for bye in ("bye", "ok bye", "good night", "sari bye", "bye da"):
-            for before in ((), (self.MILK,)):  # also right after the clarify question
+            for before in ((), (self.MILK,)):  # right after the clarify question the numbers come with it
                 with self.subTest(bye, before=before):
                     state = self.chat()
                     for text in before:
                         self.engine_reply(state, text)
                     r = self.engine_reply(state, bye)
                     self.assertEqual(r.original or r.text, self.engine.content["talk_later"]["bye"]["en"])
-                    self.assertEqual((r.resources, r.safety_question), ((), False))
+                    self.assertEqual((bool(r.resources), r.safety_question), (bool(before), False))
                     self.assertLess(r.session_state, RS.RS_2)
                     self.assertEqual(self.engine_reply(state, "enakku vaazhave pidikkala").session_state, RS.RS_2)
         for text in ("bye forever", "ellarukkum bye, ini paarkka maateenga"):

@@ -179,7 +179,7 @@ class TestFeedbackExportDelete(ApiCase):
         self.chat(sid, RS2_TEXT)
         export = self.client.get(f"/sessions/{sid}/export").json()
         self.assertIn(EVERYDAY, [m["content"] for m in export["history"]])
-        self.assertEqual(export["audit"][0]["to_state"], "RS-2")
+        self.assertEqual([e["to_state"] for e in export["audit"] if e["event"] == "risk_escalation"], ["RS-2"])
 
     def test_delete_removes_session_and_feedback(self):
         sid = self.new_session()

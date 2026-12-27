@@ -204,6 +204,7 @@ class LlmRiskClassifier:
                 disagree = first.state == RiskState.RS_0
             except Exception as exc:
                 log.warning("second Tanglish risk check unavailable (%s)", type(exc).__name__)
+                reading = reading._replace(explore=True)  # half a check is a weak check: the free model stays silent
         # The model reads Tanglish poorly ("going to buy milk" was self-harm): ask what they meant, unless the words are heavy. "Abuse"
         # is asked about only when the first look saw no risk at all: softening all of it lost 4 of 10 real messages.
         clarify = (reading.state == RiskState.RS_2 and not HEAVY.search(text) and not HURT.search(text)

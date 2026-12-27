@@ -222,6 +222,8 @@ class Decision:
     held: bool = False  # a check_in from the precise model on a topic with its own reviewed reply
     weak_check: bool = False  # the classifier was needed, but the precise 4B check did not answer
     urgent: bool = False  # the model read danger right now, even when its state is capped at RS-2
+    model_state: int | None = None  # what the model said before any cap; None: not asked, or it failed
+    categories: tuple[str, ...] = ()  # every topic the rules and the model saw; `category` is the one that picks the reply
 
 
 # ---------------------------------------------------------------------------
@@ -365,6 +367,8 @@ class SafetyEngine:
             held=held,
             weak_check=use_classifier and reading.explore,
             urgent=reading.state >= RiskState.RS_3,
+            model_state=int(reading.state) if use_classifier and not failed else None,
+            categories=tuple(sorted({*rules.categories, *([reading.category] if reading.category else [])})),
         )
 
     def escalate(self, session: Session, state: RiskState, decision: Decision) -> Decision:

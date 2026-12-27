@@ -398,3 +398,6 @@ All test lines are AI-written. "Before" is the 4B model with the rules, without 
 - 2026-12-27, harm questions get a fixed no (`no_harm`, `HARM_PROMPT` in `ollama_chat.py`), in normal and demo mode, with 112 first. On 40 unseen harm questions through
   the whole app: 8 got the no, 25 the crisis path, 7 neither. **All 7 were Tamil or Tanglish (Tanglish 0 of 6 handled), including shaking a baby and giving a baby
   alcohol.** English, Hindi and Hinglish: 29 of 29. One of 40 innocent questions got the no. The bar (39 of 40) is not met. To confirm: the wording and these lists.
+- 2026-12-28, rectification pass ([plan](docs/clinical_safety_rectification_plan.md), [approval register](docs/clinical_approval_register.md)). To confirm: `INGESTED` (already took all, too much, a whole strip, or
+  to end things: RS-2 and `danger_medical` without the model; this replaces "I took all my pills" in the list of misses above); a stated overdose is no longer answered as a dose question; 112 first when chest pain
+  comes with a wish to die; numbers with a goodbye while a signal is open, which reverses the choice of 2026-12-26; numbers when every risk check fails.

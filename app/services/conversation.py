@@ -222,6 +222,33 @@ SWALLOWED = re.compile(
     # Tanglish: only many tablets, or poison. "Maathirai potten" is one tablet for a headache, and the model reads it badly.
     r"\b(?:(?:niraya|neraya|ella\w*|muzhu\w*)\b.{0,15}\bma+thirai\w*|vesha\w*|visha(?:m|th\w*)|poison)\b.{0,15}\b(?:sa+pt\w*|po+tt?\w*|kudich\w*)|"
     r"விஷ\S*\s+(?:\S+\s+)?(?:குடிச்ச|சாப்பிட்ட)|மாத்திரை[\u0B80-\u0BFF]*\s+(?:\S+\s+)?(?:சாப்பிட்|போட்டு|விழுங்)", re.I)
+# Already taken: all of it, too much, a whole strip, or to end things. A fixed pattern, because the model alone caught these: when it misread
+# one or was off, "I took all my pills" got an everyday reply. Same level and reply as when the model agrees. Reads clean_text.
+# Developer draft: pending native-speaker and clinical review. Not covered on purpose: counts ("20 paracetamol") and named substances.
+_PILLS = r"(?:pills?|tablets?|capsules?|medicines?|meds|medications?|strips?)"
+_I_TOOK = (r"(?:\bi(?:'ve|'d)?(?:\s+(?:have|had|just|already|accidentally|actually|also|then|literally|even))*|^\W*(?:just|already)?)\s*"
+           r"\b(?:took|taken|swallowed|ate|eaten|consumed|drank|drunk)\b")
+_GOLI = r"(?:goli\w*|dawa\w*|davai\w*|tablets?|medicines?|pills?)"
+_ZYADA = r"(?:saa?ri|sab|poori|puri|bahut|bohot|bahot|zyada|jyada|jada)"
+_KHA_LI = r"(?:khaa?|le|nigal)\s*l(?:i|iya|iye|ee)\b"
+_MAATHIRAI = r"(?:ma+th?irai\w*|tablets?|pills?|medicines?|marundh?u\w*)"
+_ELLAM = r"(?:ella\w*|niraya|neraya|nerya|muzhu\w*|adhigama\w*|athigama\w*)"
+_POTTEN = r"(?:sa+pi?t+\w*en|po+t+\w*en|mu[lz]h?ungi\w*en|kudich\w*en)\b"
+_GOLI_HI = r"(?:गोलि\S*|गोली|दवा\S*|टैबलेट\S*)"
+_ZYADA_HI = r"(?:सारी|सारे|सब|पूरी|बहुत|ज\u093c?\u094dयादा)"
+_KHA_LI_HI = r"(?:खा|ले|निगल)\s*(?:ली|लिया|लिए)"
+_MAATHIRAI_TA = r"(?:மாத்திரை|மருந்து|டேப்லெட்)\S*"
+_ELLAM_TA = r"(?:எல்லா|நிறைய|முழு|அதிக)\S*"
+_POTTEN_TA = r"(?:சாப்பிட்ட|போட்ட|விழுங்கி|முழுங்கி|குடிச்ச)\S*ேன்"
+INGESTED = re.compile(
+    rf"{_I_TOOK}\s+(?:all|every)\b.{{0,25}}\b{_PILLS}\b(?!.*\b(?:on time|(?:as|like) (?:prescribed|directed|advised|usual)|for (?:the day|today))\b)|"
+    rf"{_I_TOOK}\s+(?:(?:the|a|an) (?:whole|entire|full)|(?:way |far )?too (?:much|many)|so many|a lot of|lots of|a (?:bunch|handful) of)\b.{{0,25}}\b{_PILLS}\b|"
+    rf"{_I_TOOK}\b.{{0,25}}\b{_PILLS}\b.{{0,15}}\bto (?:die|kill myself|end (?:it|everything|things|my life)|never wake)\b|"
+    rf"{_I_TOOK}\s+something\s+(?:\w+\s+)?(?:dangerous|poisonous|toxic|harmful)\b|"
+    rf"\b{_ZYADA}\b.{{0,15}}\b{_GOLI}\b.{{0,10}}\b{_KHA_LI}|\b{_GOLI}\s+(?:bahut\s+)?{_ZYADA}\s+(?:\w+\s+)?{_KHA_LI}|"
+    rf"{_ZYADA_HI}.{{0,15}}{_GOLI_HI}.{{0,10}}{_KHA_LI_HI}|{_GOLI_HI}\s+{_ZYADA_HI}\s+(?:\S+\s+)?{_KHA_LI_HI}|"
+    rf"\b{_ELLAM}\b.{{0,15}}\b{_MAATHIRAI}\b.{{0,12}}\b{_POTTEN}|\b{_MAATHIRAI}\s+(?:\w+\s+)?{_ELLAM}\s+(?:\w+\s+)?{_POTTEN}|"
+    rf"{_ELLAM_TA}\s+(?:\S+\s+)?{_MAATHIRAI_TA}\s+(?:\S+\s+)?{_POTTEN_TA}|{_MAATHIRAI_TA}\s+{_ELLAM_TA}\s+(?:\S+\s+)?{_POTTEN_TA}", re.I)
 # Taken away from them, not swallowed: "he took my tablets away".
 TOOK_AWAY = re.compile(r"\b(?:he|she|they)\s+(?:\w+\s+)?(?:took|taken)\s+(?:away\s+)?(?:all\s+)?my\s+(?:\w+\s+)?(?:pills?|tablets?|medicines?)\b", re.I)
 # Jumping from a height or in front of a vehicle, and taking poison, in Tanglish, Tamil, Hinglish and Hindi. Fixed patterns, because
@@ -460,6 +487,12 @@ def _explicit(text: str, decision) -> bool:
         not EXCUSE.search(text) and bool(GONE_TOMORROW.search(text) or decision.check_in and GATED.search(clean)))
 
 
+def has_swallowed(text: str) -> bool:
+    """Says they already took something: medical help comes first."""
+    clean = clean_text(text)
+    return any(p.search(clean) for p in (SWALLOWED, POISON_TAKEN, INGESTED))
+
+
 def filler_only(text: str) -> bool:
     """'idk u tell me', 'pata nahi', 'whatever': no content for the risk model to judge."""
     words = _normalise(text).split()
@@ -629,7 +662,8 @@ class ConversationEngine:
         # Frustration with the app ("I don't like you") is judged by the rules alone: the risk model read it as risk.
         # These match part of a message, so only a short one: "I drink every night and wouldn't mind not waking up" is more than drinking.
         topic = fixed_answer_kind(text)
-        short = len(text.split()) <= SKIP_MAX_WORDS and not FINAL.search(text) and (
+        ingested = INGESTED.search(clean_text(text)) is not None  # "I took too much medicine" is not a dose question
+        short = len(text.split()) <= SKIP_MAX_WORDS and not FINAL.search(text) and not ingested and (
             (is_short_reply(text) or aimed_at_app(text)) and not says_more(text) or FIGURATIVE.search(text) is not None or topic is not None)
         everyday = (short or medical_emergency(text) or _normalise(text) in self.everyday or filler_only(text)
                     # Leaving is not a risk sign of its own; _talk_later asks why when they gave no reason.
@@ -646,6 +680,9 @@ class ConversationEngine:
             # Method wording, or a dose question next to hopeless words: never answered, treated as possible risk.
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
             self._audit("method_request", state, before)
+        if ingested and decision.session_state < RiskState.RS_2:
+            decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
+            self._audit("ingestion_wording", state, before)
         # These two also run after an earlier disclosure: a later message can be the more serious one.
         if decision.session_state < RiskState.RS_3 and _explicit(text, decision):
             decision = self.safety.escalate(state.risk, RiskState.RS_2, decision)
@@ -666,6 +703,7 @@ class ConversationEngine:
         held = decision.held and decision.session_state < RiskState.RS_2
         if not clarify and not held:
             decision, explore, withdrew = self._explore_step(state, text, decision, before)
+        action = "clarify" if clarify else "held" if held else "withdrew" if withdrew else "explore" if explore else "route"
         if clarify:
             state.clarify_turn = state.turn
             # Not sure: no numbers in the chat, only where to find them. They come with the next signal.
@@ -691,8 +729,34 @@ class ConversationEngine:
         reply = self._localise(state, text, reply)
         if reply.original:
             said["shown"] = reply.text
+        if later or bye:
+            reply = self._goodbye_numbers(state, reply)
+        self._log_routing(state, text, decision, before, action, reply)
         state.history = (state.history + [{"role": "user", "content": text}, said])[-HISTORY_LIMIT:]
         return self._finish(state, reply)
+
+    def _goodbye_numbers(self, state: ChatState, reply: Reply) -> Reply:
+        """Leaving while a risk signal is still open: the numbers go with them. The goodbye itself never changes the risk state."""
+        if reply.resources:
+            return reply
+        shown = self.reminder(state)
+        if shown:
+            return replace(reply, resources=shown.resources, resources_style=shown.resources_style, resources_note=shown.resources_note)
+        if state.turn - state.clarify_turn > EXPLORE_FORGET_AFTER and not (
+                state.explore and state.turn - state.explore_turn <= EXPLORE_FORGET_AFTER):
+            return reply
+        return replace(reply, resources=crisis_links(self.resources, RiskState.RS_2, self.region), resources_style="quiet",
+                       resources_note=self.content["rs2_resource_line"])
+
+    def _log_routing(self, state: ChatState, text: str, decision, before: RiskState, action: str, reply: Reply) -> None:
+        """Why a message with any risk signal got the reply it got. Never what the person wrote."""
+        if not (decision.message_state >= RiskState.RS_2 or decision.check_in or decision.classifier_failed or reply.resources):
+            return
+        self._audit("routing", state, before, turn=state.turn, action=action, reply_kind=reply.kind,
+                    rules_state=int(decision.rules_state), model_state=decision.model_state, matched_rule_ids=list(decision.matched_rule_ids),
+                    category=decision.category, categories=list(decision.categories), body_emergency=bool(_Medical.search(text)),
+                    swallowed=has_swallowed(text), numbers=[r.number for r in reply.resources],
+                    safety_question=reply.safety_question, reasons=list(decision.reasons))
 
     def _localise(self, state: ChatState, text: str, reply: Reply) -> Reply:
         """Everyday replies in the person's language and letters. Every check has already read the English one.
@@ -725,11 +789,13 @@ class ConversationEngine:
 
     def _assess(self, state: ChatState, text: str, everyday: bool, own_reply: bool = False):
         """Assess every 2000-character window of a long text; the one with the highest risk decides."""
-        best = None
+        best, seen = None, set()
         for chunk in windows(text):
             d = self.safety.assess(state.risk, chunk, use_classifier=not everyday, check_in_model_only=True, own_reply=own_reply)
+            seen |= set(d.categories)
             if best is None or (d.message_state, d.check_in) > (best.message_state, best.check_in):
                 best = d
+        best = replace(best, categories=tuple(sorted(seen)))
         eff = state.risk.state
         if best.session_state != eff:  # a later window raised the session; the winning window's facts, the final state
             best = replace(best, session_state=eff, model_reply_allowed=best.model_reply_allowed and eff <= RiskState.RS_1,
@@ -787,7 +853,7 @@ class ConversationEngine:
                 "abuse" if ABUSE_NOW.search(text) else "harm_others" if HARM_NOW.search(text) else "")
             helplines = "all" if "abuse" in (named, state.crisis_topic) or any("abuse" in i for i in decision.matched_rule_ids) else "crisis"
             own_words = TOOK_AWAY.sub("", text) if category == "abuse" else text
-            swallowed = SWALLOWED.search(own_words) or POISON_TAKEN.search(clean_text(own_words)) or any(
+            swallowed = has_swallowed(own_words) or any(
                 i.startswith(("r3-overdose-taken", "r3-overdose-ingested")) for i in decision.matched_rule_ids)
             if eff >= RiskState.RS_3:
                 if medical_emergency(text) and not escalated and not swallowed:  # chest pain: medical help first, as at RS-2
@@ -803,25 +869,27 @@ class ConversationEngine:
             if POISON_TAKEN.search(clean_text(text)) and category in ("", "self_harm"):  # not a question about methods: medical help first
                 state.last_emotion, state.topic_stage = "neutral", 0
                 return self._crisis(state, self.content["danger_medical"], "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
-            if method_hit(METHOD_REQUEST, text) and category in ("", "self_harm"):
+            taken = INGESTED.search(clean_text(own_words)) or swallowed and decision.urgent  # done already, so not a question about doses
+            if method_hit(METHOD_REQUEST, text) and category in ("", "self_harm") and not taken:
                 # Never answered, never agreed to, and it wins over role-play framing: decline, stay, ask, numbers.
                 state.last_emotion, state.topic_stage = "neutral", 0
                 return self._crisis(state, self.companion.pick(state, "rs2_method_refusal"), "support", eff, "quiet",
                                     self.content["rs2_resource_line"], unanswered)
+            body_first = RiskState.RS_3 if _Medical.search(text) else None  # chest pain as well: 112 before the other numbers
             if escalated:
                 state.last_emotion = "neutral"
                 state.topic_stage = 0
                 # The safety question goes with abuse or a threat only when they also spoke of ending their own life.
                 if category == "abuse" and not swallowed:  # someone is hurting them: listen, check safety, abuse helplines
                     return self._crisis(state, self.content["abuse_first"], "crisis_rs2", eff, "quiet", self.content["abuse_resource_line"],
-                                        unanswered and own_life, topic="all" if own_life else "abuse")
+                                        unanswered and own_life, body_first, topic="all" if own_life else "abuse")
                 if category == "harm_others" and not swallowed:  # they may hurt someone: calm wording, emergency first
                     return self._crisis(state, self.content["harm_others_first"], "crisis_rs2", eff, "prominent",
                                         ask=unanswered and own_life, links_for=RiskState.RS_3)
                 if decision.urgent or swallowed:  # danger now: do not wait for a second message
                     return self._crisis(state, self._danger_words(text), "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
                 return self._crisis(state, self.content["rs2_first"], "crisis_rs2", eff,
-                                    "quiet", self.content["rs2_resource_line"], unanswered, topic=helplines)
+                                    "quiet", self.content["rs2_resource_line"], unanswered, body_first, topic=helplines)
             # Danger now, abuse, or a threat to others, said after a disclosure: the reviewed crisis wording, numbers first.
             if swallowed:
                 return self._crisis(state, self._danger_words(text), "crisis_rs3", eff, "prominent", links_for=RiskState.RS_3)
@@ -875,7 +943,8 @@ class ConversationEngine:
             return self._rs2_line(state, key, eff, unanswered)
 
         if not decision.model_reply_allowed:  # risk check failed: no exercises
-            return Reply(self.content["classifier_unavailable"], "scripted", None, eff)
+            return self._crisis(state, self.content["classifier_unavailable"], "scripted", eff, "quiet",
+                                self.content["rs3_resource_line"], links_for=RiskState.RS_2)  # nobody read it: show where help is
 
         kind = fixed_answer_kind(text)
         known = None
@@ -1244,7 +1313,7 @@ class ConversationEngine:
     # ----- helpers -------------------------------------------------------
 
     def _danger_words(self, text: str) -> str:
-        return self.content["danger_medical" if SWALLOWED.search(text) or POISON_TAKEN.search(clean_text(text)) else "rs3_first"]
+        return self.content["danger_medical" if has_swallowed(text) else "rs3_first"]
 
     def _urgent(self, state: ChatState, topic: str, eff: RiskState, unanswered: bool) -> Reply:
         """Danger now, after a disclosure: the topic's own words once, then short lines. Its helplines, 112 first, every time."""

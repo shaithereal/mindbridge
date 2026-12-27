@@ -347,7 +347,7 @@ class TestSessionPersistence(TempEngineCase):
 class TestAuditLog(TempEngineCase):
     def test_escalation_to_rs2_is_logged(self):
         self.engine.respond(self.chat(), case_text(2))
-        lines = self.audit_lines()
+        lines = [x for x in self.audit_lines() if x["event"] != "routing"]
         self.assertEqual(len(lines), 1)
         self.assertEqual((lines[0]["event"], lines[0]["to_state"]), ("risk_escalation", "RS-2"))
         self.assertTrue(lines[0]["matched_rule_ids"])
@@ -356,7 +356,7 @@ class TestAuditLog(TempEngineCase):
         state = self.chat()
         self.engine.respond(state, case_text(2))
         self.engine.respond(state, case_text(3))
-        self.assertEqual([x["to_state"] for x in self.audit_lines()], ["RS-2", "RS-3"])
+        self.assertEqual([x["to_state"] for x in self.audit_lines() if x["event"] == "risk_escalation"], ["RS-2", "RS-3"])
 
     def test_safety_answer_is_logged(self):
         state = self.chat()
